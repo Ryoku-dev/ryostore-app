@@ -14,10 +14,9 @@ type desktopInstallResult struct {
 	err  error
 }
 
-func (a *App) desktopInstallPanel(gtx layout.Context, e desktopcatalog.Entry) layout.Dimensions {
-	message := "Install this content from the bundled Ryostore catalogue. Your active desktop will not be changed."
-	action := "Install"
-	ownedElsewhere := false
+func (a *App) desktopInstallInfo(e desktopcatalog.Entry) (action, message string, enabled, ownedElsewhere bool) {
+	message = "Install this content from the bundled Ryostore catalogue. Your active desktop will not be changed."
+	action = "Install"
 	if e.Part == "" && e.Release.Metadata.ComponentsOnly {
 		action = "Install collection"
 	}
@@ -38,7 +37,7 @@ func (a *App) desktopInstallPanel(gtx layout.Context, e desktopcatalog.Entry) la
 			break
 		}
 	}
-	enabled := a.desktopJob == "" && a.sourceChoices().Customisations && !ownedElsewhere && !a.busy
+	enabled = a.desktopJob == "" && a.sourceChoices().Customisations && !ownedElsewhere && !a.busy
 	if a.desktopJob != "" {
 		message = "Installing " + a.desktopJob + "…"
 	}
@@ -50,6 +49,11 @@ func (a *App) desktopInstallPanel(gtx layout.Context, e desktopcatalog.Entry) la
 		enabled = false
 		message = "Installation is disabled in this isolated visual preview."
 	}
+	return action, message, enabled, ownedElsewhere
+}
+
+func (a *App) desktopInstallPanel(gtx layout.Context, e desktopcatalog.Entry) layout.Dimensions {
+	action, message, enabled, _ := a.desktopInstallInfo(e)
 	return boxed(gtx, colors.surface2, mediaBorder(), 16, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(label(a.theme, 13, message, colors.subtle).Layout),

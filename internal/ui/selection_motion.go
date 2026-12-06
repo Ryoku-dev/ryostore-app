@@ -13,42 +13,46 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
-type railSelection struct {
-	start               time.Time
-	fromTop, fromBottom float32
-	top, bottom         float32
-	ready               bool
+type spanSelection struct {
+	start              time.Time
+	fromStart, fromEnd float32
+	startPos, endPos   float32
+	ready              bool
 }
 
-func (s *railSelection) sample(now time.Time) (float32, float32, bool) {
+func (s *spanSelection) sample(now time.Time) (float32, float32, bool) {
 	if s.start.IsZero() {
-		return s.top, s.bottom, false
+		return s.startPos, s.endPos, false
 	}
 	t := float32(now.Sub(s.start)) / float32(360*time.Millisecond)
 	if t >= 1 {
-		return s.top, s.bottom, false
+		return s.startPos, s.endPos, false
 	}
 	lead := anim.EaseChisel(max(0, min(1, t/0.72)))
 	tail := anim.EaseChisel(max(0, min(1, (t-0.16)/0.84)))
-	if s.top < s.fromTop {
+	if s.startPos < s.fromStart {
 		lead, tail = tail, lead
 	}
-	return s.fromTop + (s.top-s.fromTop)*tail, s.fromBottom + (s.bottom-s.fromBottom)*lead, true
+	return s.fromStart + (s.startPos-s.fromStart)*tail, s.fromEnd + (s.endPos-s.fromEnd)*lead, true
 }
 
-func (s *railSelection) target(now time.Time, top, bottom float32, reduce bool) {
+func (s *spanSelection) target(now time.Time, startPos, endPos float32, reduce bool) {
 	if !s.ready || reduce {
 		s.ready = true
-		s.top, s.bottom = top, bottom
+		s.startPos, s.endPos = startPos, endPos
 		s.start = time.Time{}
 		return
 	}
-	if s.top == top && s.bottom == bottom {
+	if s.startPos == startPos && s.endPos == endPos {
 		return
 	}
-	s.fromTop, s.fromBottom, _ = s.sample(now)
-	s.top, s.bottom = top, bottom
+	s.fromStart, s.fromEnd, _ = s.sample(now)
+	s.startPos, s.endPos = startPos, endPos
 	s.start = now
+}
+
+type railSelection struct {
+	spanSelection
 }
 
 func (s *railSelection) draw(gtx layout.Context, top, bottom float32, offset int, reduce bool) {
@@ -77,6 +81,23 @@ func (s *railSelection) draw(gtx layout.Context, top, bottom float32, offset int
 		p.Close()
 		paint.FillShape(gtx.Ops, ink, clip.Outline{Path: p.End()}.Op())
 	}
+	if moving {
+		gtx.Execute(op.InvalidateCmd{})
+	}
+}
+
+type tabSelection struct {
+	spanSelection
+}
+
+func (s *tabSelection) draw(gtx layout.Context, left, right float32, height int, reduce bool) {
+	s.target(gtx.Now, left, right, reduce)
+	a, b, moving := s.sample(gtx.Now)
+	bounds := image.Rect(int(a), 0, int(b), height)
+	cut := min(gtx.Dp(6), min(bounds.Dx(), bounds.Dy())/2)
+	fill := blendColor(colors.surface2, colors.accent, 0.18)
+	kit.Fill(gtx, sharedTheme, bounds, cut, fill)
+	kit.Stroke(gtx, sharedTheme, bounds, cut, max(1, gtx.Dp(1)), colors.accent)
 	if moving {
 		gtx.Execute(op.InvalidateCmd{})
 	}

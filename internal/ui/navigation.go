@@ -16,6 +16,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 	"gioui.org/widget"
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 	"golang.org/x/exp/shiny/materialdesign/icons"
 )
 
@@ -43,7 +44,7 @@ var navigationIcons = func() map[string]*widget.Icon {
 		desktopPrefix + "cheatsheet":      icons.HardwareKeyboard,
 		desktopPrefix + "installed":       icons.ActionExtension,
 		viewInstalled:                     icons.FileFolder, viewUpdates: icons.NavigationRefresh, viewPreferences: icons.ActionSettings,
-		"search": icons.ActionSearch, "collapse": icons.NavigationChevronLeft, "expand": icons.NavigationChevronRight,
+		"search": icons.ActionSearch, "collapse": icons.NavigationChevronLeft, "expand": icons.NavigationChevronRight, "collapse-all": icons.NavigationUnfoldLess,
 	} {
 		icon, err := widget.NewIcon(data)
 		if err == nil {
@@ -113,11 +114,31 @@ func navIcon(gtx layout.Context, id string, ink color.NRGBA) layout.Dimensions {
 
 func (a *App) navigation(gtx layout.Context, compact bool) layout.Dimensions {
 	fill(gtx, colors.rail)
-	return layout.Inset{Top: unit.Dp(30), Bottom: unit.Dp(20), Left: unit.Dp(12), Right: unit.Dp(12)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+	return layout.Inset{Top: unit.Dp(18), Bottom: unit.Dp(14), Left: unit.Dp(10), Right: unit.Dp(10)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.brand(gtx, compact) }),
-			layout.Rigid(layout.Spacer{Height: unit.Dp(24)}.Layout),
+			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				if compact {
+					if a.compactSearchBtn.Clicked(gtx) {
+						a.collapsed = false
+						a.navigationExpanded = true
+						gtx.Execute(key.FocusCmd{Tag: &a.query})
+					}
+					return a.railAction(gtx, &a.compactSearchBtn, "search", "Search", true, false)
+				}
+				return a.searchBox(gtx)
+			}),
+			layout.Rigid(layout.Spacer{Height: unit.Dp(12)}.Layout),
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return a.marketNavRows(gtx, compact) }),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return layout.Inset{Top: unit.Dp(6), Bottom: unit.Dp(6), Left: unit.Dp(4), Right: unit.Dp(4)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					w := gtx.Constraints.Max.X
+					h := max(1, gtx.Dp(1))
+					paint.FillShape(gtx.Ops, colors.line, clip.Rect(image.Rect(0, 0, w, h)).Op())
+					return layout.Dimensions{Size: image.Pt(w, h)}
+				})
+			}),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				if a.preferencesButton.Clicked(gtx) {
 					a.navigate(viewPreferences)
@@ -219,9 +240,7 @@ func (a *App) shortcuts(gtx layout.Context) {
 				if items := a.promotions(); len(items) > 0 {
 					p := items[a.promoIndex%len(items)]
 					if p.desktop != nil {
-						a.navigate(desktopPrefix + "subshells")
-						a.desktopSelected = p.desktop.ID()
-						a.galleryIndex = 0
+						a.openDesktopEntry(*p.desktop, gtx.Now)
 					} else if p.app != nil {
 						a.openDetail(*p.app)
 					} else {
@@ -285,14 +304,17 @@ func (a *App) navigationMotion(gtx layout.Context, content layout.Widget) layout
 	if a.motionReduced() || a.motionStart.IsZero() {
 		return content(gtx)
 	}
-	t := max(0, gtx.Now.Sub(a.motionStart).Seconds()/0.30)
-	if t >= 1 {
+	elapsed := gtx.Now.Sub(a.motionStart)
+	fade := float32(elapsed) / float32(240*time.Millisecond)
+	slide := float32(elapsed) / float32(300*time.Millisecond)
+	if fade >= 1 && slide >= 1 {
 		a.motionStart = time.Time{}
 		return content(gtx)
 	}
-	v := 1 - (1-t)*(1-t)*(1-t)
-	defer paint.PushOpacity(gtx.Ops, float32(v)).Pop()
-	defer op.Offset(image.Pt(0, int(float64(gtx.Dp(14))*(1-v)))).Push(gtx.Ops).Pop()
+	opVal := anim.EaseOutCubic(max(0, min(1, fade)))
+	shift := float32(gtx.Dp(12)) * (1 - anim.EaseOutCubic(max(0, min(1, slide))))
+	defer paint.PushOpacity(gtx.Ops, opVal).Pop()
+	defer op.Offset(image.Pt(int(shift), 0)).Push(gtx.Ops).Pop()
 	gtx.Execute(op.InvalidateCmd{})
 	return content(gtx)
 }

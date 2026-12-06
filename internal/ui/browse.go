@@ -1,11 +1,18 @@
 package ui
 
 import (
+	"image"
+	"strings"
+	"time"
+
 	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/op/paint"
 	"gioui.org/unit"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
-	"strings"
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
 func (a *App) browse(gtx layout.Context) layout.Dimensions {
@@ -45,6 +52,19 @@ func (a *App) browse(gtx layout.Context) layout.Dimensions {
 }
 
 func (a *App) sourcePopover(gtx layout.Context) layout.Dimensions {
+	if !a.motionReduced() && !a.sourcePopoverMotion.IsZero() {
+		t := float32(gtx.Now.Sub(a.sourcePopoverMotion)) / float32(200*time.Millisecond)
+		if t >= 1 {
+			a.sourcePopoverMotion = time.Time{}
+		} else {
+			t = max(0, t)
+			v := anim.EaseChisel(t)
+			dy := -int(float32(gtx.Dp(10)) * (1 - v))
+			defer paint.PushOpacity(gtx.Ops, anim.EaseOutCubic(t)).Pop()
+			defer op.Offset(image.Pt(0, dy)).Push(gtx.Ops).Pop()
+			gtx.Execute(op.InvalidateCmd{})
+		}
+	}
 	width := min(gtx.Constraints.Max.X, gtx.Dp(unit.Dp(340)))
 	gtx.Constraints.Min.X = width
 	gtx.Constraints.Max.X = width
@@ -95,18 +115,7 @@ func (a *App) categoryControls(gtx layout.Context) layout.Dimensions {
 					cats = selected
 				}
 				gtx.Constraints.Max.Y = gtx.Dp(unit.Dp(38))
-				return a.categoryList.Layout(gtx, len(cats), func(gtx layout.Context, i int) layout.Dimensions {
-					cat := cats[i]
-					if a.categoryButtons[cat] == nil {
-						a.categoryButtons[cat] = new(widget.Clickable)
-					}
-					click := a.categoryButtons[cat]
-					if click.Clicked(gtx) {
-						a.category = cat
-						a.list.Position = layout.Position{}
-					}
-					return layout.Inset{Right: unit.Dp(8)}.Layout(gtx, button(a.theme, click, cat, strings.EqualFold(a.category, cat)).Layout)
-				})
+				return a.browseCatTabStrip(gtx, cats)
 			}),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				if a.moreCategoriesButton.Clicked(gtx) {
@@ -115,5 +124,100 @@ func (a *App) categoryControls(gtx layout.Context) layout.Dimensions {
 				return button(a.theme, &a.moreCategoriesButton, choose(a.moreCategories, "Fewer", "More categories"), false).Layout(gtx)
 			}),
 		)
+	})
+}
+
+func (a *App) browseCatTabStrip(gtx layout.Context, cats []string) layout.Dimensions {
+	if len(cats) == 0 {
+		return layout.Dimensions{}
+	}
+	type measuredCat struct {
+		call        op.CallOp
+		left, width int
+		height      int
+		hovered     bool
+		active      bool
+	}
+	measured := make([]measuredCat, len(cats))
+	x := 0
+	gap := gtx.Dp(6)
+	maxH := 0
+	activeLeft, activeRight := 0, 0
+	foundActive := false
+
+	for i, cat := range cats {
+		if a.categoryButtons[cat] == nil {
+			a.categoryButtons[cat] = new(widget.Clickable)
+		}
+		click := a.categoryButtons[cat]
+		if click.Clicked(gtx) {
+			if !strings.EqualFold(a.category, cat) {
+				a.category = cat
+				a.list.Position = layout.Position{}
+				a.browseCatMotion = gtx.Now
+			}
+			gtx.Execute(op.InvalidateCmd{})
+		}
+		active := strings.EqualFold(a.category, cat)
+		hovered := click.Hovered() || gtx.Focused(click)
+		fg := colors.subtle
+		if active {
+			fg = colors.accent
+		} else if hovered {
+			fg = colors.bright
+		}
+		rec := op.Record(gtx.Ops)
+		tabGTX := gtx
+		tabGTX.Constraints.Min = image.Point{}
+		dims := click.Layout(tabGTX, func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Top: 6, Bottom: 6, Left: 12, Right: 12}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				l := mediumLabel(a.theme, 12, cat, fg)
+				l.MaxLines = 1
+				return l.Layout(gtx)
+			})
+		})
+		call := rec.Stop()
+		measured[i] = measuredCat{
+			call:    call,
+			left:    x,
+			width:   dims.Size.X,
+			height:  dims.Size.Y,
+			hovered: hovered,
+			active:  active,
+		}
+		if dims.Size.Y > maxH {
+			maxH = dims.Size.Y
+		}
+		if active {
+			activeLeft = x
+			activeRight = x + dims.Size.X
+			foundActive = true
+		}
+		x += dims.Size.X
+		if i < len(cats)-1 {
+			x += gap
+		}
+	}
+
+	return a.categoryList.Layout(gtx, 1, func(gtx layout.Context, _ int) layout.Dimensions {
+		for _, m := range measured {
+			bounds := image.Rect(m.left, 0, m.left+m.width, maxH)
+			cut := min(gtx.Dp(6), min(bounds.Dx(), bounds.Dy())/2)
+			bg := colors.surface
+			if m.hovered && !m.active {
+				bg = colors.surface2
+			}
+			kit.Fill(gtx, sharedTheme, bounds, cut, bg)
+			kit.Stroke(gtx, sharedTheme, bounds, cut, max(1, gtx.Dp(1)), colors.line)
+		}
+		if foundActive && maxH > 0 {
+			a.browseCatTabSel.draw(gtx, float32(activeLeft), float32(activeRight), maxH, a.motionReduced())
+		}
+		for _, m := range measured {
+			off := op.Offset(image.Pt(m.left, max(0, (maxH-m.height)/2))).Push(gtx.Ops)
+			m.call.Add(gtx.Ops)
+			off.Pop()
+		}
+		return layout.Dimensions{Size: image.Pt(x, maxH)}
 	})
 }

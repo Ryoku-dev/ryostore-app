@@ -57,8 +57,8 @@ func (a *App) setupChoice(yes bool) {
 }
 
 func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
-	titles := []string{"Make Ryoku yours.", "Find your next app.", "Unlock Nix packages."}
-	descriptions := []string{"Would you like to browse subshells, themes, bars and desktop components?", "Would you like to download and manage applications from Ryostore?", "Install the Nix package manager alongside your current distribution to access tens of thousands of Nixpkgs packages and flakes. Flatpak remains available."}
+	titles := []string{"Ricing?", "Scared of the Terminal?", "Unlock Nix packages."}
+	descriptions := []string{"Would you like to browse and install subshells, bars, themes, preset rices, fastfetches and more?", "Would you like to install third party applications from verified + trusted repositories?", "Install the Nix package manager alongside your current distribution to access tens of thousands of Nixpkgs packages and flakes. Flatpak remains available."}
 	yes := []string{"Enable customisation", "Enable applications", "Install Nix"}
 	no := []string{"Not now", "Not now", "Use Flatpak only"}
 	step := min(max(a.welcomeStep, 0), 2)
@@ -72,8 +72,12 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 					form := func(gtx layout.Context) layout.Dimensions {
 						return layout.UniformInset(30).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-								layout.Rigid(label(a.theme, 12, fmt.Sprintf("GET STARTED    %02d", step+1), colors.accent).Layout),
-								layout.Rigid(layout.Spacer{Height: 22}.Layout),
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+									if step != 2 {
+										return layout.Dimensions{}
+									}
+									return layout.Inset{Bottom: 22}.Layout(gtx, label(a.theme, 12, fmt.Sprintf("GET STARTED    %02d", step+1), colors.accent).Layout)
+								}),
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 									icon := []string{desktopPrefix + "subshells", "software:apps", "software:nix"}[step]
 									gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(48), gtx.Dp(48)))

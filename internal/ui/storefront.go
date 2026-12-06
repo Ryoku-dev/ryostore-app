@@ -76,9 +76,9 @@ func (a *App) changeFeature(delta int) {
 
 func (a *App) editorialStorefront(gtx layout.Context) layout.Dimensions {
 	sections := []layout.Widget{
-		a.desktopFeature,
+		a.promotionalBanner,
 		a.desktopCollection,
-		a.collectionFeature,
+		a.componentDiscovery,
 		func(gtx layout.Context) layout.Dimensions {
 			return a.discoveryCollection(gtx, "From Ryoku", []string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryostore", "ryoku:ryomotion", "ryoku:rashin", "ryoku:ryoport"}, false)
 		},
@@ -203,7 +203,7 @@ func (a *App) featureSlide(gtx layout.Context, item model.Application) layout.Di
 					name = "GIMP"
 				}
 				title := label(a.theme, size, name, colors.bright)
-				title.Font.Typeface = "Fraunces"
+				title.Font.Typeface = "Geologica"
 				title.Font.Weight = font.Normal
 				title.MaxLines = 1
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,

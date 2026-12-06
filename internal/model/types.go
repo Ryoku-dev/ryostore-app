@@ -6,6 +6,7 @@ type Distro string
 
 const (
 	DistroUnknown Distro = "unknown"
+	DistroGeneric Distro = "linux"
 	DistroFedora  Distro = "fedora"
 	DistroArch    Distro = "arch"
 	DistroCachyOS Distro = "cachyos"
@@ -15,6 +16,8 @@ const (
 
 func (d Distro) DisplayName() string {
 	switch d {
+	case DistroGeneric:
+		return "Linux"
 	case DistroFedora:
 		return "Fedora"
 	case DistroArch:
@@ -31,7 +34,7 @@ func (d Distro) DisplayName() string {
 }
 
 func SupportedDistros() []Distro {
-	return []Distro{DistroFedora, DistroArch, DistroCachyOS, DistroVoid, DistroNixOS}
+	return []Distro{DistroGeneric, DistroFedora, DistroArch, DistroCachyOS, DistroVoid, DistroNixOS}
 }
 
 type ProviderKind string

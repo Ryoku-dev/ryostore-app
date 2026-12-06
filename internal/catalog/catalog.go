@@ -70,6 +70,7 @@ func validateApp(app model.Application) error {
 		model.ProviderAppImage: true, model.ProviderUpstream: true,
 	}
 	allowedProviders := map[model.Distro]map[model.ProviderKind]bool{
+		model.DistroGeneric: {model.ProviderNixProfile: true, model.ProviderFlatpak: true, model.ProviderNixFlake: true, model.ProviderAppImage: true, model.ProviderUpstream: true},
 		model.DistroFedora:  {model.ProviderDNF: true, model.ProviderNixFlake: true, model.ProviderNixProfile: true, model.ProviderFlatpak: true, model.ProviderAppImage: true, model.ProviderUpstream: true},
 		model.DistroArch:    {model.ProviderPacman: true, model.ProviderNixFlake: true, model.ProviderNixProfile: true, model.ProviderFlatpak: true, model.ProviderAppImage: true, model.ProviderUpstream: true},
 		model.DistroCachyOS: {model.ProviderPacman: true, model.ProviderNixFlake: true, model.ProviderNixProfile: true, model.ProviderFlatpak: true, model.ProviderAppImage: true, model.ProviderUpstream: true},

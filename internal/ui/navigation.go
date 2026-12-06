@@ -20,7 +20,22 @@ var navigationIcons = func() map[string]*widget.Icon {
 	for name, data := range map[string][]byte{
 		viewDiscover: icons.ActionExplore, viewBrowse: icons.ActionViewModule,
 		desktopPrefix + "subshells": icons.HardwareDesktopWindows, desktopPrefix + "bar": icons.ActionViewDay, desktopPrefix + "colorscheme": icons.ImagePalette, desktopPrefix + "launcher": icons.NavigationApps, desktopPrefix + "desktopWidgets": icons.ActionDashboard, desktopPrefix + "dock": icons.HardwareDock, "software:apps": icons.ActionExtension, "software:nix": icons.FileFolder, "software:flatpak": icons.FileCloudDownload, "more-components": icons.NavigationExpandMore,
-		viewInstalled: icons.FileFolder, viewUpdates: icons.NavigationRefresh, viewPreferences: icons.ActionSettings,
+		desktopPrefix + "all":             icons.ActionViewModule,
+		desktopPrefix + "settings":        icons.ActionSettings,
+		desktopPrefix + "notification":    icons.SocialNotifications,
+		desktopPrefix + "preset":          icons.ActionBookmark,
+		desktopPrefix + "lockscreen":      icons.ActionLock,
+		desktopPrefix + "wallpaperPicker": icons.ImagePhoto,
+		desktopPrefix + "sidebar":         icons.ActionViewColumn,
+		desktopPrefix + "osd":             icons.ImageTune,
+		desktopPrefix + "powerMenu":       icons.ActionPowerSettingsNew,
+		desktopPrefix + "clipboard":       icons.ContentContentPaste,
+		desktopPrefix + "recording":       icons.AVFiberManualRecord,
+		desktopPrefix + "overview":        icons.ActionViewQuilt,
+		desktopPrefix + "polkit":          icons.ActionVerifiedUser,
+		desktopPrefix + "cheatsheet":      icons.HardwareKeyboard,
+		desktopPrefix + "installed":       icons.ActionExtension,
+		viewInstalled:                     icons.FileFolder, viewUpdates: icons.NavigationRefresh, viewPreferences: icons.ActionSettings,
 		"search": icons.ActionSearch, "collapse": icons.NavigationChevronLeft, "expand": icons.NavigationChevronRight,
 	} {
 		icon, err := widget.NewIcon(data)
@@ -36,20 +51,7 @@ func (a *App) navigation(gtx layout.Context, compact bool) layout.Dimensions {
 	return layout.Inset{Top: unit.Dp(30), Bottom: unit.Dp(20), Left: unit.Dp(12), Right: unit.Dp(12)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.brand(gtx, compact) }),
-			layout.Rigid(layout.Spacer{Height: unit.Dp(28)}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				if compact {
-					if a.searchButton.Clicked(gtx) {
-						a.collapsed = false
-						a.navigationExpanded = true
-						a.navigate(viewBrowse)
-						gtx.Execute(key.FocusCmd{Tag: &a.query})
-					}
-					return a.railAction(gtx, &a.searchButton, "search", "Search", true, false)
-				}
-				return a.searchBox(gtx)
-			}),
-			layout.Rigid(layout.Spacer{Height: unit.Dp(28)}.Layout),
+			layout.Rigid(layout.Spacer{Height: unit.Dp(24)}.Layout),
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return a.marketNavRows(gtx, compact) }),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				if a.preferencesButton.Clicked(gtx) {
@@ -120,6 +122,19 @@ func (a *App) shortcuts(gtx layout.Context) {
 		if !ok || event.State != key.Press {
 			continue
 		}
+		if a.view == viewWelcome {
+			if a.bootstrapBusy {
+				continue
+			}
+			if event.Name == key.NameReturn {
+				a.advanceOnboarding()
+			}
+			if event.Name == key.NameEscape && a.welcomeStep > 0 {
+				a.welcomeStep--
+				gtx.Execute(op.InvalidateCmd{})
+			}
+			continue
+		}
 		switch event.Name {
 		case "1":
 			a.navigate(viewDiscover)
@@ -140,8 +155,17 @@ func (a *App) shortcuts(gtx layout.Context) {
 					a.openDetail(a.discoverApps[0])
 				}
 			} else if a.view == viewDiscover {
-				if apps := a.featuredApplications(); len(apps) > 0 {
-					a.openDetail(apps[a.featureIndex%len(apps)])
+				if items := a.promotions(); len(items) > 0 {
+					p := items[a.promoIndex%len(items)]
+					if p.desktop != nil {
+						a.navigate(desktopPrefix + "subshells")
+						a.desktopSelected = p.desktop.ID()
+						a.galleryIndex = 0
+					} else if p.app != nil {
+						a.openDetail(*p.app)
+					} else {
+						a.navigate(viewBrowse)
+					}
 				}
 			}
 		case "F":
@@ -173,12 +197,20 @@ func (a *App) shortcuts(gtx layout.Context) {
 				a.pending = nil
 			}
 		case key.NameLeftArrow:
+			if a.view == viewDiscover && a.selectedID == "" {
+				a.selectPromo(a.promoIndex-1, len(a.promotions()), gtx.Now)
+				continue
+			}
 			if a.selectedID != "" {
 				a.galleryIndex = max(0, a.galleryIndex-1)
 			} else if a.view == viewDiscover {
 				a.changeFeature(-1)
 			}
 		case key.NameRightArrow:
+			if a.view == viewDiscover && a.selectedID == "" {
+				a.selectPromo(a.promoIndex+1, len(a.promotions()), gtx.Now)
+				continue
+			}
 			if a.selectedID != "" {
 				a.galleryIndex++
 			} else if a.view == viewDiscover {

@@ -321,20 +321,8 @@ func jpLabel(th *material.Theme, size unit.Sp, text string, c color.NRGBA) mater
 	return style
 }
 
-func button(th *material.Theme, click *widget.Clickable, text string, primary bool) material.ButtonStyle {
-	style := material.Button(th, click, text)
-	style.CornerRadius = unit.Dp(6)
-	style.TextSize = unit.Sp(13)
-	style.Inset = layout.Inset{Top: unit.Dp(9), Bottom: unit.Dp(9), Left: unit.Dp(15), Right: unit.Dp(15)}
-	if primary {
-		style.Background = colors.accent
-		style.Color = colors.accentInk
-		style.Font.Weight = font.SemiBold
-	} else {
-		style.Background = colors.surface2
-		style.Color = colors.cream
-	}
-	return style
+func button(th *material.Theme, click *widget.Clickable, text string, primary bool) marketButton {
+	return marketButton{theme: th, click: click, text: text, primary: primary, Inset: layout.Inset{Top: 10, Bottom: 10, Left: 18, Right: 18}}
 }
 
 func blendColor(a, b color.NRGBA, t float64) color.NRGBA {

@@ -63,6 +63,14 @@ type catalogResult struct {
 }
 
 type App struct {
+	setupYes, setupNo                              widget.Clickable
+	setupDownload                                  bool
+	bootstrapBusy                                  bool
+	bootstrapResult                                chan error
+	promoIndex, promoFrom                          int
+	promoStart                                     time.Time
+	promoPrev, promoNext, promoOpen                widget.Clickable
+	promoDots                                      map[int]*widget.Clickable
 	desktopReceipts                                []desktopcatalog.Receipt
 	receiptProblems                                []string
 	receiptRefresh                                 widget.Clickable
@@ -225,10 +233,11 @@ func Run() error {
 			c.Merge(cachedApps)
 		}
 	}
-	if host.Distro != model.DistroNixOS {
-		return fmt.Errorf("this RyoMarket edition requires NixOS")
+	selected := host.Distro
+	if selected == model.DistroUnknown {
+		selected = model.DistroGeneric
 	}
-	selected := model.DistroNixOS
+	host.Distro = selected
 	desktopEntries, err := desktopcatalog.Load()
 	if err != nil {
 		return err
@@ -293,6 +302,7 @@ func Run() error {
 	a.reducedMotion.Value = st.Data.Appearance.ReducedMotion
 	a.welcome = st.Data.Sources == nil
 	a.loadSetupChoices()
+	a.bootstrapResult = make(chan error, 1)
 	a.desktopReceipts, a.receiptProblems = desktopcatalog.ReadReceipts(desktopcatalog.StoreStateRoot())
 	if a.welcome {
 		a.view = viewWelcome
@@ -347,6 +357,19 @@ func (a *App) loop() error {
 }
 
 func (a *App) consumeAsync() {
+	select {
+	case err := <-a.bootstrapResult:
+		a.bootstrapBusy = false
+		if err != nil {
+			a.status, a.statusBad = err.Error(), true
+		} else {
+			a.setupNix.Value = true
+			a.setupApps.Value = a.host.Distro == model.DistroNixOS
+			a.finishSetup()
+		}
+	default:
+	}
+
 	for {
 		select {
 		case err := <-a.launchErrors:
@@ -499,8 +522,8 @@ func (a *App) layout(gtx layout.Context) layout.Dimensions {
 	if a.view == viewWelcome {
 		return a.onboarding(gtx)
 	}
-	compact := a.collapsed || (!a.navigationExpanded && gtx.Constraints.Max.X < gtx.Dp(unit.Dp(1050)))
-	width := unit.Dp(204)
+	compact := a.collapsed || (!a.navigationExpanded && gtx.Constraints.Max.X < gtx.Dp(unit.Dp(900)))
+	width := unit.Dp(222)
 	if compact {
 		width = 68
 	}
@@ -515,7 +538,10 @@ func (a *App) layout(gtx layout.Context) layout.Dimensions {
 }
 
 func (a *App) searchBox(gtx layout.Context) layout.Dimensions {
-	hint := "Search marketplace"
+	hint := "Search applications"
+	if isDesktopView(a.view) || !a.softwareEnabled() {
+		hint = "Search customisation"
+	}
 	border := colors.line
 	if gtx.Focused(&a.query) {
 		border = colors.accent
@@ -532,7 +558,11 @@ func (a *App) searchBox(gtx layout.Context) layout.Dimensions {
 
 func (a *App) content(gtx layout.Context) layout.Dimensions {
 	if a.query.Text() != a.lastQuery && strings.TrimSpace(a.query.Text()) != "" && a.view != viewBrowse && !isDesktopView(a.view) {
-		a.view = viewBrowse
+		if a.softwareEnabled() {
+			a.view = viewBrowse
+		} else {
+			a.view = desktopPrefix + "all"
+		}
 		a.desktopSelected = ""
 		a.selectedID = ""
 		a.list.Position = layout.Position{}
@@ -543,9 +573,25 @@ func (a *App) content(gtx layout.Context) layout.Dimensions {
 	}
 	return layout.Inset{Top: unit.Dp(26), Left: inset, Right: inset, Bottom: unit.Dp(12)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(a.marketMasthead),
 			layout.Rigid(a.header),
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return a.navigationMotion(gtx, a.body) }),
 			layout.Rigid(a.footer),
+		)
+	})
+}
+
+func (a *App) marketMasthead(gtx layout.Context) layout.Dimensions {
+	return layout.Inset{Bottom: 18}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+			layout.Flexed(1, a.searchBox),
+			layout.Rigid(layout.Spacer{Width: 16}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				if gtx.Constraints.Max.X < gtx.Dp(100) {
+					return layout.Dimensions{}
+				}
+				return label(a.theme, 12, "RYOKU MARKETPLACE", colors.subtle).Layout(gtx)
+			}),
 		)
 	})
 }
@@ -682,6 +728,9 @@ func (a *App) body(gtx layout.Context) layout.Dimensions {
 	case viewUpdates:
 		return a.updatesView(gtx)
 	case viewBrowse:
+		if !a.softwareEnabled() {
+			return a.empty(gtx, "Software disabled", "Enable application downloads in Preferences.")
+		}
 		return a.browse(gtx)
 	default:
 		return a.editorialStorefront(gtx)
@@ -874,7 +923,7 @@ func (a *App) actionArea(gtx layout.Context, item model.Application, selected in
 		return a.compactActionButton(gtx, "WORKING…", false)
 	}
 	variant := item.Variants[a.selected][selected]
-	if variant.Kind == model.ProviderNixConfig && a.host.Distro == model.DistroNixOS {
+	if variant.Kind == model.ProviderNixConfig && a.host.Distro == model.DistroNixOS && a.providerEnabled(variant.Kind) {
 		if a.actionButton.Clicked(gtx) {
 			a.showConfig = !a.showConfig
 		}
@@ -884,7 +933,7 @@ func (a *App) actionArea(gtx layout.Context, item model.Application, selected in
 		return a.compactActionButton(gtx, "CHECKING INSTALLATION…", false)
 	}
 
-	if !a.service.VariantAvailable(a.selected, variant) {
+	if !a.service.VariantAvailable(a.selected, variant) || (!a.providerEnabled(variant.Kind) && !a.service.VariantInstalled(item.ID, selected)) {
 		title := "NOT AVAILABLE ON THIS HOST"
 		message := "Choose another installation source for this system."
 		return boxed(gtx, colors.surface2, colors.line, unit.Dp(12), func(gtx layout.Context) layout.Dimensions {
@@ -990,7 +1039,7 @@ func (a *App) defaultVariant(item model.Application) int {
 	variants := item.Variants[a.selected]
 	if kinds := sourceKinds(a.source); len(kinds) == 1 {
 		for i, variant := range variants {
-			if variant.Kind == kinds[0] {
+			if variant.Kind == kinds[0] && a.providerEnabled(variant.Kind) {
 				return i
 			}
 		}
@@ -1011,7 +1060,10 @@ func (a *App) defaultVariant(item model.Application) int {
 			return i
 		}
 	}
-	return recommended
+	if recommended >= 0 && recommended < len(variants) && a.providerEnabled(variants[recommended].Kind) {
+		return recommended
+	}
+	return -1
 }
 
 func (a *App) planPanel(gtx layout.Context, plan provider.Plan) layout.Dimensions {
@@ -1118,6 +1170,10 @@ func (a *App) inspect(item model.Application) {
 }
 
 func (a *App) execute(plan provider.Plan) {
+	if plan.Operation != provider.Remove && !a.providerEnabled(plan.Variant.Kind) {
+		a.status, a.statusBad = "This installation source is disabled.", true
+		return
+	}
 	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
 		a.status, a.statusBad = "Software changes are disabled in the preview build.", true
 		return

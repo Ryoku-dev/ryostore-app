@@ -48,7 +48,26 @@ func methodDescription(kind model.ProviderKind) string {
 	}
 }
 
+func (a *App) providerEnabled(kind model.ProviderKind) bool {
+	choices := a.sourceChoices()
+	switch kind {
+	case model.ProviderNixFlake:
+		return choices.Apps && a.selected == model.DistroNixOS
+	case model.ProviderNixProfile:
+		return choices.Nix
+	case model.ProviderNixConfig:
+		return choices.Nix && a.selected == model.DistroNixOS
+	case model.ProviderFlatpak:
+		return choices.Flatpak
+	default:
+		return false
+	}
+}
+
 func (a *App) methodAvailable(variant model.Variant) bool {
+	if !a.providerEnabled(variant.Kind) {
+		return false
+	}
 	if variant.Kind == model.ProviderNixConfig {
 		return a.selected == model.DistroNixOS
 	}
@@ -113,7 +132,7 @@ func (a *App) methodOption(gtx layout.Context, item model.Application, index int
 			semantic.LabelOp(methodName(variant.Kind) + ". " + methodDescription(variant.Kind)).Add(gtx.Ops)
 			semantic.SelectedOp(selected).Add(gtx.Ops)
 			semantic.EnabledOp(available).Add(gtx.Ops)
-			return widget.Border{Color: border, CornerRadius: unit.Dp(8), Width: unit.Dp(1)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			return cutPanel(gtx, bg, border, 8, func(gtx layout.Context) layout.Dimensions {
 				return roundedBackground(gtx, bg, unit.Dp(8), func(gtx layout.Context) layout.Dimensions {
 					return layout.UniformInset(unit.Dp(13)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 						detail := methodDescription(variant.Kind)

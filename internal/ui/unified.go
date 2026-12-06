@@ -10,7 +10,6 @@ import (
 	"gioui.org/op/clip"
 	"gioui.org/unit"
 	"gioui.org/widget"
-	"gioui.org/widget/material"
 
 	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryomarket/internal/model"
@@ -23,6 +22,9 @@ func isDesktopView(view string) bool { return strings.HasPrefix(view, desktopPre
 
 func desktopViewLabel(view string) string {
 	key := strings.TrimPrefix(view, desktopPrefix)
+	if key == "all" {
+		return "Browse customisation"
+	}
 	if key == "installed" {
 		return "Installed components"
 	}
@@ -60,14 +62,12 @@ func (a *App) loadSetupChoices() {
 	a.setupApps.Value = choices.Apps
 	a.setupNix.Value = choices.Nix
 	a.setupFlatpak.Value = choices.Flatpak
+	a.setupDownload = choices.Apps || choices.Nix || choices.Flatpak
 }
 
 func (a *App) finishSetup() {
 	next := state.SourceChoices{Customisations: a.setupCustom.Value, Apps: a.setupApps.Value, Nix: a.setupNix.Value, Flatpak: a.setupFlatpak.Value}
-	if !next.Customisations && !next.Apps && !next.Nix && !next.Flatpak {
-		a.status, a.statusBad = "Choose at least one collection or software source.", true
-		return
-	}
+
 	previous := a.state.Data
 	a.state.Data.Sources = &next
 	a.state.Data.WelcomeDone = true
@@ -89,72 +89,6 @@ func (a *App) finishSetup() {
 	}
 }
 
-func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
-	return layout.UniformInset(28).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.brand(gtx, false) }),
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(660))
-					gtx.Constraints.Min.X = gtx.Constraints.Max.X
-					choices := []struct {
-						title, desc string
-						toggle      *widget.Bool
-					}{
-						{"Ryoku customisations", "Discover subshells, bars, themes and individual desktop components.", &a.setupCustom},
-						{"Ryoku apps", "Independent, managed Ryoku application profiles.", &a.setupApps},
-						{"Nixpkgs", "Browse packages and install into a user profile. Declarative configuration is optional.", &a.setupNix},
-						{"Flatpak", "Discover Flathub apps. Flatpak must be enabled on your system to install them.", &a.setupFlatpak},
-					}
-					rows := []layout.FlexChild{
-						layout.Rigid(heading(a.theme, 30, "Make Ryoku yours", colors.bright).Layout),
-						layout.Rigid(layout.Spacer{Height: 12}.Layout),
-						layout.Rigid(label(a.theme, 14, "Choose what you want to discover. Nothing is installed during setup.", colors.subtle).Layout),
-						layout.Rigid(layout.Spacer{Height: 18}.Layout),
-					}
-					for _, choice := range choices {
-						rows = append(rows, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							border := colors.line
-							if choice.toggle.Value {
-								border = colors.accent
-							}
-							return layout.Inset{Bottom: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-								return boxed(gtx, colors.surface, border, 12, func(gtx layout.Context) layout.Dimensions {
-									return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-										layout.Rigid(material.CheckBox(a.theme, choice.toggle, choice.title).Layout),
-										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-											return layout.Inset{Left: 28}.Layout(gtx, label(a.theme, 12, choice.desc, colors.subtle).Layout)
-										}),
-									)
-								})
-							})
-						}))
-					}
-					rows = append(rows, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						if a.welcomeContinue.Clicked(gtx) {
-							a.finishSetup()
-						}
-						if a.skipWelcome.Clicked(gtx) {
-							a.skipOnboarding()
-						}
-						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-							layout.Rigid(button(a.theme, &a.welcomeContinue, "Start exploring", true).Layout),
-							layout.Rigid(layout.Spacer{Width: 12}.Layout),
-							layout.Rigid(button(a.theme, &a.skipWelcome, "Use defaults", false).Layout),
-						)
-					}), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						if !a.statusBad {
-							return layout.Dimensions{}
-						}
-						return label(a.theme, 12, a.status, colors.bad).Layout(gtx)
-					}))
-					return layout.Flex{Axis: layout.Vertical}.Layout(gtx, rows...)
-				})
-			}),
-		)
-	})
-}
-
 type marketNav struct {
 	id, title, source string
 	heading           bool
@@ -162,9 +96,9 @@ type marketNav struct {
 
 func (a *App) marketNavigation() []marketNav {
 	choices := a.sourceChoices()
-	rows := []marketNav{{id: viewDiscover, title: "Discover"}, {id: viewBrowse, title: "Browse all"}}
+	rows := []marketNav{{id: viewDiscover, title: "Discover"}}
 	if choices.Customisations {
-		rows = append(rows, marketNav{title: "Customisation", heading: true})
+		rows = append(rows, marketNav{title: "Customisation", heading: true}, marketNav{id: desktopPrefix + "all", title: "Browse all"})
 		for i, c := range desktopcatalog.Categories {
 			if i >= 6 && !a.moreDesktopCategories {
 				break
@@ -174,8 +108,8 @@ func (a *App) marketNavigation() []marketNav {
 		rows = append(rows, marketNav{id: "more-components", title: choose(a.moreDesktopCategories, "Fewer components", "More components")})
 	}
 	if choices.Apps || choices.Nix || choices.Flatpak {
-		rows = append(rows, marketNav{title: "Software", heading: true})
-		if choices.Apps {
+		rows = append(rows, marketNav{title: "Software", heading: true}, marketNav{id: viewBrowse, title: "Browse all"})
+		if choices.Apps && a.selected == model.DistroNixOS {
 			rows = append(rows, marketNav{id: "software:apps", title: "Ryoku apps", source: "nix-flake"})
 		}
 		if choices.Nix {
@@ -185,7 +119,14 @@ func (a *App) marketNavigation() []marketNav {
 			rows = append(rows, marketNav{id: "software:flatpak", title: "Flatpak", source: "flatpak"})
 		}
 	}
-	return append(rows, marketNav{title: "Library", heading: true}, marketNav{id: viewInstalled, title: "Installed apps"}, marketNav{id: "desktop:installed", title: "Installed components"}, marketNav{id: viewUpdates, title: "Updates"})
+	rows = append(rows, marketNav{title: "Library", heading: true})
+	if a.softwareEnabled() || len(a.installedApps) > 0 {
+		rows = append(rows, marketNav{id: viewInstalled, title: "Installed apps"}, marketNav{id: viewUpdates, title: "Updates"})
+	}
+	if choices.Customisations || len(a.desktopReceipts) > 0 {
+		rows = append(rows, marketNav{id: "desktop:installed", title: "Installed desktop"})
+	}
+	return rows
 }
 
 func (a *App) navSelected(entry marketNav) bool {
@@ -279,7 +220,15 @@ func (a *App) desktopPage(gtx layout.Context) layout.Dimensions {
 		}
 		a.desktopSelected = ""
 	}
-	entries := desktopcatalog.Filter(a.desktopEntries, strings.TrimPrefix(a.view, desktopPrefix), a.query.Text())
+	category := strings.TrimPrefix(a.view, desktopPrefix)
+	if category == "all" {
+		category = ""
+	}
+	if a.lastQuery != a.query.Text() {
+		a.desktopList.Position = layout.Position{}
+		a.lastQuery = a.query.Text()
+	}
+	entries := desktopcatalog.Filter(a.desktopEntries, category, a.query.Text())
 	if len(entries) == 0 {
 		return a.empty(gtx, "No matches", "Try another name.")
 	}
@@ -319,7 +268,11 @@ func (a *App) desktopArtwork(gtx layout.Context, e desktopcatalog.Entry, height 
 	}
 	defer artClip(gtx, size).Push(gtx.Ops).Pop()
 	if art, ok := a.screenshot(id, index); ok && len(urls) > index {
-		return widget.Image{Src: art, Fit: widget.Contain, Position: layout.Center}.Layout(gtx)
+		fit := widget.Cover
+		if a.desktopSelected == e.ID() {
+			fit = widget.Contain
+		}
+		return widget.Image{Src: art, Fit: fit, Position: layout.Center}.Layout(gtx)
 	}
 	fill(gtx, colors.surface2)
 	return layout.Center.Layout(gtx, heading(a.theme, 15, e.Release.Name, colors.subtle).Layout)
@@ -348,7 +301,7 @@ func (a *App) desktopTile(gtx layout.Context, e desktopcatalog.Entry) layout.Dim
 		border = colors.accent
 	}
 	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return boxed(gtx, colors.surface, border, 8, func(gtx layout.Context) layout.Dimensions {
+		return cutPanel(gtx, colors.surface, border, 8, func(gtx layout.Context) layout.Dimensions {
 			info := e.Release.Version
 			if e.Part != "" {
 				info = e.Release.Name + " · " + info
@@ -356,10 +309,14 @@ func (a *App) desktopTile(gtx layout.Context, e desktopcatalog.Entry) layout.Dim
 				info += " · Component collection"
 			}
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.desktopArtwork(gtx, e, 128, 0) }),
-				layout.Rigid(layout.Spacer{Height: 10}.Layout),
-				layout.Rigid(heading(a.theme, 15, e.Name, colors.bright).Layout),
-				layout.Rigid(label(a.theme, 11, info, colors.subtle).Layout),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return a.desktopArtwork(gtx, e, unit.Dp(float32(gtx.Constraints.Max.X)/max(gtx.Metric.PxPerDp, 1)*0.5625), 0)
+				}),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return layout.UniformInset(12).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+						return layout.Flex{Axis: layout.Vertical}.Layout(gtx, layout.Rigid(heading(a.theme, 16, e.Name, colors.bright).Layout), layout.Rigid(layout.Spacer{Height: 4}.Layout), layout.Rigid(label(a.theme, 11, info, colors.subtle).Layout))
+					})
+				}),
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 					for _, r := range a.desktopReceipts {
 						if r.Holds(e) {
@@ -440,60 +397,12 @@ func (a *App) softwareVisible(item model.Application) bool {
 	return false
 }
 
-func (a *App) desktopFeature(gtx layout.Context) layout.Dimensions {
-	if !a.sourceChoices().Customisations {
-		return layout.Dimensions{}
-	}
-	entries := desktopcatalog.Filter(a.desktopEntries, "subshells", "arcane")
-	if len(entries) == 0 {
-		return layout.Dimensions{}
-	}
-	e := entries[0]
-	if a.desktopButtons == nil {
-		a.desktopButtons = map[string]*widget.Clickable{}
-	}
-	click := a.desktopButtons["featured:"+e.ID()]
-	if click == nil {
-		click = new(widget.Clickable)
-		a.desktopButtons["featured:"+e.ID()] = click
-	}
-	if click.Clicked(gtx) {
-		a.navigate(desktopPrefix + "subshells")
-		a.desktopSelected = e.ID()
-		a.galleryIndex = 0
-	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(label(a.theme, 12, "Featured collection", colors.subtle).Layout),
-		layout.Rigid(layout.Spacer{Height: 12}.Layout),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			art := func(gtx layout.Context) layout.Dimensions { return a.desktopArtwork(gtx, e, 280, 0) }
-			detail := func(gtx layout.Context) layout.Dimensions {
-				return boxed(gtx, colors.surface2, colors.line, 18, func(gtx layout.Context) layout.Dimensions {
-					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-						layout.Rigid(heading(a.theme, 27, e.Name, colors.bright).Layout),
-						layout.Rigid(layout.Spacer{Height: 8}.Layout),
-						layout.Rigid(label(a.theme, 12, "Component collection · "+e.Release.Version, colors.subtle).Layout),
-						layout.Rigid(layout.Spacer{Height: 16}.Layout),
-						layout.Rigid(label(a.theme, 14, e.Release.Summary, colors.bright).Layout),
-						layout.Rigid(layout.Spacer{Height: 18}.Layout),
-						layout.Rigid(button(a.theme, click, "Explore collection", true).Layout),
-					)
-				})
-			}
-			if gtx.Constraints.Max.X < gtx.Dp(640) {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx, layout.Rigid(art), layout.Rigid(layout.Spacer{Height: 10}.Layout), layout.Rigid(detail))
-			}
-			return layout.Flex{Alignment: layout.Start}.Layout(gtx, layout.Flexed(0.67, art), layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Flexed(0.33, detail))
-		}),
-	)
-}
-
 func (a *App) desktopCollection(gtx layout.Context) layout.Dimensions {
 	if !a.sourceChoices().Customisations {
 		return layout.Dimensions{}
 	}
 	var entries []desktopcatalog.Entry
-	for _, id := range []string{"glasspane", "tansu", "iris"} {
+	for _, id := range []string{"tansu", "iris", "chroma"} {
 		for _, e := range a.desktopEntries {
 			if e.Part == "" && e.Release.ID == id {
 				entries = append(entries, e)
@@ -552,6 +461,62 @@ func (a *App) desktopInstalled(gtx layout.Context) layout.Dimensions {
 					})
 				})
 			})
+		}),
+	)
+}
+
+func (a *App) componentDiscovery(gtx layout.Context) layout.Dimensions {
+	if !a.sourceChoices().Customisations {
+		return layout.Dimensions{}
+	}
+	categories := desktopcatalog.Categories[1:6]
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(heading(a.theme, 21, "Make it your own", colors.bright).Layout),
+		layout.Rigid(layout.Spacer{Height: 14}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			cols := min(len(categories), max(2, gtx.Constraints.Max.X/gtx.Dp(132)))
+			rows := []layout.FlexChild{}
+			for row := 0; row < (len(categories)+cols-1)/cols; row++ {
+				rows = append(rows, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					children := []layout.FlexChild{}
+					for col := 0; col < cols; col++ {
+						i := row*cols + col
+						children = append(children, layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+							if i >= len(categories) {
+								return layout.Dimensions{}
+							}
+							c := categories[i]
+							id := desktopPrefix + c.ID
+							if a.desktopButtons == nil {
+								a.desktopButtons = map[string]*widget.Clickable{}
+							}
+							click := a.desktopButtons["category:"+id]
+							if click == nil {
+								click = new(widget.Clickable)
+								a.desktopButtons["category:"+id] = click
+							}
+							if click.Clicked(gtx) {
+								a.navigate(id)
+							}
+							return layout.Inset{Right: 8, Bottom: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+								return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+									return boxed(gtx, colors.surface2, colors.line, 14, func(gtx layout.Context) layout.Dimensions {
+										return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(27), gtx.Dp(27)))
+												return navigationIcons[id].Layout(gtx, colors.accent)
+											}),
+											layout.Rigid(layout.Spacer{Height: 10}.Layout),
+											layout.Rigid(label(a.theme, 13, c.Label, colors.bright).Layout))
+									})
+								})
+							})
+						}))
+					}
+					return layout.Flex{}.Layout(gtx, children...)
+				}))
+			}
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx, rows...)
 		}),
 	)
 }

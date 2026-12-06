@@ -11,6 +11,7 @@ import (
 	"gioui.org/widget/material"
 	"github.com/Ryoku-dev/ryomarket/internal/model"
 	"github.com/Ryoku-dev/ryomarket/internal/state"
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"image"
 	"image/color"
 	"strings"
@@ -27,14 +28,22 @@ func (a *App) preferences(gtx layout.Context) layout.Dimensions {
 						a.view = viewWelcome
 						a.welcomeStep = 0
 					}
-					return a.settingsGroup(gtx, "Marketplace sources", button(a.theme, &a.setupEdit, "Configure sources", false).Layout)
+					return a.settingsGroup(gtx, "Marketplace access", func(gtx layout.Context) layout.Dimensions {
+						choices := a.sourceChoices()
+						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+							layout.Rigid(heading(a.theme, 16, "Your marketplace", colors.bright).Layout),
+							layout.Rigid(layout.Spacer{Height: 8}.Layout),
+							layout.Rigid(label(a.theme, 13, "Customisation: "+choose(choices.Customisations, "Enabled", "Disabled")+" · Software: "+choose(a.softwareEnabled(), "Enabled", "Disabled"), colors.subtle).Layout),
+							layout.Rigid(layout.Spacer{Height: 16}.Layout),
+							layout.Rigid(button(a.theme, &a.setupEdit, "Change setup", true).Layout))
+					})
 				},
 				func(gtx layout.Context) layout.Dimensions {
 					return a.settingsGroup(gtx, "Appearance", func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 							layout.Rigid(a.themeChoices),
 							layout.Rigid(layout.Spacer{Height: unit.Dp(12)}.Layout),
-							layout.Rigid(label(a.theme, unit.Sp(12), "Follow Ryoku uses your current desktop colours and font, including Matugen changes.", colors.subtle).Layout),
+							layout.Rigid(label(a.theme, unit.Sp(12), "Matugen follows the colours generated from your wallpaper. Lithic geometry and typography stay consistent.", colors.subtle).Layout),
 						)
 					})
 				},
@@ -71,14 +80,14 @@ func (a *App) preferences(gtx layout.Context) layout.Dimensions {
 }
 
 func (a *App) settingsGroup(gtx layout.Context, title string, content layout.Widget) layout.Dimensions {
-	return layout.Inset{Bottom: unit.Dp(20)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return roundedBackground(gtx, colors.surface2, unit.Dp(9), func(gtx layout.Context) layout.Dimensions {
-			return layout.UniformInset(unit.Dp(20)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(heading(a.theme, unit.Sp(18), title, colors.bright).Layout), layout.Rigid(layout.Spacer{Height: unit.Dp(15)}.Layout), layout.Rigid(content),
-				)
-			})
-		})
+	return layout.Inset{Bottom: 24}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(heading(a.theme, 21, title, colors.bright).Layout),
+			layout.Rigid(layout.Spacer{Height: 12}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return boxed(gtx, colors.surface, colors.line, 20, content)
+			}),
+		)
 	})
 }
 
@@ -87,7 +96,7 @@ func (a *App) themeChoices(gtx layout.Context) layout.Dimensions {
 		a.themeButtons = map[string]*widget.Clickable{}
 	}
 	var children []layout.FlexChild
-	for i, choice := range []struct{ id, name string }{{"dark", "Dark"}, {"light", "Light"}, {"", "Follow Ryoku"}} {
+	for i, choice := range []struct{ id, name string }{{"", "Matugen"}, {"dark", "Dark"}, {"light", "Light"}} {
 		i := i
 		choice := choice
 		children = append(children, layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
@@ -100,7 +109,7 @@ func (a *App) themeChoices(gtx layout.Context) layout.Dimensions {
 				a.appearanceMode.Value = choice.id
 			}
 			selected := a.appearanceMode.Value == choice.id
-			p := applyAppearance(loadPalette(), state.Appearance{Mode: choice.id})
+			p := previewPalette(choice.id)
 			border := colors.line
 			if selected || gtx.Focused(click) {
 				border = colors.accent
@@ -109,7 +118,7 @@ func (a *App) themeChoices(gtx layout.Context) layout.Dimensions {
 				return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 					semantic.LabelOp(choice.name + " appearance").Add(gtx.Ops)
 					semantic.SelectedOp(selected).Add(gtx.Ops)
-					return widget.Border{Color: border, Width: unit.Dp(1), CornerRadius: unit.Dp(8)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return cutPanel(gtx, colors.surface2, border, 8, func(gtx layout.Context) layout.Dimensions {
 						return roundedBackground(gtx, colors.surface, unit.Dp(8), func(gtx layout.Context) layout.Dimensions {
 							return layout.UniformInset(unit.Dp(10)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 								return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
@@ -128,14 +137,14 @@ func (a *App) themeChoices(gtx layout.Context) layout.Dimensions {
 }
 
 func themeSample(gtx layout.Context, p palette) layout.Dimensions {
-	size := image.Pt(gtx.Constraints.Max.X, gtx.Dp(unit.Dp(72)))
-	paint.FillShape(gtx.Ops, p.bg, clip.UniformRRect(image.Rectangle{Max: size}, gtx.Dp(unit.Dp(5))).Op(gtx.Ops))
+	size := image.Pt(gtx.Constraints.Max.X, gtx.Dp(unit.Dp(112)))
+	kit.FillCut(gtx.Ops, image.Rectangle{Max: size}, gtx.Dp(6), p.bg)
 	rail := size.X / 5
 	paint.FillShape(gtx.Ops, p.rail, clip.Rect(image.Rect(0, 0, rail, size.Y)).Op())
 	pad := gtx.Dp(unit.Dp(8))
 	x := rail + pad
-	paint.FillShape(gtx.Ops, p.surface2, clip.UniformRRect(image.Rect(x, pad, size.X-pad, size.Y-pad), gtx.Dp(unit.Dp(4))).Op(gtx.Ops))
-	paint.FillShape(gtx.Ops, p.accent, clip.UniformRRect(image.Rect(x+pad, size.Y/2, size.X-pad*2, size.Y-pad*2), gtx.Dp(unit.Dp(3))).Op(gtx.Ops))
+	kit.FillCut(gtx.Ops, image.Rect(x, pad, size.X-pad, size.Y-pad), gtx.Dp(5), p.surface2)
+	kit.FillCut(gtx.Ops, image.Rect(x+pad, size.Y*2/3, size.X-pad*2, size.Y-pad*2), gtx.Dp(4), p.accent)
 	paint.FillShape(gtx.Ops, p.bright, clip.Rect(image.Rect(x+pad, pad*2, x+pad+max(12, (size.X-x)/3), pad*2+gtx.Dp(unit.Dp(3)))).Op())
 	return layout.Dimensions{Size: size}
 }
@@ -199,7 +208,7 @@ func (a *App) providerPreferences(gtx layout.Context) layout.Dimensions {
 									semantic.LabelOp(methodName(kind) + ". " + text).Add(gtx.Ops)
 									semantic.SelectedOp(selected).Add(gtx.Ops)
 									semantic.EnabledOp(available).Add(gtx.Ops)
-									return widget.Border{Color: border, Width: unit.Dp(1), CornerRadius: unit.Dp(8)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+									return cutPanel(gtx, colors.surface2, border, 8, func(gtx layout.Context) layout.Dimensions {
 										return roundedBackground(gtx, colors.surface, unit.Dp(8), func(gtx layout.Context) layout.Dimensions {
 											return layout.UniformInset(unit.Dp(12)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 												return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
@@ -293,7 +302,13 @@ func (a *App) saveAppearance() {
 }
 
 func (a *App) skipOnboarding() {
+	if a.bootstrapBusy {
+		return
+	}
 	a.loadSetupChoices()
+	if a.host.Distro != model.DistroNixOS && !a.setupNix.Value {
+		a.setupApps.Value = false
+	}
 	a.finishSetup()
 }
 
@@ -301,4 +316,8 @@ func (a *App) onboarding(gtx layout.Context) layout.Dimensions {
 	return a.sourceOnboarding(gtx)
 }
 
-func (a *App) advanceOnboarding() { a.finishSetup() }
+func (a *App) advanceOnboarding() {
+	if !a.bootstrapBusy {
+		a.setupChoice(true)
+	}
+}

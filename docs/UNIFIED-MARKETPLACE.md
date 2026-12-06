@@ -96,3 +96,16 @@ RYOMARKET_PREVIEW=1 XDG_STATE_HOME="$preview/state" XDG_CACHE_HOME="$preview/cac
 The preview flag blocks software transactions. Desktop component actions are intentionally read-only until their replacement lifecycle is implemented. The standalone software recipes still point to the baseline pinned flakes; update and validate them against current Hyperion before publishing. Search is scoped to the active desktop category or software browse page; cross-source search is not finished.
 
 No remote fork, public release, repository retirement, production system activation or existing receipt migration has been performed. The next checkpoint is the independent catalogue and verified desktop install/activation pipeline, alongside authentic Arcane and Glasspane galleries.
+
+
+## Editorial storefront and onboarding revision
+
+The user has revised the original NixOS-only requirement: other Linux distributions may use software browsing and may opt in to installing Nix alongside their distribution. Onboarding is now sequential, asking separately about customisation and application downloads. NixOS enables software sources without an installer. On other Linux systems with Nix already present, it is reused; otherwise the optional Nix step supports declining to keep Flatpak only. Both browsing sections may be disabled. Existing installed items remain discoverable.
+
+The optional installer runs the official multi-user installer with explicit consent, bounded runtime, a private log and post-install store verification. It currently requires systemd, non-enforcing SELinux and pre-authorised sudo. Interactive graphical authentication and an actual non-NixOS installation test are still outstanding. It is blocked in preview mode. Ryoku-specific flake app recipes remain NixOS-only pending portability validation.
+
+Discover now uses a single full-width promotional carousel with Matugen-tinted image blending, crop-to-fill promotional artwork, and manual navigation. Desktop collections and component discovery precede third-party applications. First-party applications also appear as promotions. Each customisation category has its own icon and there are distinct Browse all destinations inside the two sections. The incorrect Glasspane artwork remains suppressed, not replaced with an invented screenshot. Matugen is the default independent of the desktop's signature colour mode. Explicit appearance overrides remain available.
+
+The shared Lithic shape primitives and timing tokens drive the new button press/hover effects. The first-run interface, preferences grouping and theme preview tiles were revised. Full anchored dialog/drawer morphs and end-to-end desktop transactions remain outstanding.
+
+Validation: headless Go suite, onboarding branch and source-visibility tests, palette fallback regression, banner bounds at multiple widths and category icon coverage. Native Nix package build passed. A preceding iteration was inspected in a real Niri window. No production activation or remote publication occurred.

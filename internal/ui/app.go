@@ -21,6 +21,7 @@ import (
 	"gioui.org/widget/material"
 
 	"github.com/Ryoku-dev/ryomarket/internal/catalog"
+	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryomarket/internal/metadata"
 	"github.com/Ryoku-dev/ryomarket/internal/model"
 	"github.com/Ryoku-dev/ryomarket/internal/platform"
@@ -62,6 +63,22 @@ type catalogResult struct {
 }
 
 type App struct {
+	desktopReceipts                                []desktopcatalog.Receipt
+	receiptProblems                                []string
+	receiptRefresh                                 widget.Clickable
+	moreDesktopCategories                          bool
+	navSelection                                   railSelection
+	desktopEntries                                 []desktopcatalog.Entry
+	desktopSelected                                string
+	desktopList                                    layout.List
+	desktopDetailList                              layout.List
+	desktopButtons                                 map[string]*widget.Clickable
+	desktopBack                                    widget.Clickable
+	setupCustom, setupApps, setupNix, setupFlatpak widget.Bool
+	setupEdit                                      widget.Clickable
+	setupSaved                                     state.SourceChoices
+	softwareStarted                                map[model.ProviderKind]bool
+
 	featureIndex       int
 	featureFrom        int
 	featureMotionStart time.Time
@@ -193,9 +210,6 @@ func Run() error {
 	if cachedApps, _, ok := catalog.LoadFlathubCache(); ok {
 		c.Merge(cachedApps)
 	}
-	if cachedApps, ok := catalog.LoadAppImageCache(); ok {
-		c.Merge(cachedApps)
-	}
 	nixCacheLoaded := false
 	if cachedApps, ok := catalog.LoadNixCache(); ok {
 		c.Merge(cachedApps)
@@ -211,12 +225,14 @@ func Run() error {
 			c.Merge(cachedApps)
 		}
 	}
-	for _, distro := range []model.Distro{model.DistroFedora, model.DistroArch, model.DistroCachyOS, model.DistroVoid} {
-		if cachedApps, ok := catalog.LoadNativeCache(distro); ok {
-			c.Merge(cachedApps)
-		}
+	if host.Distro != model.DistroNixOS {
+		return fmt.Errorf("this RyoMarket edition requires NixOS")
 	}
-	selected := host.Distro
+	selected := model.DistroNixOS
+	desktopEntries, err := desktopcatalog.Load()
+	if err != nil {
+		return err
+	}
 
 	win := new(app.Window)
 	win.Option(
@@ -226,52 +242,48 @@ func Run() error {
 	)
 
 	cachedTotal, providerCounts := c.ProviderCounts()
-	catalogPending := 2
-	if catalog.NixAvailable() {
-		catalogPending++
-	}
-	if host.Distro != model.DistroUnknown && host.Distro != model.DistroNixOS {
-		catalogPending++
-	}
 
 	a := &App{
-		win:              win,
-		theme:            newTheme(),
-		catalog:          c,
-		service:          service.New(c),
-		state:            st,
-		host:             host,
-		selected:         selected,
-		view:             viewDiscover,
-		category:         "All",
-		source:           sourceAll,
-		list:             layout.List{Axis: layout.Vertical},
-		detailList:       layout.List{Axis: layout.Vertical},
-		categoryList:     layout.List{Axis: layout.Horizontal},
-		navButtons:       map[string]*widget.Clickable{},
-		categoryButtons:  map[string]*widget.Clickable{},
-		sourceButtons:    map[string]*widget.Clickable{},
-		cardButtons:      map[string]*widget.Clickable{},
-		providerButtons:  map[string]*widget.Clickable{},
-		variantSelection: map[string]int{},
-		checking:         map[string]bool{},
-		metadata:         map[string]metadata.FlathubApp{},
-		metadataLoading:  map[string]bool{},
-		metadataFailedAt: map[string]time.Time{},
-		images:           map[string]paint.ImageOp{},
-		screenshots:      map[string]map[int]paint.ImageOp{},
-		imageLoading:     map[string]bool{},
-		imageFailedAt:    map[string]time.Time{},
-		catalogLoading:   catalogPending > 0,
-		catalogPending:   catalogPending,
-		catalogTotal:     cachedTotal,
-		sourceCounts:     buildSourceCounts(cachedTotal, providerCounts),
-		installedIDs:     map[string]struct{}{},
-		txCh:             make(chan txResult, 4),
-		scanCh:           make(chan scanResult, 2),
-		metadataCh:       make(chan metadataResult, 4),
-		imageCh:          make(chan imageResult, 4),
-		catalogCh:        make(chan catalogResult, 4),
+		win:               win,
+		theme:             newTheme(),
+		catalog:           c,
+		service:           service.New(c),
+		state:             st,
+		host:              host,
+		selected:          selected,
+		view:              viewDiscover,
+		category:          "All",
+		source:            sourceAll,
+		list:              layout.List{Axis: layout.Vertical},
+		detailList:        layout.List{Axis: layout.Vertical},
+		categoryList:      layout.List{Axis: layout.Horizontal},
+		navButtons:        map[string]*widget.Clickable{},
+		categoryButtons:   map[string]*widget.Clickable{},
+		sourceButtons:     map[string]*widget.Clickable{},
+		cardButtons:       map[string]*widget.Clickable{},
+		providerButtons:   map[string]*widget.Clickable{},
+		variantSelection:  map[string]int{},
+		checking:          map[string]bool{},
+		metadata:          map[string]metadata.FlathubApp{},
+		metadataLoading:   map[string]bool{},
+		metadataFailedAt:  map[string]time.Time{},
+		images:            map[string]paint.ImageOp{},
+		screenshots:       map[string]map[int]paint.ImageOp{},
+		imageLoading:      map[string]bool{},
+		imageFailedAt:     map[string]time.Time{},
+		desktopEntries:    desktopEntries,
+		desktopList:       layout.List{Axis: layout.Vertical},
+		desktopDetailList: layout.List{Axis: layout.Vertical},
+		desktopButtons:    map[string]*widget.Clickable{},
+		softwareStarted:   map[model.ProviderKind]bool{},
+		catalogTotal:      cachedTotal,
+		sourceCounts:      buildSourceCounts(cachedTotal, providerCounts),
+		installedIDs:      map[string]struct{}{},
+		txCh:              make(chan txResult, 4),
+		scanCh:            make(chan scanResult, 2),
+		metadataCh:        make(chan metadataResult, 4),
+		imageCh:           make(chan imageResult, 4),
+		catalogCh:         make(chan catalogResult, 4),
 	}
 	a.preference.Value = string(st.Data.PreferredProvider)
 	a.appearanceMode.Value = st.Data.Appearance.Mode
@@ -279,7 +291,9 @@ func Run() error {
 	a.accentEditor.SetText(st.Data.Appearance.Accent)
 	a.surfaceEditor.SetText(st.Data.Appearance.Surface)
 	a.reducedMotion.Value = st.Data.Appearance.ReducedMotion
-	a.welcome = !st.Data.WelcomeDone && len(st.Data.Transactions) == 0
+	a.welcome = st.Data.Sources == nil
+	a.loadSetupChoices()
+	a.desktopReceipts, a.receiptProblems = desktopcatalog.ReadReceipts(desktopcatalog.StoreStateRoot())
 	if a.welcome {
 		a.view = viewWelcome
 	}
@@ -291,7 +305,7 @@ func Run() error {
 	a.overrides.Value = st.Data.Appearance.Accent != "" || st.Data.Appearance.Surface != ""
 	a.storefrontList.Axis = layout.Vertical
 	a.navigationList.Axis = layout.Vertical
-	colors = applyAppearance(loadPalette(), st.Data.Appearance)
+	colors = marketPalette(st.Data.Appearance)
 	a.theme = newTheme()
 	a.refreshCatalogStats()
 	a.themeKey = themeStateKey()
@@ -302,7 +316,9 @@ func Run() error {
 	if selected != model.DistroUnknown {
 		a.startScan(false)
 	}
-	a.startCatalogRefresh()
+	if !a.welcome {
+		a.startCatalogRefresh()
+	}
 	go a.watchTheme()
 
 	go func() {
@@ -441,6 +457,11 @@ catalogue:
 			}
 			a.catalogLoading = a.catalogPending > 0
 			if result.err != nil {
+				if result.source == "Flathub" {
+					delete(a.softwareStarted, model.ProviderFlatpak)
+				} else if result.source == "Nixpkgs" {
+					delete(a.softwareStarted, model.ProviderNixProfile)
+				}
 				a.status = result.source + " catalogue unavailable: " + result.err.Error()
 				a.statusBad = true
 				continue
@@ -464,7 +485,7 @@ catalogue:
 func (a *App) refreshTheme(gtx layout.Context) {
 	key := themeStateKey()
 	if key != a.themeKey {
-		colors = applyAppearance(loadPalette(), a.state.Data.Appearance)
+		colors = marketPalette(a.state.Data.Appearance)
 		a.theme = newTheme()
 		a.themeKey = key
 	}
@@ -472,6 +493,7 @@ func (a *App) refreshTheme(gtx layout.Context) {
 
 func (a *App) layout(gtx layout.Context) layout.Dimensions {
 	a.refreshTheme(gtx)
+	a.syncMotion()
 	a.shortcuts(gtx)
 	fill(gtx, colors.bg)
 	if a.view == viewWelcome {
@@ -493,7 +515,7 @@ func (a *App) layout(gtx layout.Context) layout.Dimensions {
 }
 
 func (a *App) searchBox(gtx layout.Context) layout.Dimensions {
-	hint := "Search applications"
+	hint := "Search marketplace"
 	border := colors.line
 	if gtx.Focused(&a.query) {
 		border = colors.accent
@@ -509,8 +531,9 @@ func (a *App) searchBox(gtx layout.Context) layout.Dimensions {
 }
 
 func (a *App) content(gtx layout.Context) layout.Dimensions {
-	if a.query.Text() != a.lastQuery && strings.TrimSpace(a.query.Text()) != "" && a.view != viewBrowse {
+	if a.query.Text() != a.lastQuery && strings.TrimSpace(a.query.Text()) != "" && a.view != viewBrowse && !isDesktopView(a.view) {
 		a.view = viewBrowse
+		a.desktopSelected = ""
 		a.selectedID = ""
 		a.list.Position = layout.Position{}
 	}
@@ -528,13 +551,16 @@ func (a *App) content(gtx layout.Context) layout.Dimensions {
 }
 
 func (a *App) header(gtx layout.Context) layout.Dimensions {
-	if a.selectedID != "" {
+	if a.selectedID != "" || a.desktopSelected != "" {
 		return layout.Dimensions{}
 	}
 	title, sub := "Discover", ""
+	if isDesktopView(a.view) {
+		title, sub = desktopViewLabel(a.view), "Ryoku customisation"
+	}
 	switch a.view {
 	case viewBrowse:
-		title, sub = "Browse all", fmt.Sprintf("%s %s", formatCount(a.headerCount()), choose(a.headerCount() == 1, "application", "applications"))
+		title, sub = softwareViewLabel(a.source), fmt.Sprintf("%s %s", formatCount(a.headerCount()), choose(a.headerCount() == 1, "application", "applications"))
 	case viewInstalled:
 		title, sub = "Installed", fmt.Sprintf("%d applications", len(a.installedApps))
 	case viewUpdates:
@@ -586,9 +612,28 @@ func (a *App) ensureDiscoverCache() {
 	result := a.catalog.BrowseFor(a.selected, a.query.Text(), a.category, providers, curated)
 	a.discoverCacheKey = key
 	a.discoverApps = result.Apps
-	if q := strings.ToLower(strings.TrimSpace(a.query.Text())); q != "" && a.source == sourceAll && a.category == "All" {
+	filtered := a.discoverApps[:0]
+	for _, item := range a.discoverApps {
+		if item.ID != "ryoku:ryostore" && a.softwareVisible(item) {
+			filtered = append(filtered, item)
+		}
+	}
+	a.discoverApps = filtered
+	if a.source == "nix-flake" {
+		a.discoverApps = nil
+		for _, item := range catalog.RyokuApplications() {
+			if item.ID != "ryoku:ryostore" && strings.Contains(strings.ToLower(item.Name+" "+item.Summary), strings.ToLower(strings.TrimSpace(a.query.Text()))) {
+				a.discoverApps = append(a.discoverApps, item)
+			}
+		}
+		result.Count = len(a.discoverApps)
+	}
+	if q := strings.ToLower(strings.TrimSpace(a.query.Text())); q != "" && a.source == sourceAll && a.category == "All" && a.sourceChoices().Apps {
 		var official []model.Application
 		for _, app := range catalog.RyokuApplications() {
+			if app.ID == "ryoku:ryostore" {
+				continue
+			}
 			if strings.Contains(strings.ToLower(app.Name), q) {
 				official = append(official, app)
 			}
@@ -617,6 +662,12 @@ func (a *App) headerCount() int {
 }
 
 func (a *App) body(gtx layout.Context) layout.Dimensions {
+	if a.view == "desktop:installed" {
+		return a.desktopInstalled(gtx)
+	}
+	if isDesktopView(a.view) {
+		return a.desktopPage(gtx)
+	}
 	if a.selectedID != "" {
 		if item, ok := a.catalog.App(a.selectedID); ok {
 			return a.detail(gtx, item)
@@ -1067,6 +1118,10 @@ func (a *App) inspect(item model.Application) {
 }
 
 func (a *App) execute(plan provider.Plan) {
+	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
+		a.status, a.statusBad = "Software changes are disabled in the preview build.", true
+		return
+	}
 	if a.busy {
 		return
 	}
@@ -1097,69 +1152,46 @@ func (a *App) mergeCatalog(apps []model.Application) {
 }
 
 func (a *App) startCatalogRefresh() {
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-		defer cancel()
-		items, total, err := (metadata.FlathubClient{}).SearchAll(ctx)
-		if err != nil {
-			a.catalogCh <- catalogResult{source: "Flathub", err: err}
-			a.win.Invalidate()
+	if a.softwareStarted == nil {
+		a.softwareStarted = map[model.ProviderKind]bool{}
+	}
+	choices := a.sourceChoices()
+	start := func(kind model.ProviderKind, source string, limit time.Duration, load func(context.Context) ([]model.Application, int, error)) {
+		if a.softwareStarted[kind] {
 			return
 		}
-		apps := catalog.FlathubApplications(items)
-		_ = catalog.SaveFlathubCache(apps, total)
-		a.mergeCatalog(apps)
-		a.catalogCh <- catalogResult{source: "Flathub", total: total}
-		a.win.Invalidate()
-	}()
-
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 75*time.Second)
-		defer cancel()
-		items, err := (metadata.AppImageClient{}).All(ctx)
-		if err != nil {
-			a.catalogCh <- catalogResult{source: "AppImage", err: err}
-			a.win.Invalidate()
-			return
-		}
-		apps := catalog.AppImageApplications(items)
-		_ = catalog.SaveAppImageCache(apps)
-		a.mergeCatalog(apps)
-		a.catalogCh <- catalogResult{source: "AppImage", total: len(apps)}
-		a.win.Invalidate()
-	}()
-
-	if catalog.NixAvailable() {
+		a.softwareStarted[kind] = true
+		a.catalogPending++
+		a.catalogLoading = true
 		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+			ctx, cancel := context.WithTimeout(context.Background(), limit)
 			defer cancel()
-			apps, err := catalog.NixApplications(ctx)
-			if err != nil {
-				a.catalogCh <- catalogResult{source: "Nixpkgs", err: err}
-				a.win.Invalidate()
-				return
+			apps, total, err := load(ctx)
+			if err == nil {
+				a.mergeCatalog(apps)
 			}
-			a.mergeCatalog(apps)
-			a.catalogCh <- catalogResult{source: "Nixpkgs", total: len(apps)}
-			a.win.Invalidate()
+			a.catalogCh <- catalogResult{source: source, total: total, err: err}
+			if a.win != nil {
+				a.win.Invalidate()
+			}
 		}()
 	}
-
-	if a.host.Distro != model.DistroUnknown && a.host.Distro != model.DistroNixOS {
-		go func(distro model.Distro) {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-			defer cancel()
-			apps, err := catalog.NativeApplications(ctx, distro)
+	if choices.Flatpak {
+		start(model.ProviderFlatpak, "Flathub", 90*time.Second, func(ctx context.Context) ([]model.Application, int, error) {
+			items, total, err := (metadata.FlathubClient{}).SearchAll(ctx)
 			if err != nil {
-				a.catalogCh <- catalogResult{source: distro.DisplayName() + " repositories", err: err}
-				a.win.Invalidate()
-				return
+				return nil, 0, err
 			}
-			_ = catalog.SaveNativeCache(distro, apps)
-			a.mergeCatalog(apps)
-			a.catalogCh <- catalogResult{source: distro.DisplayName() + " repositories", total: len(apps)}
-			a.win.Invalidate()
-		}(a.host.Distro)
+			apps := catalog.FlathubApplications(items)
+			_ = catalog.SaveFlathubCache(apps, total)
+			return apps, total, nil
+		})
+	}
+	if choices.Nix && catalog.NixAvailable() {
+		start(model.ProviderNixProfile, "Nixpkgs", 15*time.Minute, func(ctx context.Context) ([]model.Application, int, error) {
+			apps, err := catalog.NixApplications(ctx)
+			return apps, len(apps), err
+		})
 	}
 }
 

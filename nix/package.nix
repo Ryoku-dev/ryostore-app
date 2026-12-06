@@ -21,7 +21,7 @@ buildGoModule rec {
   version = lib.removeSuffix "\n" (builtins.readFile ../VERSION);
   src = lib.cleanSource ../.;
 
-  vendorHash = "sha256-NIAJ2wR9o1ei5TQlRLQcCUwzDHnQSd0bN4KhrptQ6p0=";
+  vendorHash = "sha256-uCUDbhAZUqg2/QWaOiHRe7p46etmmeGsrUJG2nswIgg=";
 
   ldflags = [ "-s" "-w" "-X main.version=${version}" ];
 
@@ -51,6 +51,9 @@ buildGoModule rec {
   ];
 
   postInstall = ''
+    install -Dm644 third_party/lithic/fonts/Geologica-OFL.txt "$out/share/licenses/ryomarket/Geologica-OFL.txt"
+    install -Dm644 third_party/lithic/fonts/MartianMono-OFL.txt "$out/share/licenses/ryomarket/MartianMono-OFL.txt"
+    install -Dm644 third_party/lithic/LICENSE "$out/share/licenses/ryomarket/Lithic-LICENSE"
     install -Dm644 internal/ui/assets/FRAUNCES-OFL.txt "$out/share/licenses/ryomarket/FRAUNCES-OFL.txt"
     install -Dm644 internal/ui/assets/SPACE-GROTESK-OFL.txt \
       "$out/share/licenses/ryomarket/SPACE-GROTESK-OFL.txt"

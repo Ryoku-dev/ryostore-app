@@ -1,8 +1,9 @@
 package ui
 
 import (
+	"gioui.org/op/paint"
 	"image"
-	"math"
+	"image/color"
 	"time"
 
 	"gioui.org/io/key"
@@ -18,6 +19,7 @@ var navigationIcons = func() map[string]*widget.Icon {
 	out := map[string]*widget.Icon{}
 	for name, data := range map[string][]byte{
 		viewDiscover: icons.ActionExplore, viewBrowse: icons.ActionViewModule,
+		desktopPrefix + "subshells": icons.HardwareDesktopWindows, desktopPrefix + "bar": icons.ActionViewDay, desktopPrefix + "colorscheme": icons.ImagePalette, desktopPrefix + "launcher": icons.NavigationApps, desktopPrefix + "desktopWidgets": icons.ActionDashboard, desktopPrefix + "dock": icons.HardwareDock, "software:apps": icons.ActionExtension, "software:nix": icons.FileFolder, "software:flatpak": icons.FileCloudDownload, "more-components": icons.NavigationExpandMore,
 		viewInstalled: icons.FileFolder, viewUpdates: icons.NavigationRefresh, viewPreferences: icons.ActionSettings,
 		"search": icons.ActionSearch, "collapse": icons.NavigationChevronLeft, "expand": icons.NavigationChevronRight,
 	} {
@@ -48,19 +50,7 @@ func (a *App) navigation(gtx layout.Context, compact bool) layout.Dimensions {
 				return a.searchBox(gtx)
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(28)}.Layout),
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				entries := []struct{ id, name string }{{viewDiscover, "Discover"}, {viewBrowse, "Browse all"}, {viewInstalled, "Installed"}, {viewUpdates, "Updates"}}
-				return a.navigationList.Layout(gtx, len(entries), func(gtx layout.Context, index int) layout.Dimensions {
-					entry := entries[index]
-					click := a.navButtons[entry.id]
-					if click.Clicked(gtx) {
-						a.navigate(entry.id)
-					}
-					return layout.Inset{Bottom: unit.Dp(6)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-						return a.railAction(gtx, click, entry.id, entry.name, compact, a.view == entry.id)
-					})
-				})
-			}),
+			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return a.marketNavRows(gtx, compact) }),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				if a.preferencesButton.Clicked(gtx) {
 					a.navigate(viewPreferences)
@@ -83,10 +73,12 @@ func (a *App) navigation(gtx layout.Context, compact bool) layout.Dimensions {
 }
 
 func (a *App) railAction(gtx layout.Context, click *widget.Clickable, id, name string, compact, selected bool) layout.Dimensions {
-	fg, bg := colors.subtle, colors.rail
+	fg, bg := colors.subtle, color.NRGBA{}
 	if selected {
 		fg = colors.accent
-		bg = blendColor(colors.rail, colors.accent, 0.12)
+		if id == viewPreferences {
+			bg = blendColor(colors.rail, colors.accent, 0.12)
+		}
 	} else if click.Hovered() || gtx.Focused(click) {
 		fg = colors.bright
 		bg = colors.surface2
@@ -95,15 +87,19 @@ func (a *App) railAction(gtx layout.Context, click *widget.Clickable, id, name s
 		semantic.LabelOp(name).Add(gtx.Ops)
 		semantic.SelectedOp(selected).Add(gtx.Ops)
 		return roundedBackground(gtx, bg, unit.Dp(8), func(gtx layout.Context) layout.Dimensions {
-			in := layout.Inset{Top: unit.Dp(12), Bottom: unit.Dp(12), Left: unit.Dp(12), Right: unit.Dp(10)}
+			in := layout.Inset{Top: unit.Dp(8), Bottom: unit.Dp(8), Left: unit.Dp(12), Right: unit.Dp(10)}
 			if compact {
-				in = layout.Inset{Top: unit.Dp(10), Bottom: unit.Dp(10)}
+				in = layout.Inset{Top: unit.Dp(8), Bottom: unit.Dp(8)}
 			}
 			return in.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				icon := func(gtx layout.Context) layout.Dimensions {
 					gtx.Constraints.Min = image.Pt(gtx.Dp(unit.Dp(21)), gtx.Dp(unit.Dp(21)))
 					gtx.Constraints.Max = gtx.Constraints.Min
-					return navigationIcons[id].Layout(gtx, fg)
+					glyph := navigationIcons[id]
+					if glyph == nil {
+						glyph = navigationIcons[viewBrowse]
+					}
+					return glyph.Layout(gtx, fg)
 				}
 				if compact {
 					return layout.Center.Layout(gtx, icon)
@@ -171,6 +167,7 @@ func (a *App) shortcuts(gtx layout.Context) {
 				a.skipOnboarding()
 			}
 			a.sourcesOpen = false
+			a.desktopSelected = ""
 			if a.selectedID != "" {
 				a.selectedID = ""
 				a.pending = nil
@@ -192,20 +189,17 @@ func (a *App) shortcuts(gtx layout.Context) {
 }
 
 func (a *App) navigationMotion(gtx layout.Context, content layout.Widget) layout.Dimensions {
-	if a.reducedMotion.Value || a.motionStart.IsZero() {
+	if a.motionReduced() || a.motionStart.IsZero() {
 		return content(gtx)
 	}
-	t := gtx.Now.Sub(a.motionStart).Seconds() / 0.28
+	t := max(0, gtx.Now.Sub(a.motionStart).Seconds()/0.30)
 	if t >= 1 {
 		a.motionStart = time.Time{}
 		return content(gtx)
 	}
-	if t < 0 {
-		t = 0
-	}
-	// A critically damped entrance settles without an idle animation loop.
-	y := int(12 * (1 + 12*t) * math.Exp(-12*t))
-	defer op.Offset(image.Pt(0, y)).Push(gtx.Ops).Pop()
-	gtx.Execute(op.InvalidateCmd{At: gtx.Now.Add(time.Second / 60)})
+	v := 1 - (1-t)*(1-t)*(1-t)
+	defer paint.PushOpacity(gtx.Ops, float32(v)).Pop()
+	defer op.Offset(image.Pt(0, int(float64(gtx.Dp(14))*(1-v)))).Push(gtx.Ops).Pop()
+	gtx.Execute(op.InvalidateCmd{})
 	return content(gtx)
 }

@@ -20,7 +20,7 @@ import (
 
 func heading(th *material.Theme, size unit.Sp, value string, c color.NRGBA) material.LabelStyle {
 	l := label(th, size, value, c)
-	l.Font.Typeface = font.Typeface("Space Grotesk")
+	l.Font.Typeface = font.Typeface("Geologica")
 	l.Font.Weight = font.SemiBold
 	return l
 }
@@ -47,7 +47,7 @@ func (a *App) applicationIcon(gtx layout.Context, item model.Application, size u
 func (a *App) curatedApps(ids []string) []model.Application {
 	apps := make([]model.Application, 0, len(ids))
 	for _, id := range ids {
-		if item, ok := a.catalog.App(id); ok && (item.Ecosystem != nil || item.Supports(a.selected)) {
+		if item, ok := a.catalog.App(id); ok && a.softwareVisible(item) {
 			apps = append(apps, item)
 		}
 	}
@@ -66,7 +66,7 @@ func (a *App) changeFeature(delta int) {
 	a.featureFrom = a.featureIndex % len(apps)
 	a.featureIndex = (a.featureIndex + delta + len(apps)) % len(apps)
 	a.featureMotionStart = time.Now()
-	if a.reducedMotion.Value {
+	if a.motionReduced() {
 		a.featureMotionStart = time.Time{}
 	}
 	if a.win != nil {
@@ -76,6 +76,8 @@ func (a *App) changeFeature(delta int) {
 
 func (a *App) editorialStorefront(gtx layout.Context) layout.Dimensions {
 	sections := []layout.Widget{
+		a.desktopFeature,
+		a.desktopCollection,
 		a.collectionFeature,
 		func(gtx layout.Context) layout.Dimensions {
 			return a.discoveryCollection(gtx, "From Ryoku", []string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryostore", "ryoku:ryomotion", "ryoku:rashin", "ryoku:ryoport"}, false)
@@ -116,14 +118,14 @@ func (a *App) collectionFeature(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 				t := 1.0
-				if !a.featureMotionStart.IsZero() && !a.reducedMotion.Value {
+				if !a.featureMotionStart.IsZero() && !a.motionReduced() {
 					t = max(0, gtx.Now.Sub(a.featureMotionStart).Seconds()/0.24)
 				}
 				if t >= 1 {
 					a.featureMotionStart = time.Time{}
 					return a.featureSlide(gtx, apps[a.featureIndex])
 				}
-				gtx.Execute(op.InvalidateCmd{At: gtx.Now.Add(time.Second / 60)})
+				gtx.Execute(op.InvalidateCmd{})
 				alpha := 1 - math.Pow(1-t, 3)
 				return layout.Stack{}.Layout(gtx,
 					layout.Expanded(func(gtx layout.Context) layout.Dimensions {
@@ -330,14 +332,19 @@ func (a *App) softwareRow(gtx layout.Context, item model.Application) layout.Dim
 }
 
 func (a *App) navigate(view string) {
+	if a.view != view {
+		a.motionStart = time.Now()
+	}
 	a.motionFrom = a.view
-	a.motionStart = time.Now()
 	a.view = view
 	a.query.SetText("")
 	a.lastQuery = ""
 	a.source = sourceAll
 	a.category = "All"
 	a.selectedID = ""
+	a.desktopSelected = ""
+	a.desktopList.Position = layout.Position{}
+	a.desktopDetailList.Position = layout.Position{}
 	a.pending = nil
 	a.showConfig = false
 	a.list.Position = layout.Position{}

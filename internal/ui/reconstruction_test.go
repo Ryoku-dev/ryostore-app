@@ -122,13 +122,21 @@ func TestGallerySkipsFailedScreenshotSlots(t *testing.T) {
 	}
 }
 
-func TestUnavailableHostSourceIsHidden(t *testing.T) {
+func TestUnavailableHostSourceCanBrowseButNotInstall(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	a := storefrontFixture(t)
+	visible := map[string]bool{}
 	for _, source := range a.visibleSources() {
-		if source.ID == "flatpak" || source.ID == "nix-profile" {
-			t.Fatalf("unavailable NixOS source exposed: %s", source.ID)
-		}
+		visible[source.ID] = true
+	}
+	if !visible["flatpak"] || !visible["nix-profile"] {
+		t.Fatal("missing tool hid software catalogue")
+	}
+	if a.methodAvailable(model.Variant{Kind: model.ProviderFlatpak}) || a.methodAvailable(model.Variant{Kind: model.ProviderNixProfile}) {
+		t.Fatal("unavailable tool allowed installation")
+	}
+	if visible["dnf"] || visible["pacman"] || visible["xbps"] || visible["appimage"] {
+		t.Fatal("irrelevant provider exposed")
 	}
 }
 

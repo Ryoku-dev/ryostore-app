@@ -3,7 +3,6 @@ package ui
 import (
 	"encoding/json"
 	"fmt"
-	"image"
 	"image/color"
 	"math"
 	"os"
@@ -232,7 +231,7 @@ func newTheme() *material.Theme {
 	th.Palette.Fg = colors.bright
 	th.Palette.ContrastBg = colors.bone
 	th.Palette.ContrastFg = selectedInk()
-	th.Face = font.Typeface(uiTypeface())
+	th.Face = font.Typeface("Geologica")
 	th.TextSize = unit.Sp(14)
 	return th
 }
@@ -284,19 +283,16 @@ func fill(gtx layout.Context, c color.NRGBA) {
 }
 
 func roundedBackground(gtx layout.Context, bg color.NRGBA, radius unit.Dp, content layout.Widget) layout.Dimensions {
-	return layout.Background{}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		size := gtx.Constraints.Min
-		r := gtx.Dp(radius)
-		paint.FillShape(gtx.Ops, bg, clip.UniformRRect(image.Rectangle{Max: size}, r).Op(gtx.Ops))
-		return layout.Dimensions{Size: size}
-	}, content)
+	cut := unit.Dp(8)
+	if radius == 0 {
+		cut = 0
+	}
+	return cutPanel(gtx, bg, color.NRGBA{}, cut, content)
 }
 
-func boxed(gtx layout.Context, bg color.NRGBA, border color.NRGBA, inset unit.Dp, content layout.Widget) layout.Dimensions {
-	return widget.Border{Color: border, CornerRadius: unit.Dp(6), Width: unit.Dp(1)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return roundedBackground(gtx, bg, unit.Dp(6), func(gtx layout.Context) layout.Dimensions {
-			return layout.UniformInset(inset).Layout(gtx, content)
-		})
+func boxed(gtx layout.Context, bg, border color.NRGBA, inset unit.Dp, content layout.Widget) layout.Dimensions {
+	return cutPanel(gtx, bg, border, 8, func(gtx layout.Context) layout.Dimensions {
+		return layout.UniformInset(inset).Layout(gtx, content)
 	})
 }
 
@@ -314,7 +310,7 @@ func mediumLabel(th *material.Theme, size unit.Sp, text string, c color.NRGBA) m
 
 func displayLabel(th *material.Theme, size unit.Sp, text string, c color.NRGBA) material.LabelStyle {
 	style := label(th, size, text, c)
-	style.Font.Typeface = font.Typeface("Space Grotesk")
+	style.Font.Typeface = font.Typeface("Geologica")
 	style.Font.Weight = font.Medium
 	return style
 }

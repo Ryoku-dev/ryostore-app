@@ -21,6 +21,15 @@ func (a *App) preferences(gtx layout.Context) layout.Dimensions {
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			sections := []layout.Widget{
 				func(gtx layout.Context) layout.Dimensions {
+					if a.setupEdit.Clicked(gtx) {
+						a.loadSetupChoices()
+						a.welcome = true
+						a.view = viewWelcome
+						a.welcomeStep = 0
+					}
+					return a.settingsGroup(gtx, "Marketplace sources", button(a.theme, &a.setupEdit, "Configure sources", false).Layout)
+				},
+				func(gtx layout.Context) layout.Dimensions {
 					return a.settingsGroup(gtx, "Appearance", func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 							layout.Rigid(a.themeChoices),
@@ -146,7 +155,7 @@ func (a *App) providerPreferences(gtx layout.Context) layout.Dimensions {
 	if a.preferenceButtons == nil {
 		a.preferenceButtons = map[string]*widget.Clickable{}
 	}
-	kinds := []model.ProviderKind{"", model.ProviderNixFlake, model.ProviderFlatpak, model.ProviderNixConfig, model.ProviderNixProfile, model.ProviderAppImage}
+	kinds := []model.ProviderKind{"", model.ProviderNixFlake, model.ProviderFlatpak, model.ProviderNixConfig, model.ProviderNixProfile}
 	a.updatePreferenceSelection(gtx, kinds)
 	cols := 2
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
@@ -274,7 +283,7 @@ func (a *App) saveAppearance() {
 		a.status, a.statusBad = err.Error(), true
 		return
 	}
-	colors = applyAppearance(loadPalette(), a.state.Data.Appearance)
+	colors = marketPalette(a.state.Data.Appearance)
 	a.theme = newTheme()
 	a.status, a.statusBad = "Preferences saved.", false
 	if a.welcome {
@@ -284,80 +293,12 @@ func (a *App) saveAppearance() {
 }
 
 func (a *App) skipOnboarding() {
-	previous := a.state.Data.WelcomeDone
-	a.state.Data.WelcomeDone = true
-	if err := a.state.Save(); err != nil {
-		a.state.Data.WelcomeDone = previous
-		a.status, a.statusBad = err.Error(), true
-		return
-	}
-	a.welcome = false
-	a.appearanceMode.Value = a.state.Data.Appearance.Mode
-	a.preference.Value = string(a.state.Data.PreferredProvider)
-	a.navigate(viewDiscover)
+	a.loadSetupChoices()
+	a.finishSetup()
 }
 
 func (a *App) onboarding(gtx layout.Context) layout.Dimensions {
-	return layout.UniformInset(unit.Dp(28)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				if a.skipWelcome.Clicked(gtx) {
-					a.skipOnboarding()
-				}
-				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return a.brand(gtx, false) }), layout.Rigid(button(a.theme, &a.skipWelcome, "Skip setup", false).Layout))
-			}),
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(unit.Dp(850)))
-					gtx.Constraints.Min.X = gtx.Constraints.Max.X
-					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-						layout.Rigid(label(a.theme, unit.Sp(12), choose(a.welcomeStep == 0, "1 of 2 · Appearance", "2 of 2 · Installation"), colors.subtle).Layout),
-						layout.Rigid(layout.Spacer{Height: unit.Dp(12)}.Layout),
-						layout.Rigid(heading(a.theme, unit.Sp(29), choose(a.welcomeStep == 0, "Welcome to RyoMarket", "Choose your preferred method"), colors.bright).Layout),
-						layout.Rigid(layout.Spacer{Height: unit.Dp(20)}.Layout),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							if a.welcomeStep == 0 {
-								return a.themeChoices(gtx)
-							}
-							return a.providerPreferences(gtx)
-						}),
-						layout.Rigid(layout.Spacer{Height: unit.Dp(16)}.Layout),
-						layout.Rigid(label(a.theme, unit.Sp(12), choose(a.welcomeStep == 0, "Follow Ryoku inherits the live desktop theme, including Matugen. You can change this later.", "The selected method is used where supported. Nothing is installed during setup."), colors.subtle).Layout),
-						layout.Rigid(layout.Spacer{Height: unit.Dp(22)}.Layout),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							if a.welcomeBack.Clicked(gtx) {
-								a.welcomeStep = 0
-							}
-							if a.welcomeContinue.Clicked(gtx) {
-								a.advanceOnboarding()
-							}
-							return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									if a.welcomeStep == 0 {
-										return layout.Dimensions{}
-									}
-									return layout.Inset{Right: unit.Dp(10)}.Layout(gtx, button(a.theme, &a.welcomeBack, "Back", false).Layout)
-								}),
-								layout.Rigid(button(a.theme, &a.welcomeContinue, choose(a.welcomeStep == 0, "Continue", "Start exploring"), true).Layout),
-							)
-						}),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							if !a.statusBad {
-								return layout.Dimensions{}
-							}
-							return label(a.theme, unit.Sp(12), a.status, colors.bad).Layout(gtx)
-						}),
-					)
-				})
-			}),
-		)
-	})
+	return a.sourceOnboarding(gtx)
 }
 
-func (a *App) advanceOnboarding() {
-	if a.welcomeStep == 0 {
-		a.welcomeStep = 1
-	} else {
-		a.saveAppearance()
-	}
-}
+func (a *App) advanceOnboarding() { a.finishSetup() }

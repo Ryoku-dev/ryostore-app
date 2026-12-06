@@ -241,18 +241,26 @@ func providerMatchesHost(d model.Distro, kind model.ProviderKind) bool {
 
 func (a *App) visibleSources() []sourceFilter {
 	out := []sourceFilter{sourceFilters[0]}
+	choices := a.sourceChoices()
 	for _, source := range sourceFilters[1:] {
-		kind := source.Kinds[0]
-		if !providerMatchesHost(a.selected, kind) {
-			continue
-		}
-		if (kind == model.ProviderNixConfig || kind == model.ProviderUpstream) && !a.advanced.Value {
-			continue
-		}
-		if _, ok := a.service.Backend(kind); !ok && kind != model.ProviderNixConfig {
-			continue
-		}
-		if kind != model.ProviderNixFlake && kind != model.ProviderNixConfig && kind != model.ProviderAppImage && kind != model.ProviderUpstream && !a.service.VariantAvailable(a.selected, model.Variant{Kind: kind}) {
+		switch source.Kinds[0] {
+		case model.ProviderNixFlake:
+			if !choices.Apps {
+				continue
+			}
+		case model.ProviderNixProfile:
+			if !choices.Nix {
+				continue
+			}
+		case model.ProviderNixConfig:
+			if !choices.Nix || !a.advanced.Value {
+				continue
+			}
+		case model.ProviderFlatpak:
+			if !choices.Flatpak {
+				continue
+			}
+		default:
 			continue
 		}
 		out = append(out, source)

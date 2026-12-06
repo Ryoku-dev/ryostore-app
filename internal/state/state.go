@@ -30,7 +30,17 @@ type Appearance struct {
 	ReducedMotion bool   `json:"reduced_motion,omitempty"`
 }
 
+type SourceChoices struct {
+	Customisations bool `json:"customisations"`
+	Apps           bool `json:"ryoku_apps"`
+	Nix            bool `json:"nixpkgs"`
+	Flatpak        bool `json:"flatpak"`
+}
+
+func DefaultSources() SourceChoices { return SourceChoices{true, true, true, true} }
+
 type Data struct {
+	Sources           *SourceChoices     `json:"sources,omitempty"`
 	WelcomeDone       bool               `json:"welcome_done,omitempty"`
 	Appearance        Appearance         `json:"appearance,omitempty"`
 	PreferredProvider model.ProviderKind `json:"preferred_provider,omitempty"`

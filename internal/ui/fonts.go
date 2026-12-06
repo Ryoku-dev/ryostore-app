@@ -5,13 +5,14 @@ import (
 	"gioui.org/font"
 	"gioui.org/font/opentype"
 	"gioui.org/text"
+	lithicfonts "github.com/ryoku-dev/ryoku/docs/lithic/library/go/fonts"
 )
 
 //go:embed assets/SpaceGrotesk-*.ttf assets/SPACE-GROTESK-OFL.txt assets/Fraunces-Regular.ttf assets/FRAUNCES-OFL.txt
 var typeAssets embed.FS
 
 var appShaper = func() *text.Shaper {
-	var collection []font.FontFace
+	collection := append([]font.FontFace(nil), lithicfonts.Collection()...)
 	for _, name := range []string{"SpaceGrotesk-Regular.ttf", "SpaceGrotesk-SemiBold.ttf", "Fraunces-Regular.ttf"} {
 		data, err := typeAssets.ReadFile("assets/" + name)
 		if err != nil {

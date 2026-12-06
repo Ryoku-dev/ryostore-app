@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 
-	"gioui.org/f32"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -111,37 +110,49 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 					if gtx.Constraints.Max.X < gtx.Dp(800) {
 						return cutPanel(gtx, colors.surface2, colors.line, 8, form)
 					}
-					return cutPanel(gtx, colors.surface2, colors.line, 8, func(gtx layout.Context) layout.Dimensions {
-						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-							layout.Flexed(0.54, form),
-							layout.Flexed(0.46, func(gtx layout.Context) layout.Dimensions {
-								size := image.Pt(gtx.Constraints.Max.X, min(gtx.Dp(370), gtx.Constraints.Max.Y))
-								gtx.Constraints = layout.Exact(size)
-								defer artClip(gtx, size).Push(gtx.Ops).Pop()
-								item := promotion{}
-								if step == 0 {
-									for _, e := range a.desktopEntries {
-										if e.Release.ID == "arcane" && e.Part == "" {
-											item = promotion{id: "desktop:arcane", desktop: &e}
-											break
-										}
-									}
-								} else if step == 1 && a.catalog != nil {
-									if app, ok := a.catalog.App("ryoku:ryotunes"); ok {
-										item = promotion{id: app.ID, app: &app}
+					return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+						width := gtx.Constraints.Max.X
+						gtx.Constraints.Min.Y = min(gtx.Dp(370), gtx.Constraints.Max.Y)
+						return layout.Background{}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+							size := gtx.Constraints.Min
+							item := promotion{}
+							if step == 0 {
+								for _, e := range a.desktopEntries {
+									if e.Release.ID == "arcane" && e.Part == "" {
+										item = promotion{id: "desktop:arcane", desktop: &e}
+										break
 									}
 								}
-								a.promotionArt(gtx, item)
-								gradient(gtx, f32.Pt(0, 0), f32.Pt(float32(size.X)*0.7, 0), colors.surface2, withAlpha(colors.surface2, 0))
-								if step == 2 {
-									return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-										gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(110), gtx.Dp(110)))
-										return navigationIcons["software:nix"].Layout(gtx, colors.accent)
-									})
+							} else if step == 1 && a.catalog != nil {
+								if app, ok := a.catalog.App("ryoku:ryotunes"); ok {
+									item = promotion{id: app.ID, app: &app}
 								}
-								return layout.Dimensions{Size: size}
-							}),
-						)
+							}
+							if step == 2 {
+								off := op.Offset(image.Pt(size.X*56/100, 0)).Push(gtx.Ops)
+								gtx.Constraints = layout.Exact(image.Pt(size.X*44/100, size.Y))
+								layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+									gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(110), gtx.Dp(110)))
+									return navigationIcons["software:nix"].Layout(gtx, colors.accent)
+								})
+								off.Pop()
+							} else {
+								offset := size.X * 25 / 100
+								off := op.Offset(image.Pt(offset, 0)).Push(gtx.Ops)
+								artGTX := gtx
+								artGTX.Constraints = layout.Exact(image.Pt(size.X-offset, size.Y))
+								a.promotionArt(artGTX, item)
+								off.Pop()
+								featherScrim(gtx, size, colors.surface2, 0.38, 1.0, false)
+							}
+							return layout.Dimensions{Size: size}
+						}, func(gtx layout.Context) layout.Dimensions {
+							return layout.W.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+								gtx.Constraints.Min.X = width * 54 / 100
+								gtx.Constraints.Max.X = gtx.Constraints.Min.X
+								return form(gtx)
+							})
+						})
 					})
 				})
 			}),

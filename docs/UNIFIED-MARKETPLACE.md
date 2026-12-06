@@ -109,3 +109,7 @@ Discover now uses a single full-width promotional carousel with Matugen-tinted i
 The shared Lithic shape primitives and timing tokens drive the new button press/hover effects. The first-run interface, preferences grouping and theme preview tiles were revised. Full anchored dialog/drawer morphs and end-to-end desktop transactions remain outstanding.
 
 Validation: headless Go suite, onboarding branch and source-visibility tests, palette fallback regression, banner bounds at multiple widths and category icon coverage. Native Nix package build passed. A preceding iteration was inspected in a real Niri window. No production activation or remote publication occurred.
+
+## Media surface refinement
+
+Onboarding artwork, Discover promotions and desktop cards now share a single clipped outer contour with the outline painted after content. Cached smoothstep opacity textures feather artwork into Matugen surfaces without a visible gradient endpoint. Full screenshot galleries retain their aspect ratio. Native onboarding and widget listing screenshots were checked; headless tests and the native Nix build passed.

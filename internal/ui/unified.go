@@ -266,7 +266,9 @@ func (a *App) desktopArtwork(gtx layout.Context, e desktopcatalog.Entry, height 
 	if index < len(urls) && a.win != nil {
 		a.loadImageAsset(id, "screenshot", index, []string{urls[index]})
 	}
-	defer artClip(gtx, size).Push(gtx.Ops).Pop()
+	if a.desktopSelected == e.ID() {
+		defer artClip(gtx, size).Push(gtx.Ops).Pop()
+	}
 	if art, ok := a.screenshot(id, index); ok && len(urls) > index {
 		fit := widget.Cover
 		if a.desktopSelected == e.ID() {
@@ -296,12 +298,12 @@ func (a *App) desktopTile(gtx layout.Context, e desktopcatalog.Entry) layout.Dim
 		a.galleryIndex = 0
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	border := colors.line
+	border := mediaBorder()
 	if click.Hovered() || gtx.Focused(click) {
 		border = colors.accent
 	}
 	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return cutPanel(gtx, colors.surface, border, 8, func(gtx layout.Context) layout.Dimensions {
+		return mediaSurface(gtx, colors.surface, border, func(gtx layout.Context) layout.Dimensions {
 			info := e.Release.Version
 			if e.Part != "" {
 				info = e.Release.Name + " · " + info
@@ -320,7 +322,7 @@ func (a *App) desktopTile(gtx layout.Context, e desktopcatalog.Entry) layout.Dim
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 					for _, r := range a.desktopReceipts {
 						if r.Holds(e) {
-							return label(a.theme, 11, r.Label(), colors.subtle).Layout(gtx)
+							return layout.Inset{Left: 12, Right: 12, Bottom: 12}.Layout(gtx, label(a.theme, 11, r.Label(), colors.subtle).Layout)
 						}
 					}
 					return layout.Dimensions{}

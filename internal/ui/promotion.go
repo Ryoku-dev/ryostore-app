@@ -2,10 +2,8 @@ package ui
 
 import (
 	"image"
-	"image/color"
 	"time"
 
-	"gioui.org/f32"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/paint"
@@ -61,11 +59,6 @@ func (a *App) selectPromo(index, n int, now time.Time) {
 	if a.motionReduced() {
 		a.promoStart = time.Time{}
 	}
-}
-
-func gradient(gtx layout.Context, from, to f32.Point, c1, c2 color.NRGBA) {
-	paint.LinearGradientOp{Stop1: from, Stop2: to, Color1: c1, Color2: c2}.Add(gtx.Ops)
-	paint.PaintOp{}.Add(gtx.Ops)
 }
 
 func (a *App) promotionArt(gtx layout.Context, p promotion) layout.Dimensions {
@@ -127,49 +120,48 @@ func (a *App) promotionalBanner(gtx layout.Context) layout.Dimensions {
 			height := min(gtx.Dp(340), max(gtx.Dp(280), width*35/100))
 			size := image.Pt(width, min(height, gtx.Constraints.Max.Y))
 			gtx.Constraints = layout.Exact(size)
-			cut := min(gtx.Dp(8), min(size.X, size.Y)/2)
-			defer artClip(gtx, size).Push(gtx.Ops).Pop()
-			fill(gtx, colors.surface2)
-			// One continuous artwork plane with a palette-derived glow and text scrim.
-			paintArt := func(gtx layout.Context, item promotion) {
-				gtx.Constraints = layout.Exact(size)
-				a.promotionArt(gtx, item)
-			}
-			fade := float32(1)
-			if !a.promoStart.IsZero() && !a.motionReduced() {
-				t := float32(gtx.Now.Sub(a.promoStart)) / float32(320*time.Millisecond)
-				if t >= 1 {
-					a.promoStart = time.Time{}
-				} else {
-					fade = anim.EaseChisel(max(0, t))
-					paintArt(gtx, items[a.promoFrom%len(items)])
-					gtx.Execute(op.InvalidateCmd{})
+			return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+				// One continuous artwork plane with a palette-derived glow and text scrim.
+				paintArt := func(gtx layout.Context, item promotion) {
+					gtx.Constraints = layout.Exact(size)
+					a.promotionArt(gtx, item)
 				}
-			}
-			func() { defer paint.PushOpacity(gtx.Ops, fade).Pop(); paintArt(gtx, p) }()
-			// A tinted left plane fades into the artwork instead of letterboxing it.
-			base := blendColor(colors.surface2, colors.accent, 0.14)
-			gradient(gtx, f32.Pt(float32(size.X)*0.25, 0), f32.Pt(float32(size.X)*0.78, 0), base, withAlpha(base, 0))
-			gradient(gtx, f32.Pt(0, float32(size.Y)), f32.Pt(0, float32(size.Y)*0.35), withAlpha(colors.bg, 150), withAlpha(colors.bg, 0))
-			kit.Stroke(gtx, sharedTheme, image.Rectangle{Max: size}, cut, gtx.Dp(1), colors.line)
-			textWidth := min(size.X-gtx.Dp(32), max(gtx.Dp(240), size.X*48/100))
-			textGTX := gtx
-			textGTX.Constraints = layout.Constraints{Max: image.Pt(textWidth, size.Y), Min: image.Pt(textWidth, 0)}
-			return layout.W.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				textGTX.Ops = gtx.Ops
-				return layout.Inset{Left: 28, Right: 12, Top: 12, Bottom: 12}.Layout(textGTX, func(gtx layout.Context) layout.Dimensions {
-					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-						layout.Rigid(label(a.theme, 11, p.kicker, colors.accent).Layout),
-						layout.Rigid(layout.Spacer{Height: 12}.Layout),
-						layout.Rigid(heading(a.theme, 36, p.title, colors.bright).Layout),
-						layout.Rigid(layout.Spacer{Height: 12}.Layout),
-						layout.Rigid(label(a.theme, 14, p.description, colors.bright).Layout),
-						layout.Rigid(layout.Spacer{Height: 22}.Layout),
-						layout.Rigid(button(a.theme, &a.promoOpen, p.action, true).Layout),
-					)
+				fade := float32(1)
+				if !a.promoStart.IsZero() && !a.motionReduced() {
+					t := float32(gtx.Now.Sub(a.promoStart)) / float32(320*time.Millisecond)
+					if t >= 1 {
+						a.promoStart = time.Time{}
+					} else {
+						fade = anim.EaseChisel(max(0, t))
+						paintArt(gtx, items[a.promoFrom%len(items)])
+						gtx.Execute(op.InvalidateCmd{})
+					}
+				}
+				func() { defer paint.PushOpacity(gtx.Ops, fade).Pop(); paintArt(gtx, p) }()
+				// A tinted left plane fades into the artwork instead of letterboxing it.
+				base := blendColor(colors.surface2, colors.accent, 0.14)
+				featherScrim(gtx, size, base, 0.20, 1.0, false)
+				featherScrim(gtx, size, withAlpha(colors.bg, 90), 0, 0.95, true)
+				textWidth := min(size.X-gtx.Dp(32), max(gtx.Dp(240), size.X*48/100))
+				textGTX := gtx
+				textGTX.Constraints = layout.Constraints{Max: image.Pt(textWidth, size.Y), Min: image.Pt(textWidth, 0)}
+				return layout.W.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					textGTX.Ops = gtx.Ops
+					return layout.Inset{Left: 28, Right: 12, Top: 12, Bottom: 12}.Layout(textGTX, func(gtx layout.Context) layout.Dimensions {
+						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+							layout.Rigid(label(a.theme, 11, p.kicker, colors.accent).Layout),
+							layout.Rigid(layout.Spacer{Height: 12}.Layout),
+							layout.Rigid(heading(a.theme, 36, p.title, colors.bright).Layout),
+							layout.Rigid(layout.Spacer{Height: 12}.Layout),
+							layout.Rigid(label(a.theme, 14, p.description, colors.bright).Layout),
+							layout.Rigid(layout.Spacer{Height: 22}.Layout),
+							layout.Rigid(button(a.theme, &a.promoOpen, p.action, true).Layout),
+						)
+					})
 				})
 			})
 		}),
+		layout.Rigid(layout.Spacer{Height: 10}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				if len(items) < 2 {

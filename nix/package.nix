@@ -51,6 +51,7 @@ buildGoModule rec {
   ];
 
   postInstall = ''
+    install -Dm644 internal/ui/assets/NIX-SNOWFLAKE-ATTRIBUTION.txt "$out/share/licenses/ryomarket/NIX-SNOWFLAKE-ATTRIBUTION.txt"
     install -Dm644 third_party/lithic/fonts/Geologica-OFL.txt "$out/share/licenses/ryomarket/Geologica-OFL.txt"
     install -Dm644 third_party/lithic/fonts/MartianMono-OFL.txt "$out/share/licenses/ryomarket/MartianMono-OFL.txt"
     install -Dm644 third_party/lithic/LICENSE "$out/share/licenses/ryomarket/Lithic-LICENSE"

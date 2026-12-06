@@ -527,7 +527,7 @@ func (a *App) layout(gtx layout.Context) layout.Dimensions {
 		return a.onboarding(gtx)
 	}
 	compact := a.collapsed || (!a.navigationExpanded && gtx.Constraints.Max.X < gtx.Dp(unit.Dp(900)))
-	width := unit.Dp(238)
+	width := unit.Dp(254)
 	if compact {
 		width = 68
 	}

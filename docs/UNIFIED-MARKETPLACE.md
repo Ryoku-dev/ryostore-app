@@ -117,3 +117,7 @@ Onboarding artwork, Discover promotions and desktop cards now share a single cli
 ## Tree navigation and presentation polish
 
 The visible application is now branded Ryostore, with the existing executable, state paths and package identifiers preserved to avoid colliding with the legacy backend. Customisation, Software and Library are independently collapsible tree branches, with extra components nested under their own expandable folder. Settings and application method cards share the clipped, foreground-outline renderer and no longer layer redundant backgrounds over their borders. Discover uses a five-second promotional carousel with in-frame edge arrows, indicators and pause control. Manual selection resets the deadline; hovering controls pauses cycling, and reduced motion disables autoplay. Requested section labels are applied and development catalogue subheading removed. No production activation or publishing.
+
+## Sidebar spacing refinement
+
+Expanded the rail to 254 dp and category rows to 40 dp, with 48 dp group rows. Icons occupy fixed columns, and labels are measured and centred independently. Nixpkgs uses the original NixOS artwork snowflake tinted to the active semantic colour, with attribution retained. The native preview was visually checked.

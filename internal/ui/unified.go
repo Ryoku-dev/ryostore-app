@@ -176,12 +176,12 @@ func (a *App) marketNavRows(gtx layout.Context, compact bool) layout.Dimensions 
 	rows := a.marketNavigation()
 	rowHeight := func(row marketNav) int {
 		if compact {
-			return gtx.Dp(38)
+			return gtx.Dp(44)
 		}
 		if row.heading && row.depth == 0 {
-			return gtx.Dp(38)
+			return gtx.Dp(48)
 		}
-		return gtx.Dp(32)
+		return gtx.Dp(40)
 	}
 	offsets := make([]int, len(rows)+1)
 	for i, row := range rows {
@@ -204,6 +204,7 @@ func (a *App) marketNavRows(gtx layout.Context, compact bool) layout.Dimensions 
 		return a.navigationList.Layout(gtx, len(rows), func(gtx layout.Context, index int) layout.Dimensions {
 			entry := rows[index]
 			height := rowHeight(entry)
+			gtx.Constraints.Min.X = gtx.Constraints.Max.X
 			gtx.Constraints.Min.Y = height
 			gtx.Constraints.Max.Y = height
 			if a.navButtons == nil {
@@ -232,6 +233,8 @@ func (a *App) marketNavRows(gtx layout.Context, compact bool) layout.Dimensions 
 	})
 }
 
+func treeIconX(depth int) unit.Dp { return unit.Dp(18 + depth*19) }
+
 func (a *App) treeRow(gtx layout.Context, click *widget.Clickable, row marketNav, compact, continues bool) layout.Dimensions {
 	selected := a.navSelected(row)
 	fg := colors.subtle
@@ -240,18 +243,19 @@ func (a *App) treeRow(gtx layout.Context, click *widget.Clickable, row marketNav
 	} else if row.heading || click.Hovered() {
 		fg = colors.bright
 	}
+	size := gtx.Constraints.Min
 	if !compact && row.depth > 0 {
-		line := blendColor(colors.rail, colors.subtle, 0.19)
+		line := blendColor(colors.rail, colors.subtle, 0.23)
 		for level := 1; level <= row.depth; level++ {
-			x := gtx.Dp(unit.Dp(12 + (level-1)*17))
-			bottom := gtx.Constraints.Max.Y + gtx.Dp(2)
+			x := gtx.Dp(treeIconX(level) - 12)
+			bottom := size.Y + gtx.Dp(2)
 			if level == row.depth && !continues {
-				bottom = gtx.Constraints.Max.Y / 2
+				bottom = size.Y / 2
 			}
 			paint.FillShape(gtx.Ops, line, clip.Rect(image.Rect(x, 0, x+1, bottom)).Op())
 			if level == row.depth {
-				y := gtx.Constraints.Max.Y / 2
-				paint.FillShape(gtx.Ops, line, clip.Rect(image.Rect(x, y, x+gtx.Dp(10), y+1)).Op())
+				y := size.Y / 2
+				paint.FillShape(gtx.Ops, line, clip.Rect(image.Rect(x, y, x+gtx.Dp(8), y+1)).Op())
 			}
 		}
 	}
@@ -259,53 +263,57 @@ func (a *App) treeRow(gtx layout.Context, click *widget.Clickable, row marketNav
 		semantic.LabelOp(row.title).Add(gtx.Ops)
 		semantic.SelectedOp(selected).Add(gtx.Ops)
 		bg := colors.rail
-		if selected {
-			bg = blendColor(colors.rail, colors.accent, 0.10)
-		} else if click.Hovered() || gtx.Focused(click) {
-			bg = colors.surface2
-		}
-		// Keep the shared liquid selection visible through the resting rows.
-		if !click.Hovered() && !gtx.Focused(click) {
+		if click.Hovered() || gtx.Focused(click) {
+			if selected {
+				bg = blendColor(colors.rail, colors.accent, 0.12)
+			} else {
+				bg = colors.surface2
+			}
+		} else {
 			bg.A = 0
 		}
 		return roundedBackground(gtx, bg, 5, func(gtx layout.Context) layout.Dimensions {
-			icon := func(id string) layout.Widget {
-				return func(gtx layout.Context) layout.Dimensions {
-					gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(16), gtx.Dp(16)))
-					glyph := navigationIcons[id]
-					if glyph == nil {
-						glyph = navigationIcons[viewBrowse]
-					}
-					return glyph.Layout(gtx, fg)
+			size := gtx.Constraints.Min
+			glyph := row.id
+			if row.heading {
+				glyph = "tree-folder"
+				if row.expanded {
+					glyph = "tree-folder-open"
 				}
+			}
+			drawIcon := func(id string, x int, edge unit.Dp) {
+				side := gtx.Dp(edge)
+				off := op.Offset(image.Pt(x, (size.Y-side)/2)).Push(gtx.Ops)
+				ctx := gtx
+				ctx.Constraints = layout.Exact(image.Pt(side, side))
+				navIcon(ctx, id, fg)
+				off.Pop()
 			}
 			if compact {
-				return layout.Center.Layout(gtx, icon(row.id))
+				drawIcon(glyph, (size.X-gtx.Dp(22))/2, 22)
+				return layout.Dimensions{Size: size}
 			}
-			return layout.Inset{Left: unit.Dp(6 + row.depth*17), Right: 6}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				children := []layout.FlexChild{}
-				if row.heading {
-					arrow := "expand"
-					if row.expanded {
-						arrow = "tree-down"
-					}
-					children = append(children, layout.Rigid(icon(arrow)), layout.Rigid(layout.Spacer{Width: 3}.Layout))
-				} else {
-					children = append(children, layout.Rigid(layout.Spacer{Width: 12}.Layout))
+			iconX := gtx.Dp(treeIconX(row.depth))
+			if row.heading {
+				arrow := "expand"
+				if row.expanded {
+					arrow = "tree-down"
 				}
-				glyph := row.id
-				if row.heading {
-					glyph = "tree-folder"
-					if row.expanded {
-						glyph = "tree-folder-open"
-					}
-				}
-				children = append(children, layout.Rigid(icon(glyph)), layout.Rigid(layout.Spacer{Width: 7}.Layout), layout.Flexed(1, mediumLabel(a.theme, 12, row.title, fg).Layout))
-				return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					gtx.Constraints.Min.X = gtx.Constraints.Max.X
-					return layout.Flex{Alignment: layout.Middle}.Layout(gtx, children...)
-				})
-			})
+				drawIcon(arrow, iconX-gtx.Dp(17), 14)
+			}
+			drawIcon(glyph, iconX, 20)
+			labelX := iconX + gtx.Dp(30)
+			labelGTX := gtx
+			labelGTX.Constraints = layout.Constraints{Max: image.Pt(max(0, size.X-labelX-gtx.Dp(6)), size.Y)}
+			record := op.Record(gtx.Ops)
+			style := mediumLabel(a.theme, 13, row.title, fg)
+			style.MaxLines = 1
+			d := style.Layout(labelGTX)
+			call := record.Stop()
+			off := op.Offset(image.Pt(labelX, max(0, (size.Y-d.Size.Y)/2))).Push(gtx.Ops)
+			call.Add(gtx.Ops)
+			off.Pop()
+			return layout.Dimensions{Size: size}
 		})
 	})
 }

@@ -75,9 +75,9 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 								layout.Rigid(label(a.theme, 12, fmt.Sprintf("GET STARTED    %02d", step+1), colors.accent).Layout),
 								layout.Rigid(layout.Spacer{Height: 22}.Layout),
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									icon := navigationIcons[[]string{desktopPrefix + "subshells", "software:apps", "software:nix"}[step]]
+									icon := []string{desktopPrefix + "subshells", "software:apps", "software:nix"}[step]
 									gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(48), gtx.Dp(48)))
-									return icon.Layout(gtx, colors.accent)
+									return navIcon(gtx, icon, colors.accent)
 								}),
 								layout.Rigid(layout.Spacer{Height: 18}.Layout),
 								layout.Rigid(heading(a.theme, 34, titles[step], colors.bright).Layout),
@@ -133,7 +133,7 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 								gtx.Constraints = layout.Exact(image.Pt(size.X*44/100, size.Y))
 								layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 									gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(110), gtx.Dp(110)))
-									return navigationIcons["software:nix"].Layout(gtx, colors.accent)
+									return navIcon(gtx, "software:nix", colors.accent)
 								})
 								off.Pop()
 							} else {

@@ -1,9 +1,13 @@
 package ui
 
 import (
+	"bytes"
+	_ "embed"
+	"gioui.org/op/clip"
 	"gioui.org/op/paint"
 	"image"
 	"image/color"
+	"image/png"
 	"time"
 
 	"gioui.org/io/key"
@@ -22,7 +26,7 @@ var navigationIcons = func() map[string]*widget.Icon {
 		"tree-folder": icons.FileFolder, "tree-folder-open": icons.FileFolderOpen, "tree-down": icons.NavigationExpandMore,
 		"promo-play": icons.AVPlayArrow, "promo-pause": icons.AVPause,
 		"group:custom": icons.FileFolderOpen, "group:software": icons.FileFolderOpen, "group:library": icons.FileFolderOpen,
-		desktopPrefix + "subshells": icons.HardwareDesktopWindows, desktopPrefix + "bar": icons.ActionViewDay, desktopPrefix + "colorscheme": icons.ImagePalette, desktopPrefix + "launcher": icons.NavigationApps, desktopPrefix + "desktopWidgets": icons.ActionDashboard, desktopPrefix + "dock": icons.HardwareDock, "software:apps": icons.ActionExtension, "software:nix": icons.FileFolder, "software:flatpak": icons.FileCloudDownload, "more-components": icons.NavigationExpandMore,
+		desktopPrefix + "subshells": icons.HardwareDesktopWindows, desktopPrefix + "bar": icons.ActionViewDay, desktopPrefix + "colorscheme": icons.ImagePalette, desktopPrefix + "launcher": icons.NavigationApps, desktopPrefix + "desktopWidgets": icons.ActionDashboard, desktopPrefix + "dock": icons.HardwareDock, "software:apps": icons.ActionExtension, "software:flatpak": icons.FileCloudDownload, "more-components": icons.NavigationExpandMore,
 		desktopPrefix + "all":             icons.ActionViewModule,
 		desktopPrefix + "settings":        icons.ActionSettings,
 		desktopPrefix + "notification":    icons.SocialNotifications,
@@ -48,6 +52,49 @@ var navigationIcons = func() map[string]*widget.Icon {
 	}
 	return out
 }()
+
+//go:embed assets/nix-snowflake.png
+var nixSnowflakeData []byte
+
+var nixSnowflake = func() image.Image {
+	img, err := png.Decode(bytes.NewReader(nixSnowflakeData))
+	if err != nil {
+		panic(err)
+	}
+	return img
+}()
+
+var nixIconCache = map[color.NRGBA]paint.ImageOp{}
+
+func navIcon(gtx layout.Context, id string, ink color.NRGBA) layout.Dimensions {
+	if id != "software:nix" {
+		glyph := navigationIcons[id]
+		if glyph == nil {
+			glyph = navigationIcons[viewBrowse]
+		}
+		return glyph.Layout(gtx, ink)
+	}
+	texture, ok := nixIconCache[ink]
+	if !ok {
+		bounds := nixSnowflake.Bounds()
+		img := image.NewNRGBA(bounds)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				_, _, _, alpha := nixSnowflake.At(x, y).RGBA()
+				c := ink
+				c.A = uint8(uint32(ink.A) * alpha / 65535)
+				img.SetNRGBA(x, y, c)
+			}
+		}
+		if len(nixIconCache) >= 8 {
+			clear(nixIconCache)
+		}
+		texture = paint.NewImageOp(img)
+		nixIconCache[ink] = texture
+	}
+	defer clip.Rect{Max: gtx.Constraints.Max}.Push(gtx.Ops).Pop()
+	return widget.Image{Src: texture, Fit: widget.Contain, Position: layout.Center}.Layout(gtx)
+}
 
 func (a *App) navigation(gtx layout.Context, compact bool) layout.Dimensions {
 	fill(gtx, colors.rail)
@@ -100,11 +147,7 @@ func (a *App) railAction(gtx layout.Context, click *widget.Clickable, id, name s
 				icon := func(gtx layout.Context) layout.Dimensions {
 					gtx.Constraints.Min = image.Pt(gtx.Dp(unit.Dp(21)), gtx.Dp(unit.Dp(21)))
 					gtx.Constraints.Max = gtx.Constraints.Min
-					glyph := navigationIcons[id]
-					if glyph == nil {
-						glyph = navigationIcons[viewBrowse]
-					}
-					return glyph.Layout(gtx, fg)
+					return navIcon(gtx, id, fg)
 				}
 				if compact {
 					return layout.Center.Layout(gtx, icon)

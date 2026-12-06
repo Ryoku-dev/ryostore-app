@@ -126,8 +126,8 @@
       "destination": "item.toml",
       "install": true,
       "mode": "0644",
-      "sha256": "99898733314d0f4688ed503eba92a2715dfa5c94b35c7be2699a89e80861836d",
-      "size": 2418,
+      "sha256": "f389c82a97bfeaba0b318786eb328457f81b02c08418265ac42eaecf24182252",
+      "size": 2429,
       "source": "item.toml"
     },
     {
@@ -3182,7 +3182,7 @@
   "id": "minflair",
   "parts": {
     "bar": {
-      "bytes": 919781,
+      "bytes": 919792,
       "files": [
         "qml/Core/Components/ActionMenu.qml",
         "qml/Core/Components/AnimatedMinflair.qml",
@@ -3400,7 +3400,7 @@
       ]
     },
     "cheatsheet/minflair-keybindscheatsheet": {
-      "bytes": 287194,
+      "bytes": 287205,
       "files": [
         "qml/Core/Components/AppContainer.qml",
         "qml/Core/Components/AppGroup.qml",
@@ -3454,7 +3454,7 @@
       ]
     },
     "clipboard/minflair-clipboard": {
-      "bytes": 298017,
+      "bytes": 298028,
       "files": [
         "qml/Core/Components/GhostEmptyState.qml",
         "qml/Core/Components/SvgIcon.qml",
@@ -3507,19 +3507,19 @@
       ]
     },
     "colorscheme/minflair-default": {
-      "bytes": 116804,
+      "bytes": 116815,
       "files": [
         "data/colorschemes/minflair-default.json"
       ]
     },
     "colorscheme/minflair-default-light": {
-      "bytes": 116805,
+      "bytes": 116816,
       "files": [
         "data/colorschemes/minflair-default-light.json"
       ]
     },
     "core": {
-      "bytes": 116674,
+      "bytes": 116685,
       "files": [
         "LICENSE",
         "NOTICE",
@@ -3639,7 +3639,7 @@
       ]
     },
     "desktop": {
-      "bytes": 2267543,
+      "bytes": 2267554,
       "files": [
         "data/KEYBINDINGS.md",
         "data/colorschemes/minflair-default-light.json",
@@ -3926,7 +3926,7 @@
       ]
     },
     "launcher/minflair-launcher": {
-      "bytes": 316981,
+      "bytes": 316992,
       "files": [
         "qml/Core/Components/GhostEmptyState.qml",
         "qml/Core/Components/SvgIcon.qml",
@@ -3985,7 +3985,7 @@
       ]
     },
     "lockscreen/minflair-lockscreen": {
-      "bytes": 276034,
+      "bytes": 276045,
       "files": [
         "qml/Core/Components/SvgIcon.qml",
         "qml/Core/Components/ThemedShadow.qml",
@@ -4028,7 +4028,7 @@
       ]
     },
     "notification/minflair-notifications": {
-      "bytes": 246618,
+      "bytes": 246629,
       "files": [
         "qml/Core/Components/SvgIcon.qml",
         "qml/Core/Components/ThemedShadow.qml",
@@ -4067,7 +4067,7 @@
       ]
     },
     "osd/minflair-osd": {
-      "bytes": 240918,
+      "bytes": 240929,
       "files": [
         "qml/Core/Components/SvgIcon.qml",
         "qml/Core/Components/ThemedShadow.qml",
@@ -4101,7 +4101,7 @@
       ]
     },
     "powerMenu/minflair-powermenu": {
-      "bytes": 278479,
+      "bytes": 278490,
       "files": [
         "qml/Core/Components/ActionMenu.qml",
         "qml/Core/Components/SvgIcon.qml",
@@ -4151,25 +4151,25 @@
       ]
     },
     "preset/minflair-dark": {
-      "bytes": 117319,
+      "bytes": 117330,
       "files": [
         "data/presets/minflair-dark.json"
       ]
     },
     "preset/minflair-default": {
-      "bytes": 117151,
+      "bytes": 117162,
       "files": [
         "data/presets/minflair-default.json"
       ]
     },
     "preset/minflair-light": {
-      "bytes": 117326,
+      "bytes": 117337,
       "files": [
         "data/presets/minflair-light.json"
       ]
     },
     "recording/minflair-recording": {
-      "bytes": 241390,
+      "bytes": 241401,
       "files": [
         "qml/Core/Components/ThemedShadow.qml",
         "qml/Core/Components/ThemedText.qml",
@@ -4204,13 +4204,13 @@
       ]
     },
     "settings/minflair-settings": {
-      "bytes": 121758,
+      "bytes": 121769,
       "files": [
         "data/settings/minflair-settings.json"
       ]
     },
     "sidebar/minflair-controlcenter": {
-      "bytes": 335033,
+      "bytes": 335044,
       "files": [
         "qml/Core/Components/Card.qml",
         "qml/Core/Components/SettingRowTemplate.qml",
@@ -4268,7 +4268,7 @@
       ]
     },
     "wallpaperPicker/minflair-wallpaperselector": {
-      "bytes": 295913,
+      "bytes": 295924,
       "files": [
         "qml/Core/Components/GhostEmptyState.qml",
         "qml/Core/Components/SvgIcon.qml",

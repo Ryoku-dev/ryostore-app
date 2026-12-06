@@ -10,9 +10,9 @@ tags = ["subshell", "top", "island", "notch", "dock", "unified", "halftone", "cu
 upstream = "https://github.com/Axenide/Ambxst"
 accent = "#ffb3ae"
 surface = "#1a1111"
-preview = "preview.webp"
+preview = "screenshots/subshell/notifications.webp"
 official = true
-screenshots = ["screenshots/desktop.webp", "screenshots/caelestiax.webp", "screenshots/gnome.webp", "screenshots/retro.webp", "screenshots/dotsquared.webp", "screenshots/frutiger-aqua.webp", "screenshots/manga.webp"]
+screenshots = ["screenshots/subshell/notifications.webp", "screenshots/subshell/lockscreen.webp", "screenshots/subshell/desktop.webp"]
 
 [shell]
 entry = "qml/components/bar/oxta/Main.qml"

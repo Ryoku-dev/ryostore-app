@@ -10,9 +10,9 @@ upstream = "https://github.com/0-ss/MacShell"
 origin = "upstream"
 accent = "#9db4fd"
 surface = "#19171f"
-preview = "preview.webp"
+preview = "screenshots/subshell/desktop.webp"
 official = true
-screenshots = ["screenshots/subshell/desktop.png", "screenshots/subshell/control-center.png", "screenshots/subshell/widgets.png"]
+screenshots = ["screenshots/subshell/desktop.webp", "screenshots/subshell/wallpapers.webp", "screenshots/subshell/control-center.webp", "screenshots/subshell/system-info.webp"]
 
 [shell]
 entry = "qml/Scene.qml"

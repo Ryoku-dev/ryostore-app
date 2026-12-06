@@ -11,7 +11,7 @@ upstream = "https://github.com/t4lentles5/minflair"
 origin = "upstream"
 accent = "#a77ef5"
 surface = "#030107"
-preview = "preview.webp"
+preview = "screenshots/convex.webp"
 official = true
 screenshots = [
   "screenshots/convex.webp",

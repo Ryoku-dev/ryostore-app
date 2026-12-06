@@ -1,12 +1,15 @@
-# Gokko 0.4.1 native images
+# Gokko native images
 
-These images were captured from Gokko 0.4.1, before 0.5.0 re-adopted MacShell's
-own files; they are historical until 0.5.0 is captured. All 12 showed the native
-UI of that release with Lithic, Ryoku colours, standard contrast, tint off and
-dark mode. Other appearances were verified by the live
+The bar, dock and launcher images were captured from Gokko 0.4.1, before 0.5.0
+re-adopted MacShell's own files; they are historical until 0.5.0 is captured.
+They showed the native UI of that release with Lithic, Ryoku colours, standard
+contrast, tint off and dark mode. Other appearances were verified by the live
 96-state matrix. Captures use actual output/direct grim regions; there is no
 compositing or retouching. Imi's WebP files and each preview.webp are lossless
 format encodings of the native PNG output.
+
+The subshell gallery is a newer native capture of the running desktop and is
+kept separately from the 0.4.1 bar, dock and launcher evidence.
 
 Gokko retains its original neutral SVG background. Launcher capture waits for real icon resolution and switches panels without a hide/reopen race.
 
@@ -19,9 +22,10 @@ or owner acceptance.
 
 ## Subshell
 
-- [desktop](subshell/desktop.png)
-- [control center](subshell/control-center.png)
-- [widgets](subshell/widgets.png)
+- [desktop](subshell/desktop.webp)
+- [wallpapers](subshell/wallpapers.webp)
+- [control center](subshell/control-center.webp)
+- [system information](subshell/system-info.webp)
 
 ## Bar
 

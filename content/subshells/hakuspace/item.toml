@@ -12,7 +12,7 @@ upstream = "https://github.com/hakuimaku/hakuspace"
 origin = "upstream"
 official = true
 listed = true
-preview = "preview.webp"
+preview = "screenshots/hikai-1.webp"
 screenshots = ["screenshots/hikai-1.webp", "screenshots/hikai-2.webp"]
 
 [shell]

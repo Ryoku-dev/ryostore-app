@@ -54,8 +54,8 @@
       "destination": "item.toml",
       "install": true,
       "mode": "0644",
-      "sha256": "eb3cb68c062167e20f922e555b2dad4506a0ecd308a6818745f6faab3687a686",
-      "size": 1829,
+      "sha256": "26a40c972435328c969fee6d63723de3a500c6392158720f152e76675dafb24f",
+      "size": 1828,
       "source": "item.toml"
     },
     {
@@ -427,14 +427,6 @@
       "source": "screenshots/controls.webp"
     },
     {
-      "destination": "screenshots/desktop.webp",
-      "install": true,
-      "mode": "0644",
-      "sha256": "1a6a1a3d056bf14725e651cb06a90b72236a3697ec494018175b171446d8e792",
-      "size": 1438376,
-      "source": "screenshots/desktop.webp"
-    },
-    {
       "destination": "screenshots/launcher-capture.json",
       "install": true,
       "mode": "0644",
@@ -465,6 +457,30 @@
       "sha256": "0455a2ad3d0ebfc00071a68bb2ac1a9883659aecfcaafb82e93c15f2aab7869d",
       "size": 151156,
       "source": "screenshots/settings.webp"
+    },
+    {
+      "destination": "screenshots/subshell/controls.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "3d339de4807da66b7d671a974b15c8454984d691f250ef4aadb85827c4616af0",
+      "size": 137080,
+      "source": "screenshots/subshell/controls.webp"
+    },
+    {
+      "destination": "screenshots/subshell/desktop.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "a55d04aad98f1c9c9a3e34177076e66764731943e216f794725f867209b5be49",
+      "size": 112004,
+      "source": "screenshots/subshell/desktop.webp"
+    },
+    {
+      "destination": "screenshots/subshell/launcher.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "7ee70fa140c7ecb2da2dcf65666d3cedfa60590d8ebdefafd5b9cffc20e3b84b",
+      "size": 138470,
+      "source": "screenshots/subshell/launcher.webp"
     },
     {
       "destination": "screenshots/timer.webp",
@@ -502,7 +518,7 @@
   "id": "dynamic-island",
   "parts": {
     "bar": {
-      "bytes": 294893,
+      "bytes": 294892,
       "files": [
         "qml/AppIcon.qml",
         "qml/ArtImage.qml",
@@ -544,7 +560,7 @@
       ]
     },
     "core": {
-      "bytes": 18296,
+      "bytes": 18295,
       "files": [
         "LICENSE",
         "PROVENANCE.txt",
@@ -553,7 +569,7 @@
       ]
     },
     "desktop": {
-      "bytes": 3705921,
+      "bytes": 2655098,
       "files": [
         "data/KEYBINDINGS.md",
         "data/keybindings.json",
@@ -604,11 +620,13 @@
         "screenshots/bar.webp",
         "screenshots/capture.json",
         "screenshots/controls.webp",
-        "screenshots/desktop.webp",
         "screenshots/launcher-capture.json",
         "screenshots/launcher-search.webp",
         "screenshots/launcher.webp",
         "screenshots/settings.webp",
+        "screenshots/subshell/controls.webp",
+        "screenshots/subshell/desktop.webp",
+        "screenshots/subshell/launcher.webp",
         "screenshots/timer.webp",
         "tests/native.json",
         "tests/native.qml",
@@ -616,7 +634,7 @@
       ]
     },
     "launcher/dynamic-island": {
-      "bytes": 110445,
+      "bytes": 110444,
       "files": [
         "qml/Config.qml",
         "qml/Hub.qml",
@@ -633,7 +651,7 @@
       ]
     },
     "notification/dynamic-island-banner": {
-      "bytes": 120806,
+      "bytes": 120805,
       "files": [
         "qml/AppIcon.qml",
         "qml/Config.qml",
@@ -651,7 +669,7 @@
       ]
     },
     "preset/dynamic-island-default": {
-      "bytes": 18447,
+      "bytes": 18446,
       "files": [
         "data/presets/dynamic-island-default.json"
       ]

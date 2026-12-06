@@ -10,9 +10,9 @@ upstream = "https://github.com/Blapples/SekaiPop"
 origin = "upstream"
 accent = "#a2c9fd"
 surface = "#111418"
-preview = "preview.webp"
+preview = "screenshots/subshell/desktop.webp"
 official = true
-screenshots = ["screenshots/subshell/quick-panel.webp", "screenshots/subshell/settings.webp", "screenshots/subshell/wallpapers.webp", "screenshots/subshell/applications.webp", "screenshots/subshell/quick-panel-detail.webp", "screenshots/subshell/settings-detail.webp", "screenshots/subshell/wallpapers-detail.webp", "screenshots/subshell/desktop.webp"]
+screenshots = ["screenshots/subshell/desktop.webp", "screenshots/subshell/widgets.webp", "screenshots/subshell/power.webp", "screenshots/subshell/lock-screen.webp", "screenshots/preview.webp"]
 
 [shell]
 entry = "qml/Scene.qml"

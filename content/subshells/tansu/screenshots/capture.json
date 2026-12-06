@@ -182,62 +182,6 @@
   },
   "images": [
     {
-      "file": "subshell/desktop.webp",
-      "region": null,
-      "native": "/home/nero/.cache/ryoku-hyperion-catalogue/tansu/tansu-desktop-mu38wg7k/subshell/desktop.png",
-      "capturedAt": "2026-11-29T08:05:42.011912+00:00",
-      "sha256": "be0c7fc8ffc01c4a6f8c4ad1c62fbe9460a952ff719fc4e26b358f696425f00a"
-    },
-    {
-      "file": "subshell/quick-panel.webp",
-      "region": null,
-      "native": "/home/nero/.cache/ryoku-hyperion-catalogue/tansu/tansu-desktop-mu38wg7k/subshell/quick-panel.png",
-      "capturedAt": "2026-11-29T08:05:46.982231+00:00",
-      "sha256": "a9d86b154d2e9acf1dccfbc2d4d6e796d8e74a8f1523276bebf73aee5b214bfe"
-    },
-    {
-      "file": "subshell/quick-panel-detail.webp",
-      "region": "900,70 690x990",
-      "native": "/home/nero/.cache/ryoku-hyperion-catalogue/tansu/tansu-desktop-mu38wg7k/subshell/quick-panel-detail.png",
-      "capturedAt": "2026-11-29T08:05:47.364158+00:00",
-      "sha256": "3386587664777acc584323bf53cb3a0c272f9172304032b8c2f7cc6f99e35c86"
-    },
-    {
-      "file": "subshell/settings.webp",
-      "region": null,
-      "native": "/home/nero/.cache/ryoku-hyperion-catalogue/tansu/tansu-desktop-mu38wg7k/subshell/settings.png",
-      "capturedAt": "2026-11-29T08:05:51.540165+00:00",
-      "sha256": "7d5e7596dbe375081877d3e6663eee2844054499d35a6e803d41d125da3d7c88"
-    },
-    {
-      "file": "subshell/settings-detail.webp",
-      "region": "350,210 1240x700",
-      "native": "/home/nero/.cache/ryoku-hyperion-catalogue/tansu/tansu-desktop-mu38wg7k/subshell/settings-detail.png",
-      "capturedAt": "2026-11-29T08:05:51.967838+00:00",
-      "sha256": "0d5a5ac9b8a748ec18e64f3b0829ea1a60a66383bb9dc36357a5acbd10f63542"
-    },
-    {
-      "file": "subshell/wallpapers.webp",
-      "region": null,
-      "native": "/home/nero/.cache/ryoku-hyperion-catalogue/tansu/tansu-desktop-mu38wg7k/subshell/wallpapers.png",
-      "capturedAt": "2026-11-29T08:05:56.161657+00:00",
-      "sha256": "ae416cc0757bacca0ee2da805f031d6a616322572037091ad5efdfedcd52514a"
-    },
-    {
-      "file": "subshell/wallpapers-detail.webp",
-      "region": "350,210 1240x700",
-      "native": "/home/nero/.cache/ryoku-hyperion-catalogue/tansu/tansu-desktop-mu38wg7k/subshell/wallpapers-detail.png",
-      "capturedAt": "2026-11-29T08:05:56.511777+00:00",
-      "sha256": "fa99179fcbc1058b3c9b957298c5c7be59b30563bacf88e86a4f6ad2842c42a7"
-    },
-    {
-      "file": "subshell/applications.webp",
-      "region": null,
-      "native": "/home/nero/.cache/ryoku-hyperion-catalogue/tansu/tansu-desktop-mu38wg7k/subshell/applications.png",
-      "capturedAt": "2026-11-29T08:06:01.045395+00:00",
-      "sha256": "cd234678fadf4a965bf089cc9105c84163f5625f5ab9849a20718afc97b9a767"
-    },
-    {
       "file": "bar/desktop.webp",
       "region": null,
       "native": "/home/nero/.cache/ryoku-hyperion-catalogue/tansu/tansu-desktop-yj5v8jw6/bar/desktop.png",

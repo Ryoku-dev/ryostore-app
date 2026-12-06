@@ -110,17 +110,9 @@
       "destination": "item.toml",
       "install": true,
       "mode": "0644",
-      "sha256": "c842ffd255545174a5ca51089e23a2ee8dc3e0ff752bdbb7f2563478915717d4",
-      "size": 4171,
+      "sha256": "bb9ff752de14e07de4427b7b7de877b0e03cf10d9fac3efe8235ecf5ff77f34b",
+      "size": 4032,
       "source": "item.toml"
-    },
-    {
-      "destination": "preview.webp",
-      "install": true,
-      "mode": "0644",
-      "sha256": "a9d86b154d2e9acf1dccfbc2d4d6e796d8e74a8f1523276bebf73aee5b214bfe",
-      "size": 2545880,
-      "source": "preview.webp"
     },
     {
       "destination": "qml/Scene.qml",
@@ -17646,8 +17638,8 @@
       "destination": "screenshots/capture.json",
       "install": true,
       "mode": "0644",
-      "sha256": "7da2a02854e710c8e9bcd0ada4bcb615d240ae53e13174ff7c5996a368cf192a",
-      "size": 33985,
+      "sha256": "77fefbb4d35a7ad7661785aeccc226449166985a14711f460b78ac174e568264",
+      "size": 31261,
       "source": "screenshots/capture.json"
     },
     {
@@ -17699,68 +17691,44 @@
       "source": "screenshots/launcher/search.webp"
     },
     {
-      "destination": "screenshots/subshell/applications.webp",
+      "destination": "screenshots/preview.webp",
       "install": true,
       "mode": "0644",
-      "sha256": "cd234678fadf4a965bf089cc9105c84163f5625f5ab9849a20718afc97b9a767",
-      "size": 2432532,
-      "source": "screenshots/subshell/applications.webp"
+      "sha256": "a9d86b154d2e9acf1dccfbc2d4d6e796d8e74a8f1523276bebf73aee5b214bfe",
+      "size": 2545880,
+      "source": "screenshots/preview.webp"
     },
     {
       "destination": "screenshots/subshell/desktop.webp",
       "install": true,
       "mode": "0644",
-      "sha256": "be0c7fc8ffc01c4a6f8c4ad1c62fbe9460a952ff719fc4e26b358f696425f00a",
-      "size": 2969984,
+      "sha256": "d27a528680928b258bacd5616a425253263a88f054e9915ef987a95e92414dae",
+      "size": 391534,
       "source": "screenshots/subshell/desktop.webp"
     },
     {
-      "destination": "screenshots/subshell/quick-panel-detail.webp",
+      "destination": "screenshots/subshell/lock-screen.webp",
       "install": true,
       "mode": "0644",
-      "sha256": "3386587664777acc584323bf53cb3a0c272f9172304032b8c2f7cc6f99e35c86",
-      "size": 456466,
-      "source": "screenshots/subshell/quick-panel-detail.webp"
+      "sha256": "fd4e1e482165463b30cecf90d005ed43de3e5ed778c42e039dfd008bca29b353",
+      "size": 253190,
+      "source": "screenshots/subshell/lock-screen.webp"
     },
     {
-      "destination": "screenshots/subshell/quick-panel.webp",
+      "destination": "screenshots/subshell/power.webp",
       "install": true,
       "mode": "0644",
-      "sha256": "a9d86b154d2e9acf1dccfbc2d4d6e796d8e74a8f1523276bebf73aee5b214bfe",
-      "size": 2545880,
-      "source": "screenshots/subshell/quick-panel.webp"
+      "sha256": "326d4b9024807352c76d2efbdc7f5a7b2015d7f7b8669ad203a73b36e2295ac5",
+      "size": 434060,
+      "source": "screenshots/subshell/power.webp"
     },
     {
-      "destination": "screenshots/subshell/settings-detail.webp",
+      "destination": "screenshots/subshell/widgets.webp",
       "install": true,
       "mode": "0644",
-      "sha256": "0d5a5ac9b8a748ec18e64f3b0829ea1a60a66383bb9dc36357a5acbd10f63542",
-      "size": 548186,
-      "source": "screenshots/subshell/settings-detail.webp"
-    },
-    {
-      "destination": "screenshots/subshell/settings.webp",
-      "install": true,
-      "mode": "0644",
-      "sha256": "7d5e7596dbe375081877d3e6663eee2844054499d35a6e803d41d125da3d7c88",
-      "size": 2232606,
-      "source": "screenshots/subshell/settings.webp"
-    },
-    {
-      "destination": "screenshots/subshell/wallpapers-detail.webp",
-      "install": true,
-      "mode": "0644",
-      "sha256": "fa99179fcbc1058b3c9b957298c5c7be59b30563bacf88e86a4f6ad2842c42a7",
-      "size": 519688,
-      "source": "screenshots/subshell/wallpapers-detail.webp"
-    },
-    {
-      "destination": "screenshots/subshell/wallpapers.webp",
-      "install": true,
-      "mode": "0644",
-      "sha256": "ae416cc0757bacca0ee2da805f031d6a616322572037091ad5efdfedcd52514a",
-      "size": 2201654,
-      "source": "screenshots/subshell/wallpapers.webp"
+      "sha256": "30832cde2231083c80aadf80608ff3b6f34e313c5f0376e4d1e9c0beea157ece",
+      "size": 437560,
+      "source": "screenshots/subshell/widgets.webp"
     },
     {
       "destination": "tests/capture.qml",
@@ -17838,7 +17806,7 @@
   "id": "tansu",
   "parts": {
     "bar": {
-      "bytes": 4268599,
+      "bytes": 4268460,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",
@@ -19688,7 +19656,7 @@
       ]
     },
     "cheatsheet/tansu-cheatsheet": {
-      "bytes": 3667709,
+      "bytes": 3667570,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",
@@ -21462,13 +21430,13 @@
       ]
     },
     "colorscheme/tansu-monochrome": {
-      "bytes": 142813,
+      "bytes": 142674,
       "files": [
         "data/colorschemes/tansu-monochrome.json"
       ]
     },
     "core": {
-      "bytes": 141967,
+      "bytes": 141828,
       "files": [
         "LICENSE",
         "NOTICE",
@@ -21508,7 +21476,7 @@
       ]
     },
     "desktop": {
-      "bytes": 47209823,
+      "bytes": 34816308,
       "files": [
         "bin/migrate-settings",
         "data/KEYBINDINGS.md",
@@ -21520,7 +21488,6 @@
         "data/upstream/divergence.json",
         "data/upstream/integration.json",
         "data/upstream/lock.json",
-        "preview.webp",
         "qml/Scene.qml",
         "qml/VERSION",
         "qml/assets/fonts/GoogleSansFlex.ttf",
@@ -23687,14 +23654,11 @@
         "screenshots/launcher/no-matches.webp",
         "screenshots/launcher/search-detail.webp",
         "screenshots/launcher/search.webp",
-        "screenshots/subshell/applications.webp",
+        "screenshots/preview.webp",
         "screenshots/subshell/desktop.webp",
-        "screenshots/subshell/quick-panel-detail.webp",
-        "screenshots/subshell/quick-panel.webp",
-        "screenshots/subshell/settings-detail.webp",
-        "screenshots/subshell/settings.webp",
-        "screenshots/subshell/wallpapers-detail.webp",
-        "screenshots/subshell/wallpapers.webp",
+        "screenshots/subshell/lock-screen.webp",
+        "screenshots/subshell/power.webp",
+        "screenshots/subshell/widgets.webp",
         "tests/capture.qml",
         "tests/capture_check.py",
         "tests/desktop.py",
@@ -23707,7 +23671,7 @@
       ]
     },
     "desktopWidgets/tansu-widgets": {
-      "bytes": 4586763,
+      "bytes": 4586624,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",
@@ -25540,7 +25504,7 @@
       ]
     },
     "dock/tansu-dock": {
-      "bytes": 3969219,
+      "bytes": 3969080,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",
@@ -27345,7 +27309,7 @@
       ]
     },
     "launcher/tansu-phone": {
-      "bytes": 3985975,
+      "bytes": 3985836,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",
@@ -29145,7 +29109,7 @@
       ]
     },
     "lockscreen/tansu-lock": {
-      "bytes": 3692556,
+      "bytes": 3692417,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",
@@ -30923,7 +30887,7 @@
       ]
     },
     "notification/tansu-notification": {
-      "bytes": 3601894,
+      "bytes": 3601755,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",
@@ -32696,7 +32660,7 @@
       ]
     },
     "osd/tansu-osd": {
-      "bytes": 3596983,
+      "bytes": 3596844,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",
@@ -34469,7 +34433,7 @@
       ]
     },
     "overview/tansu-overview": {
-      "bytes": 957778,
+      "bytes": 957639,
       "files": [
         "bin/migrate-settings",
         "qml/compat/wm/Hyprland.qml",
@@ -34570,7 +34534,7 @@
       ]
     },
     "polkit/tansu-polkit": {
-      "bytes": 3582718,
+      "bytes": 3582579,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",
@@ -36339,7 +36303,7 @@
       ]
     },
     "powerMenu/tansu-power": {
-      "bytes": 3607139,
+      "bytes": 3607000,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",
@@ -38109,19 +38073,19 @@
       ]
     },
     "preset/tansu-default": {
-      "bytes": 142398,
+      "bytes": 142259,
       "files": [
         "data/presets/tansu-default.json"
       ]
     },
     "preset/tansu-monochrome": {
-      "bytes": 142553,
+      "bytes": 142414,
       "files": [
         "data/presets/tansu-monochrome.json"
       ]
     },
     "recording/tansu-recording": {
-      "bytes": 3566949,
+      "bytes": 3566810,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",
@@ -39889,13 +39853,13 @@
       ]
     },
     "settings/tansu-settings": {
-      "bytes": 150563,
+      "bytes": 150424,
       "files": [
         "data/settings/tansu-settings.json"
       ]
     },
     "wallpaperPicker/tansu-wallpapers": {
-      "bytes": 4218984,
+      "bytes": 4218845,
       "files": [
         "bin/migrate-settings",
         "qml/assets/icons/bold-duotone/4k.svg",

@@ -10,7 +10,7 @@ upstream = "https://github.com/caelestia-dots/shell"
 origin = "upstream"
 accent = "#b4befe"
 surface = "#2c2c3f"
-preview = "preview.webp"
+preview = "screenshots/bar-bluetooth.webp"
 official = false
 screenshots = [
   "screenshots/bar-bluetooth.webp",

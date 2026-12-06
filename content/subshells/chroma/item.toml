@@ -9,11 +9,11 @@ tags = ["top", "horizontal", "matugen", "media", "workspaces"]
 upstream = "https://github.com/aethctl/chroma-shell"
 accent = "#9bd8f5"
 surface = "#10191f"
-preview = "preview.webp"
+preview = "screenshots/subshell/desktop.webp"
 official = true
 
 
-screenshots = ["screenshots/desktop.webp", "screenshots/bar.webp", "screenshots/light.webp", "screenshots/workspaces.webp"]
+screenshots = ["screenshots/subshell/desktop.webp", "screenshots/subshell/launcher.webp", "screenshots/desktop.webp"]
 
 [shell]
 standaloneBar = true

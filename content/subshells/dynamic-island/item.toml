@@ -12,11 +12,11 @@ upstream = "https://github.com/Alan-Betty/quickshell-DynamicIsland"
 origin = "upstream"
 accent = "#0a84ff"
 surface = "#0d0d10"
-preview = "preview.webp"
+preview = "screenshots/subshell/controls.webp"
 official = false
 
 
-screenshots = ["screenshots/desktop.webp", "screenshots/bar.webp", "screenshots/controls.webp", "screenshots/timer.webp", "screenshots/settings.webp"]
+screenshots = ["screenshots/subshell/controls.webp", "screenshots/subshell/desktop.webp", "screenshots/subshell/launcher.webp"]
 
 [shell]
 standaloneBar = true

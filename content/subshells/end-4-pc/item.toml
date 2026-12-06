@@ -10,8 +10,8 @@ tags = ["panels", "material", "widgets", "sidebar", "illogical-impulse"]
 upstream = "https://github.com/pctrade/end4-pC"
 origin = "upstream"
 official = true
-preview = "preview.webp"
-screenshots = []
+preview = "screenshots/subshell/desktop.webp"
+screenshots = ["screenshots/subshell/desktop.webp", "screenshots/subshell/calendar.webp", "screenshots/subshell/resources.webp"]
 
 [requires]
 qmlModules = ["org.kde.kirigami", "org.kde.syntaxhighlighting"]

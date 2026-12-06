@@ -4,9 +4,11 @@ import (
 	"image"
 	"time"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/paint"
+	"gioui.org/unit"
 	"gioui.org/widget"
 
 	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
@@ -45,11 +47,14 @@ func (a *App) promotions() []promotion {
 	return out
 }
 
+const promoInterval = 5 * time.Second
+
 func (a *App) selectPromo(index, n int, now time.Time) {
 	if n == 0 {
 		return
 	}
-	index = (index + n) % n
+	index = (index%n + n) % n
+	a.promoDeadline = now.Add(promoInterval)
 	if index == a.promoIndex {
 		return
 	}
@@ -79,6 +84,92 @@ func (a *App) promotionArt(gtx layout.Context, p promotion) layout.Dimensions {
 	return layout.Dimensions{Size: size}
 }
 
+func (a *App) advancePromotion(now time.Time, n int, active bool) time.Time {
+	if n < 2 || !active || a.promoPaused || a.motionReduced() {
+		a.promoDeadline = time.Time{}
+		return time.Time{}
+	}
+	if a.promoDeadline.IsZero() {
+		a.promoDeadline = now.Add(promoInterval)
+	}
+	if !now.Before(a.promoDeadline) {
+		a.selectPromo(a.promoIndex+1, n, now)
+	}
+	return a.promoDeadline
+}
+
+func (a *App) promoIcon(gtx layout.Context, click *widget.Clickable, id, name string) layout.Dimensions {
+	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		semantic.LabelOp(name).Add(gtx.Ops)
+		size := gtx.Constraints.Min
+		fg := colors.bright
+		if click.Hovered() || gtx.Focused(click) {
+			kit.Fill(gtx, sharedTheme, image.Rectangle{Max: size}, gtx.Dp(5), withAlpha(colors.bg, 145))
+			fg = colors.accent
+		}
+		return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(21), gtx.Dp(21)))
+			return navigationIcons[id].Layout(gtx, fg)
+		})
+	})
+}
+
+func (a *App) promoControls(gtx layout.Context, size image.Point, count int) {
+	if count < 2 {
+		return
+	}
+	side := gtx.Dp(34)
+	for i, click := range []*widget.Clickable{&a.promoPrev, &a.promoNext} {
+		x := gtx.Dp(8)
+		id, name := "collapse", "Previous promotion"
+		if i == 1 {
+			x = size.X - side - gtx.Dp(8)
+			id, name = "expand", "Next promotion"
+		}
+		off := op.Offset(image.Pt(x, (size.Y-side)/2)).Push(gtx.Ops)
+		ctx := gtx
+		ctx.Constraints = layout.Exact(image.Pt(side, side))
+		a.promoIcon(ctx, click, id, name)
+		off.Pop()
+	}
+	dotWidth := gtx.Dp(22)
+	controlsWidth := count*dotWidth + side
+	off := op.Offset(image.Pt((size.X-controlsWidth)/2, size.Y-gtx.Dp(34))).Push(gtx.Ops)
+	ctx := gtx
+	ctx.Constraints = layout.Exact(image.Pt(controlsWidth, gtx.Dp(28)))
+	controls := []layout.FlexChild{}
+	for i := 0; i < count; i++ {
+		controls = append(controls, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints = layout.Exact(image.Pt(dotWidth, gtx.Dp(28)))
+			return a.promoDots[i].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				semantic.LabelOp("Select promotion " + string(rune('1'+i))).Add(gtx.Ops)
+				semantic.SelectedOp(i == a.promoIndex).Add(gtx.Ops)
+				sz := gtx.Constraints.Min
+				w := gtx.Dp(6)
+				ink := withAlpha(colors.bright, 125)
+				if i == a.promoIndex {
+					w = gtx.Dp(16)
+					ink = colors.accent
+				}
+				kit.FillCut(gtx.Ops, image.Rect((sz.X-w)/2, sz.Y/2-2, (sz.X+w)/2, sz.Y/2+2), 1, ink)
+				return layout.Dimensions{Size: sz}
+			})
+		}))
+	}
+	controls = append(controls, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+		gtx.Constraints = layout.Exact(image.Pt(side, gtx.Dp(28)))
+		if a.motionReduced() {
+			return layout.Dimensions{Size: gtx.Constraints.Min}
+		}
+		if a.promoPaused {
+			return a.promoIcon(gtx, &a.promoPause, "promo-play", "Resume automatic cycling")
+		}
+		return a.promoIcon(gtx, &a.promoPause, "promo-pause", "Pause automatic cycling")
+	}))
+	layout.Flex{Alignment: layout.Middle}.Layout(ctx, controls...)
+	off.Pop()
+}
+
 func (a *App) promotionalBanner(gtx layout.Context) layout.Dimensions {
 	items := a.promotions()
 	if len(items) == 0 {
@@ -90,6 +181,10 @@ func (a *App) promotionalBanner(gtx layout.Context) layout.Dimensions {
 	}
 	if a.promoNext.Clicked(gtx) {
 		a.selectPromo(a.promoIndex+1, len(items), gtx.Now)
+	}
+	if a.promoPause.Clicked(gtx) {
+		a.promoPaused = !a.promoPaused
+		a.promoDeadline = time.Time{}
 	}
 	if a.promoDots == nil {
 		a.promoDots = map[int]*widget.Clickable{}
@@ -114,79 +209,57 @@ func (a *App) promotionalBanner(gtx layout.Context) layout.Dimensions {
 			a.navigate(viewBrowse)
 		}
 	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			width := gtx.Constraints.Max.X
-			height := min(gtx.Dp(340), max(gtx.Dp(280), width*35/100))
-			size := image.Pt(width, min(height, gtx.Constraints.Max.Y))
-			gtx.Constraints = layout.Exact(size)
-			return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
-				// One continuous artwork plane with a palette-derived glow and text scrim.
-				paintArt := func(gtx layout.Context, item promotion) {
-					gtx.Constraints = layout.Exact(size)
-					a.promotionArt(gtx, item)
-				}
-				fade := float32(1)
-				if !a.promoStart.IsZero() && !a.motionReduced() {
-					t := float32(gtx.Now.Sub(a.promoStart)) / float32(320*time.Millisecond)
-					if t >= 1 {
-						a.promoStart = time.Time{}
-					} else {
-						fade = anim.EaseChisel(max(0, t))
-						paintArt(gtx, items[a.promoFrom%len(items)])
-						gtx.Execute(op.InvalidateCmd{})
-					}
-				}
-				func() { defer paint.PushOpacity(gtx.Ops, fade).Pop(); paintArt(gtx, p) }()
-				// A tinted left plane fades into the artwork instead of letterboxing it.
-				base := blendColor(colors.surface2, colors.accent, 0.14)
-				featherScrim(gtx, size, base, 0.20, 1.0, false)
-				featherScrim(gtx, size, withAlpha(colors.bg, 90), 0, 0.95, true)
-				textWidth := min(size.X-gtx.Dp(32), max(gtx.Dp(240), size.X*48/100))
-				textGTX := gtx
-				textGTX.Constraints = layout.Constraints{Max: image.Pt(textWidth, size.Y), Min: image.Pt(textWidth, 0)}
-				return layout.W.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					textGTX.Ops = gtx.Ops
-					return layout.Inset{Left: 28, Right: 12, Top: 12, Bottom: 12}.Layout(textGTX, func(gtx layout.Context) layout.Dimensions {
-						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-							layout.Rigid(label(a.theme, 11, p.kicker, colors.accent).Layout),
-							layout.Rigid(layout.Spacer{Height: 12}.Layout),
-							layout.Rigid(heading(a.theme, 36, p.title, colors.bright).Layout),
-							layout.Rigid(layout.Spacer{Height: 12}.Layout),
-							layout.Rigid(label(a.theme, 14, p.description, colors.bright).Layout),
-							layout.Rigid(layout.Spacer{Height: 22}.Layout),
-							layout.Rigid(button(a.theme, &a.promoOpen, p.action, true).Layout),
-						)
-					})
-				})
+	hovered := a.promoOpen.Hovered() || a.promoPrev.Hovered() || a.promoNext.Hovered() || a.promoPause.Hovered()
+	for _, click := range a.promoDots {
+		hovered = hovered || click.Hovered()
+	}
+	deadline := a.advancePromotion(gtx.Now, len(items), !hovered && a.view == viewDiscover && a.selectedID == "")
+	if !deadline.IsZero() {
+		gtx.Execute(op.InvalidateCmd{At: deadline})
+	}
+	p = items[a.promoIndex]
+	width := gtx.Constraints.Max.X
+	height := min(gtx.Dp(340), max(gtx.Dp(280), width*35/100))
+	if width < gtx.Dp(520) {
+		height = gtx.Dp(330)
+	}
+	size := image.Pt(width, min(height, gtx.Constraints.Max.Y))
+	gtx.Constraints = layout.Exact(size)
+	return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+		paintArt := func(item promotion) { a.promotionArt(gtx, item) }
+		fade := float32(1)
+		if !a.promoStart.IsZero() && !a.motionReduced() {
+			t := float32(gtx.Now.Sub(a.promoStart)) / float32(320*time.Millisecond)
+			if t >= 1 {
+				a.promoStart = time.Time{}
+			} else {
+				fade = anim.EaseChisel(max(0, t))
+				paintArt(items[a.promoFrom%len(items)])
+				gtx.Execute(op.InvalidateCmd{})
+			}
+		}
+		func() { defer paint.PushOpacity(gtx.Ops, fade).Pop(); paintArt(p) }()
+		base := blendColor(colors.surface2, colors.accent, 0.14)
+		featherScrim(gtx, size, base, 0.20, 1.0, false)
+		featherScrim(gtx, size, withAlpha(colors.bg, 110), 0, 0.95, true)
+		textWidth := min(size.X-gtx.Dp(42), max(gtx.Dp(270), size.X*52/100))
+		textGTX := gtx
+		textGTX.Constraints = layout.Constraints{Max: image.Pt(textWidth, max(0, size.Y-gtx.Dp(40))), Min: image.Pt(textWidth, 0)}
+		layout.W.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			textGTX.Ops = gtx.Ops
+			return layout.Inset{Left: unit.Dp(50), Right: 12, Top: 12, Bottom: 24}.Layout(textGTX, func(gtx layout.Context) layout.Dimensions {
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(label(a.theme, 11, p.kicker, colors.accent).Layout),
+					layout.Rigid(layout.Spacer{Height: 12}.Layout),
+					layout.Rigid(heading(a.theme, 36, p.title, colors.bright).Layout),
+					layout.Rigid(layout.Spacer{Height: 12}.Layout),
+					layout.Rigid(label(a.theme, 14, p.description, colors.bright).Layout),
+					layout.Rigid(layout.Spacer{Height: 22}.Layout),
+					layout.Rigid(button(a.theme, &a.promoOpen, p.action, true).Layout),
+				)
 			})
-		}),
-		layout.Rigid(layout.Spacer{Height: 10}.Layout),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				if len(items) < 2 {
-					return layout.Dimensions{}
-				}
-				gtx.Constraints.Min = image.Point{}
-				controls := []layout.FlexChild{layout.Rigid(button(a.theme, &a.promoPrev, "‹", false).Layout), layout.Rigid(layout.Spacer{Width: 12}.Layout)}
-				for i := range items {
-					controls = append(controls, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.promoDots[i].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-							size := image.Pt(gtx.Dp(24), gtx.Dp(34))
-							ink := colors.line
-							w := gtx.Dp(7)
-							if i == a.promoIndex {
-								ink = colors.accent
-								w = gtx.Dp(18)
-							}
-							kit.FillCut(gtx.Ops, image.Rect((size.X-w)/2, size.Y/2-2, (size.X+w)/2, size.Y/2+2), 1, ink)
-							return layout.Dimensions{Size: size}
-						})
-					}))
-				}
-				controls = append(controls, layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(button(a.theme, &a.promoNext, "›", false).Layout))
-				return layout.Flex{Alignment: layout.Middle}.Layout(gtx, controls...)
-			})
-		}),
-	)
+		})
+		a.promoControls(gtx, size, len(items))
+		return layout.Dimensions{Size: size}
+	})
 }

@@ -20,7 +20,7 @@ func installNix() error {
 		return nil
 	}
 	if os.Geteuid() == 0 {
-		return fmt.Errorf("Open RyoMarket as your normal user, not root")
+		return fmt.Errorf("Open Ryostore as your normal user, not root")
 	}
 	if _, err := os.Stat("/run/systemd/system"); err != nil {
 		return fmt.Errorf("Automatic Nix setup requires systemd. Install Nix for your distribution, then return to setup.")

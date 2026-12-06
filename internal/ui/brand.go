@@ -37,7 +37,7 @@ func (a *App) brand(gtx layout.Context, compact bool) layout.Dimensions {
 	}
 	return layout.Inset{Left: unit.Dp(2)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-			layout.Rigid(mark), layout.Rigid(layout.Spacer{Width: unit.Dp(9)}.Layout), layout.Flexed(1, heading(a.theme, unit.Sp(19), "RyoMarket", colors.bright).Layout),
+			layout.Rigid(mark), layout.Rigid(layout.Spacer{Width: unit.Dp(9)}.Layout), layout.Flexed(1, heading(a.theme, unit.Sp(19), "Ryostore", colors.bright).Layout),
 		)
 	})
 }

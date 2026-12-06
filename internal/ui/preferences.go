@@ -71,7 +71,7 @@ func (a *App) preferences(gtx layout.Context) layout.Dimensions {
 			}
 			return layout.Inset{Top: unit.Dp(14)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-					layout.Flexed(1, label(a.theme, unit.Sp(12), choose(a.statusBad, a.status, "Changes apply only to RyoMarket."), chooseColor(a.statusBad, colors.bad, colors.subtle)).Layout),
+					layout.Flexed(1, label(a.theme, unit.Sp(12), choose(a.statusBad, a.status, "Changes apply only to Ryostore."), chooseColor(a.statusBad, colors.bad, colors.subtle)).Layout),
 					layout.Rigid(button(a.theme, &a.resetAppearanceButton, "Reset appearance", false).Layout), layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout), layout.Rigid(button(a.theme, &a.saveAppearanceButton, "Save preferences", true).Layout),
 				)
 			})
@@ -110,7 +110,7 @@ func (a *App) themeChoices(gtx layout.Context) layout.Dimensions {
 			}
 			selected := a.appearanceMode.Value == choice.id
 			p := previewPalette(choice.id)
-			border := colors.line
+			border := mediaBorder()
 			if selected || gtx.Focused(click) {
 				border = colors.accent
 			}
@@ -118,15 +118,13 @@ func (a *App) themeChoices(gtx layout.Context) layout.Dimensions {
 				return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 					semantic.LabelOp(choice.name + " appearance").Add(gtx.Ops)
 					semantic.SelectedOp(selected).Add(gtx.Ops)
-					return cutPanel(gtx, colors.surface2, border, 8, func(gtx layout.Context) layout.Dimensions {
-						return roundedBackground(gtx, colors.surface, unit.Dp(8), func(gtx layout.Context) layout.Dimensions {
-							return layout.UniformInset(unit.Dp(10)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-								return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions { return themeSample(gtx, p) }),
-									layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
-									layout.Rigid(heading(a.theme, unit.Sp(13), choice.name, chooseColor(selected, colors.accent, colors.bright)).Layout),
-								)
-							})
+					return cutPanel(gtx, chooseColor(selected, blendColor(colors.surface2, colors.accent, 0.08), colors.surface2), border, 8, func(gtx layout.Context) layout.Dimensions {
+						return layout.UniformInset(unit.Dp(10)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions { return themeSample(gtx, p) }),
+								layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
+								layout.Rigid(heading(a.theme, unit.Sp(13), choice.name, chooseColor(selected, colors.accent, colors.bright)).Layout),
+							)
 						})
 					})
 				})
@@ -138,7 +136,8 @@ func (a *App) themeChoices(gtx layout.Context) layout.Dimensions {
 
 func themeSample(gtx layout.Context, p palette) layout.Dimensions {
 	size := image.Pt(gtx.Constraints.Max.X, gtx.Dp(unit.Dp(112)))
-	kit.FillCut(gtx.Ops, image.Rectangle{Max: size}, gtx.Dp(6), p.bg)
+	defer artClip(gtx, size).Push(gtx.Ops).Pop()
+	paint.FillShape(gtx.Ops, p.bg, clip.Rect{Max: size}.Op())
 	rail := size.X / 5
 	paint.FillShape(gtx.Ops, p.rail, clip.Rect(image.Rect(0, 0, rail, size.Y)).Op())
 	pad := gtx.Dp(unit.Dp(8))
@@ -167,6 +166,9 @@ func (a *App) providerPreferences(gtx layout.Context) layout.Dimensions {
 	kinds := []model.ProviderKind{"", model.ProviderNixFlake, model.ProviderFlatpak, model.ProviderNixConfig, model.ProviderNixProfile}
 	a.updatePreferenceSelection(gtx, kinds)
 	cols := 2
+	if gtx.Constraints.Max.X < gtx.Dp(650) {
+		cols = 1
+	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(label(a.theme, unit.Sp(13), "Preferred method when supported by the application.", colors.subtle).Layout),
 		layout.Rigid(layout.Spacer{Height: unit.Dp(12)}.Layout),
@@ -194,7 +196,7 @@ func (a *App) providerPreferences(gtx layout.Context) layout.Dimensions {
 							if !available {
 								gtx = gtx.Disabled()
 							}
-							border := colors.line
+							border := mediaBorder()
 							selected := a.preference.Value == key
 							if selected || gtx.Focused(click) {
 								border = colors.accent
@@ -208,15 +210,13 @@ func (a *App) providerPreferences(gtx layout.Context) layout.Dimensions {
 									semantic.LabelOp(methodName(kind) + ". " + text).Add(gtx.Ops)
 									semantic.SelectedOp(selected).Add(gtx.Ops)
 									semantic.EnabledOp(available).Add(gtx.Ops)
-									return cutPanel(gtx, colors.surface2, border, 8, func(gtx layout.Context) layout.Dimensions {
-										return roundedBackground(gtx, colors.surface, unit.Dp(8), func(gtx layout.Context) layout.Dimensions {
-											return layout.UniformInset(unit.Dp(12)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-												return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-													layout.Rigid(heading(a.theme, unit.Sp(13), methodName(kind), chooseColor(selected, colors.accent, colors.bright)).Layout),
-													layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
-													layout.Rigid(label(a.theme, unit.Sp(12), text, colors.subtle).Layout),
-												)
-											})
+									return cutPanel(gtx, chooseColor(selected, blendColor(colors.surface2, colors.accent, 0.08), colors.surface2), border, 8, func(gtx layout.Context) layout.Dimensions {
+										return layout.UniformInset(unit.Dp(12)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+											return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+												layout.Rigid(heading(a.theme, unit.Sp(13), methodName(kind), chooseColor(selected, colors.accent, colors.bright)).Layout),
+												layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
+												layout.Rigid(label(a.theme, unit.Sp(12), text, colors.subtle).Layout),
+											)
 										})
 									})
 								})

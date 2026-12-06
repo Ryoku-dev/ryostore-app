@@ -11,10 +11,10 @@ import (
 var version = "development"
 
 func main() {
-	showVersion := flag.Bool("version", false, "print the RyoMarket version")
+	showVersion := flag.Bool("version", false, "print the Ryostore version")
 	flag.Parse()
 	if *showVersion {
-		fmt.Println("RyoMarket " + version)
+		fmt.Println("Ryostore " + version)
 		return
 	}
 	if err := ui.Run(); err != nil {

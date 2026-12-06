@@ -5,9 +5,11 @@ import (
 	"image"
 	"strings"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
+	"gioui.org/op/paint"
 	"gioui.org/unit"
 	"gioui.org/widget"
 
@@ -92,45 +94,62 @@ func (a *App) finishSetup() {
 type marketNav struct {
 	id, title, source string
 	heading           bool
+	depth             int
+	expanded          bool
 }
 
 func (a *App) marketNavigation() []marketNav {
 	choices := a.sourceChoices()
 	rows := []marketNav{{id: viewDiscover, title: "Discover"}}
-	if choices.Customisations {
-		rows = append(rows, marketNav{title: "Customisation", heading: true}, marketNav{id: desktopPrefix + "all", title: "Browse all"})
-		for i, c := range desktopcatalog.Categories {
-			if i >= 6 && !a.moreDesktopCategories {
-				break
-			}
-			rows = append(rows, marketNav{id: desktopPrefix + c.ID, title: c.Label})
+	group := func(id, title string, children []marketNav) {
+		if len(children) == 0 {
+			return
 		}
-		rows = append(rows, marketNav{id: "more-components", title: choose(a.moreDesktopCategories, "Fewer components", "More components")})
+		open := !a.collapsedGroups[id]
+		rows = append(rows, marketNav{id: id, title: title, heading: true, expanded: open})
+		if open {
+			rows = append(rows, children...)
+		}
 	}
-	if choices.Apps || choices.Nix || choices.Flatpak {
-		rows = append(rows, marketNav{title: "Software", heading: true}, marketNav{id: viewBrowse, title: "Browse all"})
+	if choices.Customisations {
+		children := []marketNav{{id: desktopPrefix + "all", title: "Browse all", depth: 1}}
+		for _, c := range desktopcatalog.Categories[:6] {
+			children = append(children, marketNav{id: desktopPrefix + c.ID, title: c.Label, depth: 1})
+		}
+		children = append(children, marketNav{id: "more-components", title: "More components", heading: true, depth: 1, expanded: a.moreDesktopCategories})
+		if a.moreDesktopCategories {
+			for _, c := range desktopcatalog.Categories[6:] {
+				children = append(children, marketNav{id: desktopPrefix + c.ID, title: c.Label, depth: 2})
+			}
+		}
+		group("group:custom", "Customisation", children)
+	}
+	if a.softwareEnabled() {
+		children := []marketNav{{id: viewBrowse, title: "Browse all", depth: 1}}
 		if choices.Apps && a.selected == model.DistroNixOS {
-			rows = append(rows, marketNav{id: "software:apps", title: "Ryoku apps", source: "nix-flake"})
+			children = append(children, marketNav{id: "software:apps", title: "Ryoku apps", source: "nix-flake", depth: 1})
 		}
 		if choices.Nix {
-			rows = append(rows, marketNav{id: "software:nix", title: "Nixpkgs", source: "nix-profile"})
+			children = append(children, marketNav{id: "software:nix", title: "Nixpkgs", source: "nix-profile", depth: 1})
 		}
 		if choices.Flatpak {
-			rows = append(rows, marketNav{id: "software:flatpak", title: "Flatpak", source: "flatpak"})
+			children = append(children, marketNav{id: "software:flatpak", title: "Flatpak", source: "flatpak", depth: 1})
 		}
+		group("group:software", "Software", children)
 	}
-	rows = append(rows, marketNav{title: "Library", heading: true})
+	var library []marketNav
 	if a.softwareEnabled() || len(a.installedApps) > 0 {
-		rows = append(rows, marketNav{id: viewInstalled, title: "Installed apps"}, marketNav{id: viewUpdates, title: "Updates"})
+		library = append(library, marketNav{id: viewInstalled, title: "Installed apps", depth: 1}, marketNav{id: viewUpdates, title: "Updates", depth: 1})
 	}
 	if choices.Customisations || len(a.desktopReceipts) > 0 {
-		rows = append(rows, marketNav{id: "desktop:installed", title: "Installed desktop"})
+		library = append(library, marketNav{id: "desktop:installed", title: "Installed desktop", depth: 1})
 	}
+	group("group:library", "Library", library)
 	return rows
 }
 
 func (a *App) navSelected(entry marketNav) bool {
-	if entry.heading || entry.id == "more-components" {
+	if entry.heading {
 		return false
 	}
 	if entry.source != "" {
@@ -142,16 +161,27 @@ func (a *App) navSelected(entry marketNav) bool {
 	return a.view == entry.id
 }
 
+func (a *App) toggleNavGroup(id string) {
+	if id == "more-components" {
+		a.moreDesktopCategories = !a.moreDesktopCategories
+		return
+	}
+	if a.collapsedGroups == nil {
+		a.collapsedGroups = map[string]bool{}
+	}
+	a.collapsedGroups[id] = !a.collapsedGroups[id]
+}
+
 func (a *App) marketNavRows(gtx layout.Context, compact bool) layout.Dimensions {
 	rows := a.marketNavigation()
 	rowHeight := func(row marketNav) int {
-		if row.heading {
-			if compact {
-				return gtx.Dp(12)
-			}
-			return gtx.Dp(30)
+		if compact {
+			return gtx.Dp(38)
 		}
-		return gtx.Dp(42)
+		if row.heading && row.depth == 0 {
+			return gtx.Dp(38)
+		}
+		return gtx.Dp(32)
 	}
 	offsets := make([]int, len(rows)+1)
 	for i, row := range rows {
@@ -166,7 +196,7 @@ func (a *App) marketNavRows(gtx layout.Context, compact bool) layout.Dimensions 
 			}
 			first := min(max(a.navigationList.Position.First, 0), len(rows))
 			scroll := offsets[first] + a.navigationList.Position.Offset
-			a.navSelection.draw(gtx, float32(offsets[i]), float32(offsets[i+1]-gtx.Dp(3)), scroll, a.motionReduced())
+			a.navSelection.draw(gtx, float32(offsets[i]), float32(offsets[i+1]-gtx.Dp(2)), scroll, a.motionReduced())
 			break
 		}
 		return layout.Dimensions{Size: size}
@@ -176,12 +206,6 @@ func (a *App) marketNavRows(gtx layout.Context, compact bool) layout.Dimensions 
 			height := rowHeight(entry)
 			gtx.Constraints.Min.Y = height
 			gtx.Constraints.Max.Y = height
-			if entry.heading {
-				if compact {
-					return layout.Dimensions{Size: gtx.Constraints.Min}
-				}
-				return layout.Inset{Top: 9, Left: 12}.Layout(gtx, label(a.theme, 11, entry.title, colors.dim).Layout)
-			}
 			if a.navButtons == nil {
 				a.navButtons = map[string]*widget.Clickable{}
 			}
@@ -191,8 +215,8 @@ func (a *App) marketNavRows(gtx layout.Context, compact bool) layout.Dimensions 
 				a.navButtons[entry.id] = click
 			}
 			if click.Clicked(gtx) {
-				if entry.id == "more-components" {
-					a.moreDesktopCategories = !a.moreDesktopCategories
+				if entry.heading {
+					a.toggleNavGroup(entry.id)
 				} else if entry.source != "" {
 					a.navigate(viewBrowse)
 					a.source = entry.source
@@ -201,8 +225,86 @@ func (a *App) marketNavRows(gtx layout.Context, compact bool) layout.Dimensions 
 				}
 				gtx.Execute(op.InvalidateCmd{})
 			}
-			return layout.Inset{Bottom: 3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return a.railAction(gtx, click, entry.id, entry.title, compact, a.navSelected(entry))
+			return layout.Inset{Bottom: 2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return a.treeRow(gtx, click, entry, compact, index+1 < len(rows) && rows[index+1].depth >= entry.depth)
+			})
+		})
+	})
+}
+
+func (a *App) treeRow(gtx layout.Context, click *widget.Clickable, row marketNav, compact, continues bool) layout.Dimensions {
+	selected := a.navSelected(row)
+	fg := colors.subtle
+	if selected {
+		fg = colors.accent
+	} else if row.heading || click.Hovered() {
+		fg = colors.bright
+	}
+	if !compact && row.depth > 0 {
+		line := blendColor(colors.rail, colors.subtle, 0.19)
+		for level := 1; level <= row.depth; level++ {
+			x := gtx.Dp(unit.Dp(12 + (level-1)*17))
+			bottom := gtx.Constraints.Max.Y + gtx.Dp(2)
+			if level == row.depth && !continues {
+				bottom = gtx.Constraints.Max.Y / 2
+			}
+			paint.FillShape(gtx.Ops, line, clip.Rect(image.Rect(x, 0, x+1, bottom)).Op())
+			if level == row.depth {
+				y := gtx.Constraints.Max.Y / 2
+				paint.FillShape(gtx.Ops, line, clip.Rect(image.Rect(x, y, x+gtx.Dp(10), y+1)).Op())
+			}
+		}
+	}
+	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		semantic.LabelOp(row.title).Add(gtx.Ops)
+		semantic.SelectedOp(selected).Add(gtx.Ops)
+		bg := colors.rail
+		if selected {
+			bg = blendColor(colors.rail, colors.accent, 0.10)
+		} else if click.Hovered() || gtx.Focused(click) {
+			bg = colors.surface2
+		}
+		// Keep the shared liquid selection visible through the resting rows.
+		if !click.Hovered() && !gtx.Focused(click) {
+			bg.A = 0
+		}
+		return roundedBackground(gtx, bg, 5, func(gtx layout.Context) layout.Dimensions {
+			icon := func(id string) layout.Widget {
+				return func(gtx layout.Context) layout.Dimensions {
+					gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(16), gtx.Dp(16)))
+					glyph := navigationIcons[id]
+					if glyph == nil {
+						glyph = navigationIcons[viewBrowse]
+					}
+					return glyph.Layout(gtx, fg)
+				}
+			}
+			if compact {
+				return layout.Center.Layout(gtx, icon(row.id))
+			}
+			return layout.Inset{Left: unit.Dp(6 + row.depth*17), Right: 6}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				children := []layout.FlexChild{}
+				if row.heading {
+					arrow := "expand"
+					if row.expanded {
+						arrow = "tree-down"
+					}
+					children = append(children, layout.Rigid(icon(arrow)), layout.Rigid(layout.Spacer{Width: 3}.Layout))
+				} else {
+					children = append(children, layout.Rigid(layout.Spacer{Width: 12}.Layout))
+				}
+				glyph := row.id
+				if row.heading {
+					glyph = "tree-folder"
+					if row.expanded {
+						glyph = "tree-folder-open"
+					}
+				}
+				children = append(children, layout.Rigid(icon(glyph)), layout.Rigid(layout.Spacer{Width: 7}.Layout), layout.Flexed(1, mediumLabel(a.theme, 12, row.title, fg).Layout))
+				return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					gtx.Constraints.Min.X = gtx.Constraints.Max.X
+					return layout.Flex{Alignment: layout.Middle}.Layout(gtx, children...)
+				})
 			})
 		})
 	})
@@ -233,8 +335,6 @@ func (a *App) desktopPage(gtx layout.Context) layout.Dimensions {
 		return a.empty(gtx, "No matches", "Try another name.")
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(label(a.theme, 12, fmt.Sprintf("%d listings · imported catalogue · preview build", len(entries)), colors.subtle).Layout),
-		layout.Rigid(layout.Spacer{Height: 14}.Layout),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			cols := max(1, min(3, gtx.Constraints.Max.X/gtx.Dp(270)))
 			return a.desktopList.Layout(gtx, (len(entries)+cols-1)/cols, func(gtx layout.Context, row int) layout.Dimensions {
@@ -416,7 +516,7 @@ func (a *App) desktopCollection(gtx layout.Context) layout.Dimensions {
 		return layout.Dimensions{}
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(heading(a.theme, 20, "Discover a different desktop", colors.bright).Layout),
+		layout.Rigid(heading(a.theme, 20, "Featured subshells", colors.bright).Layout),
 		layout.Rigid(layout.Spacer{Height: 14}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			children := make([]layout.FlexChild, 0, len(entries))
@@ -473,7 +573,7 @@ func (a *App) componentDiscovery(gtx layout.Context) layout.Dimensions {
 	}
 	categories := desktopcatalog.Categories[1:6]
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(heading(a.theme, 21, "Make it your own", colors.bright).Layout),
+		layout.Rigid(heading(a.theme, 21, "Popular Categories", colors.bright).Layout),
 		layout.Rigid(layout.Spacer{Height: 14}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			cols := min(len(categories), max(2, gtx.Constraints.Max.X/gtx.Dp(132)))

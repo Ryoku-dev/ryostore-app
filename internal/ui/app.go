@@ -63,6 +63,10 @@ type catalogResult struct {
 }
 
 type App struct {
+	collapsedGroups                                map[string]bool
+	promoDeadline                                  time.Time
+	promoPaused                                    bool
+	promoPause                                     widget.Clickable
 	setupYes, setupNo                              widget.Clickable
 	setupDownload                                  bool
 	bootstrapBusy                                  bool
@@ -245,7 +249,7 @@ func Run() error {
 
 	win := new(app.Window)
 	win.Option(
-		app.Title("RyoMarket"),
+		app.Title("Ryostore"),
 		app.Size(unit.Dp(1280), unit.Dp(820)),
 		app.MinSize(unit.Dp(760), unit.Dp(600)),
 	)
@@ -523,7 +527,7 @@ func (a *App) layout(gtx layout.Context) layout.Dimensions {
 		return a.onboarding(gtx)
 	}
 	compact := a.collapsed || (!a.navigationExpanded && gtx.Constraints.Max.X < gtx.Dp(unit.Dp(900)))
-	width := unit.Dp(222)
+	width := unit.Dp(238)
 	if compact {
 		width = 68
 	}
@@ -582,18 +586,7 @@ func (a *App) content(gtx layout.Context) layout.Dimensions {
 }
 
 func (a *App) marketMasthead(gtx layout.Context) layout.Dimensions {
-	return layout.Inset{Bottom: 18}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-			layout.Flexed(1, a.searchBox),
-			layout.Rigid(layout.Spacer{Width: 16}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				if gtx.Constraints.Max.X < gtx.Dp(100) {
-					return layout.Dimensions{}
-				}
-				return label(a.theme, 12, "RYOKU MARKETPLACE", colors.subtle).Layout(gtx)
-			}),
-		)
-	})
+	return layout.Inset{Bottom: 14}.Layout(gtx, a.searchBox)
 }
 
 func (a *App) header(gtx layout.Context) layout.Dimensions {

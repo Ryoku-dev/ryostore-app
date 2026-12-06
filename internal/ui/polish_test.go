@@ -118,3 +118,70 @@ func TestPromotionalBannerFits(t *testing.T) {
 		}
 	}
 }
+
+func TestNavigationTreeCollapsesNestedGroups(t *testing.T) {
+	a := storefrontFixture(t)
+	find := func(id string) (marketNav, bool) {
+		for _, r := range a.marketNavigation() {
+			if r.id == id {
+				return r, true
+			}
+		}
+		return marketNav{}, false
+	}
+	if r, ok := find(desktopPrefix + "bar"); !ok || r.depth != 1 {
+		t.Fatal("bar must be nested under customisation")
+	}
+	a.toggleNavGroup("more-components")
+	if r, ok := find(desktopPrefix + "settings"); !ok || r.depth != 2 {
+		t.Fatal("extra category must be nested")
+	}
+	a.toggleNavGroup("group:custom")
+	if _, ok := find(desktopPrefix + "bar"); ok {
+		t.Fatal("collapsed group leaked children")
+	}
+	if _, ok := find(viewBrowse); !ok {
+		t.Fatal("collapsing customisation hid software")
+	}
+	a.toggleNavGroup("group:custom")
+	if _, ok := find(desktopPrefix + "settings"); !ok {
+		t.Fatal("nested expansion lost")
+	}
+}
+
+func TestPromotionAutoCycleAndManualReset(t *testing.T) {
+	a := storefrontFixture(t)
+	old := desktopLook.ReduceMotion
+	desktopLook.ReduceMotion = false
+	defer func() { desktopLook.ReduceMotion = old }()
+	now := time.Unix(100, 0)
+	if got := a.advancePromotion(now, 3, true); !got.Equal(now.Add(5 * time.Second)) {
+		t.Fatal("incorrect initial deadline")
+	}
+	a.advancePromotion(now.Add(4*time.Second), 3, true)
+	if a.promoIndex != 0 {
+		t.Fatal("advanced too early")
+	}
+	a.advancePromotion(now.Add(5*time.Second), 3, true)
+	if a.promoIndex != 1 {
+		t.Fatal("did not advance")
+	}
+	a.selectPromo(2, 3, now.Add(7*time.Second))
+	a.advancePromotion(now.Add(10*time.Second), 3, true)
+	if a.promoIndex != 2 {
+		t.Fatal("manual selection did not reset deadline")
+	}
+	a.advancePromotion(now.Add(12*time.Second), 3, true)
+	if a.promoIndex != 0 {
+		t.Fatal("did not wrap")
+	}
+	a.promoPaused = true
+	if !a.advancePromotion(now.Add(time.Minute), 3, true).IsZero() || a.promoIndex != 0 {
+		t.Fatal("paused promotion advanced")
+	}
+	a.promoPaused = false
+	a.reducedMotion.Value = true
+	if !a.advancePromotion(now.Add(time.Minute), 3, true).IsZero() {
+		t.Fatal("reduced motion scheduled autoplay")
+	}
+}

@@ -9,21 +9,28 @@ import (
 	"gioui.org/op"
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
+	"gioui.org/unit"
 	"gioui.org/widget"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
 func mediaSurface(gtx layout.Context, bg, border color.NRGBA, content layout.Widget) layout.Dimensions {
+	return outlinedSurface(gtx, bg, border, 8, content)
+}
+
+func outlinedSurface(gtx layout.Context, bg, border color.NRGBA, radius unit.Dp, content layout.Widget) layout.Dimensions {
 	record := op.Record(gtx.Ops)
 	dims := content(gtx)
 	call := record.Stop()
 	bounds := image.Rectangle{Max: dims.Size}
-	cut := min(gtx.Dp(8), min(dims.Size.X, dims.Size.Y)/2)
+	cut := min(gtx.Dp(radius), min(dims.Size.X, dims.Size.Y)/2)
 	kit.Fill(gtx, sharedTheme, bounds, cut, bg)
 	mask := clip.Outline{Path: kit.Shape(gtx, sharedTheme, bounds, cut, cut, cut, cut)}.Op().Push(gtx.Ops)
 	call.Add(gtx.Ops)
 	mask.Pop()
-	kit.Stroke(gtx, sharedTheme, bounds, cut, max(1, gtx.Dp(1)), border)
+	if border.A != 0 {
+		kit.Stroke(gtx, sharedTheme, bounds, cut, max(1, gtx.Dp(1)), border)
+	}
 	return dims
 }
 

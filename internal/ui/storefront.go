@@ -80,7 +80,7 @@ func (a *App) editorialStorefront(gtx layout.Context) layout.Dimensions {
 		a.desktopCollection,
 		a.componentDiscovery,
 		func(gtx layout.Context) layout.Dimensions {
-			return a.discoveryCollection(gtx, "From Ryoku", []string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryostore", "ryoku:ryomotion", "ryoku:rashin", "ryoku:ryoport"}, false)
+			return a.discoveryCollection(gtx, "Apps made by Ryoku", []string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryostore", "ryoku:ryomotion", "ryoku:rashin", "ryoku:ryoport"}, false)
 		},
 		func(gtx layout.Context) layout.Dimensions {
 			return a.discoveryCollection(gtx, "Creative tools", []string{"krita", "inkscape", "kdenlive", "obs-studio", "audacity", "io.github.mifi.losslesscut"}, false)
@@ -333,10 +333,22 @@ func (a *App) softwareRow(gtx layout.Context, item model.Application) layout.Dim
 
 func (a *App) navigate(view string) {
 	if a.view != view {
+		a.promoDeadline = time.Time{}
 		a.motionStart = time.Now()
 	}
 	a.motionFrom = a.view
 	a.view = view
+	if a.collapsedGroups != nil {
+		if isDesktopView(view) && view != "desktop:installed" {
+			delete(a.collapsedGroups, "group:custom")
+		}
+		if view == viewBrowse {
+			delete(a.collapsedGroups, "group:software")
+		}
+		if view == viewInstalled || view == viewUpdates || view == "desktop:installed" {
+			delete(a.collapsedGroups, "group:library")
+		}
+	}
 	a.query.SetText("")
 	a.lastQuery = ""
 	a.source = sourceAll

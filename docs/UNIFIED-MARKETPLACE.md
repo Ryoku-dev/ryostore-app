@@ -113,3 +113,7 @@ Validation: headless Go suite, onboarding branch and source-visibility tests, pa
 ## Media surface refinement
 
 Onboarding artwork, Discover promotions and desktop cards now share a single clipped outer contour with the outline painted after content. Cached smoothstep opacity textures feather artwork into Matugen surfaces without a visible gradient endpoint. Full screenshot galleries retain their aspect ratio. Native onboarding and widget listing screenshots were checked; headless tests and the native Nix build passed.
+
+## Tree navigation and presentation polish
+
+The visible application is now branded Ryostore, with the existing executable, state paths and package identifiers preserved to avoid colliding with the legacy backend. Customisation, Software and Library are independently collapsible tree branches, with extra components nested under their own expandable folder. Settings and application method cards share the clipped, foreground-outline renderer and no longer layer redundant backgrounds over their borders. Discover uses a five-second promotional carousel with in-frame edge arrows, indicators and pause control. Manual selection resets the deadline; hovering controls pauses cycling, and reduced motion disables autoplay. Requested section labels are applied and development catalogue subheading removed. No production activation or publishing.

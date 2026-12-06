@@ -87,14 +87,7 @@ func (a *App) motionReduced() bool {
 func (a *App) syncMotion() { anim.SetReduce(a.motionReduced()) }
 
 func cutPanel(gtx layout.Context, bg, border color.NRGBA, cut unit.Dp, content layout.Widget) layout.Dimensions {
-	return layout.Background{}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		size := gtx.Constraints.Min
-		bounds := image.Rectangle{Max: size}
-		c := min(gtx.Dp(cut), min(size.X, size.Y)/2)
-		kit.Fill(gtx, sharedTheme, bounds, c, bg)
-		kit.Stroke(gtx, sharedTheme, bounds, c, gtx.Dp(1), border)
-		return layout.Dimensions{Size: size}
-	}, content)
+	return outlinedSurface(gtx, bg, border, cut, content)
 }
 
 func artClip(gtx layout.Context, size image.Point) clip.Op {

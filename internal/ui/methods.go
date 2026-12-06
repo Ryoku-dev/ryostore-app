@@ -32,7 +32,7 @@ func methodName(kind model.ProviderKind) string {
 func methodDescription(kind model.ProviderKind) string {
 	switch kind {
 	case model.ProviderNixFlake:
-		return "Install from a pinned flake into a separate RyoMarket profile."
+		return "Install from a pinned flake into a separate Ryostore profile."
 	case model.ProviderNixProfile:
 		return "Install in your user profile without rebuilding NixOS."
 	case model.ProviderNixConfig:
@@ -122,7 +122,7 @@ func (a *App) methodOption(gtx layout.Context, item model.Application, index int
 	if !available || a.busy {
 		gtx = gtx.Disabled()
 	}
-	bg, border := colors.surface2, colors.line
+	bg, border := colors.surface2, mediaBorder()
 	if selected {
 		bg = blendColor(bg, colors.accent, 0.08)
 		border = colors.accent
@@ -133,18 +133,16 @@ func (a *App) methodOption(gtx layout.Context, item model.Application, index int
 			semantic.SelectedOp(selected).Add(gtx.Ops)
 			semantic.EnabledOp(available).Add(gtx.Ops)
 			return cutPanel(gtx, bg, border, 8, func(gtx layout.Context) layout.Dimensions {
-				return roundedBackground(gtx, bg, unit.Dp(8), func(gtx layout.Context) layout.Dimensions {
-					return layout.UniformInset(unit.Dp(13)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-						detail := methodDescription(variant.Kind)
-						if !available {
-							detail = "Not available on this system."
-						}
-						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-							layout.Rigid(heading(a.theme, unit.Sp(14), methodName(variant.Kind), chooseColor(available, colors.bright, colors.subtle)).Layout),
-							layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
-							layout.Rigid(label(a.theme, unit.Sp(12), detail, colors.subtle).Layout),
-						)
-					})
+				return layout.UniformInset(unit.Dp(13)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					detail := methodDescription(variant.Kind)
+					if !available {
+						detail = "Not available on this system."
+					}
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+						layout.Rigid(heading(a.theme, unit.Sp(14), methodName(variant.Kind), chooseColor(available, colors.bright, colors.subtle)).Layout),
+						layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
+						layout.Rigid(label(a.theme, unit.Sp(12), detail, colors.subtle).Layout),
+					)
 				})
 			})
 		})

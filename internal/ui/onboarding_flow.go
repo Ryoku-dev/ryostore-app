@@ -58,7 +58,7 @@ func (a *App) setupChoice(yes bool) {
 
 func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 	titles := []string{"Make Ryoku yours.", "Find your next app.", "Unlock Nix packages."}
-	descriptions := []string{"Would you like to browse subshells, themes, bars and desktop components?", "Would you like to download and manage applications from RyoMarket?", "Install the Nix package manager alongside your current distribution to access tens of thousands of Nixpkgs packages and flakes. Flatpak remains available."}
+	descriptions := []string{"Would you like to browse subshells, themes, bars and desktop components?", "Would you like to download and manage applications from Ryostore?", "Install the Nix package manager alongside your current distribution to access tens of thousands of Nixpkgs packages and flakes. Flatpak remains available."}
 	yes := []string{"Enable customisation", "Enable applications", "Install Nix"}
 	no := []string{"Not now", "Not now", "Use Flatpak only"}
 	step := min(max(a.welcomeStep, 0), 2)

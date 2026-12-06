@@ -18,7 +18,7 @@ func RyokuApplications() []model.Application {
 	ref := os.Getenv("RYOMARKET_APPS_FLAKE")
 	apps := make([]model.Application, 0, len(entries))
 	for _, e := range entries {
-		app := model.Application{ID: "ryoku:" + e.id, Name: e.name, Summary: e.summary, Description: e.description, Developer: "Ryoku", Homepage: e.homepage, Categories: []string{"Ryoku"}, Ecosystem: &model.EcosystemInfo{Status: "Upcoming", Reason: "Run the packaged RyoMarket to use the bundled application recipes.", PackageOutput: "packages.x86_64-linux." + e.id}}
+		app := model.Application{ID: "ryoku:" + e.id, Name: e.name, Summary: e.summary, Description: e.description, Developer: "Ryoku", Homepage: e.homepage, Categories: []string{"Ryoku"}, Ecosystem: &model.EcosystemInfo{Status: "Upcoming", Reason: "Run the packaged Ryostore to use the bundled application recipes.", PackageOutput: "packages.x86_64-linux." + e.id}}
 		if ref != "" && runtime.GOARCH == "amd64" {
 			app.Ecosystem.Status = "Available"
 			app.Ecosystem.Reason = "Packaged independently for your Nix profile."

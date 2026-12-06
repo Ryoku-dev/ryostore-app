@@ -1,0 +1,68 @@
+{
+  // Nomarchy keeps Omarchy's menu routes while Ryoku owns the actions behind them.
+  // Upstream rows whose helpers Ryoku does not ship (install, remove, defaults, dock,
+  // window and Hyprland settings, hardware, share, snapshots) are left out.
+  "apps": {"icon":"󰀻","label":"Apps","aliases":["app","applications"],"provider":"apps"},
+  "appearance": {"icon":"󰏘","label":"Appearance","aliases":["style"]},
+  "trigger": {"icon":"󱓞","label":"Trigger"},
+  "setup": {"icon":"","label":"Setup","aliases":["settings"]},
+  "update": {"icon":"","label":"Update","aliases":["restart","refresh"]},
+  "learn": {"icon":"󰧑","label":"Learn"},
+  "system": {"icon":"","label":"System","aliases":["power-menu"]},
+
+  "system.about": {"icon":"","label":"About","aliases":["about"],"action":"xdg-open https://ryoku.dev"},
+  "system.lock": {"icon":"","label":"Lock","action":"omarchy-system-lock"},
+  "system.suspend": {"icon":"󰒲","label":"Suspend","action":"ryoku-shell suspend"},
+  "system.logout": {"icon":"󰍃","label":"Logout","action":"ryoku wm act session.exit"},
+  "system.reboot": {"icon":"󰜉","label":"Reboot","action":"omarchy-system-reboot"},
+  "system.shutdown": {"icon":"󰐥","label":"Shutdown","action":"omarchy-system-shutdown"},
+
+  "learn.keybindings": {"icon":"","label":"Keybindings","action":"omarchy-menu-keybindings"},
+  "learn.ryoku": {"icon":"","label":"Ryoku","action":"xdg-open https://ryoku.dev"},
+
+  "appearance.theme": {"icon":"󰸌","label":"Theme","aliases":["theme","themes"],"action":"omarchy-theme-switcher"},
+  "appearance.background": {"icon":"","label":"Background","aliases":["background","wallpaper"],"action":"ryogami wallpaper ui"},
+  "appearance.font": {"icon":"","label":"Fonts and icons","action":"ryoku-shell hub open fonts-icons"},
+  // Ryoku: the bar settings open this menu by its old style.bar route.
+  "appearance.top-bar": {"icon":"󰍜","label":"Menu Bar","aliases":["style.bar"]},
+  "appearance.top-bar.position": {"icon":"","label":"Position Bar"},
+  "appearance.top-bar.position.top": {"icon":"󰁝","label":"Top Bar","action":"omarchy-bar position top"},
+  "appearance.top-bar.position.bottom": {"icon":"󰁅","label":"Bottom Bar","action":"omarchy-bar position bottom"},
+  "appearance.top-bar.position.left": {"icon":"󰁍","label":"Left Bar","action":"omarchy-bar position left"},
+  "appearance.top-bar.position.right": {"icon":"󰁔","label":"Right Bar","action":"omarchy-bar position right"},
+  // Ryoku: no checked marks until omarchy-bar can print the current background.
+  "appearance.top-bar.background": {"icon":"󰂵","label":"Bar Background"},
+  "appearance.top-bar.background.opaque": {"icon":"󰝤","label":"Opaque Bar","action":"omarchy-bar background opaque"},
+  "appearance.top-bar.background.glassy": {"icon":"󰂵","label":"Glassy Bar","action":"omarchy-bar background glassy"},
+  "appearance.top-bar.background.clear": {"icon":"󰝣","label":"Clear Bar","action":"omarchy-bar background none"},
+
+  "trigger.toggle": {"icon":"󰔎","label":"Toggle","aliases":["toggle","toggles"]},
+  "trigger.toggle.nightlight": {"icon":"󰔎","label":"Night light","action":"omarchy-toggle-nightlight"},
+  "trigger.toggle.touchpad": {"icon":"󰟸","label":"Touchpad","action":"omarchy-toggle-touchpad"},
+  "trigger.toggle.top-bar": {"icon":"󰍜","label":"Menu bar","action":"omarchy-toggle-bar"},
+  "trigger.emoji": {"icon":"","label":"Emoji","aliases":["emoji","emojis"],"action":"omarchy-menu-emoji"},
+  "trigger.reminder": {"icon":"󰢌","label":"Reminder","aliases":["reminder"]},
+  "trigger.reminder.set": {"icon":"󰢌","label":"Set one","aliases":["reminder-set","remind"],"action":"omarchy-reminder -i"},
+  "trigger.reminder.show": {"icon":"󰢌","label":"Show all","action":"omarchy-reminder show"},
+  "trigger.reminder.clear": {"icon":"󰢌","label":"Clear all","action":"omarchy-reminder clear"},
+  "trigger.capture": {"icon":"","label":"Capture","aliases":["capture","screenshot","screenrecord","screen-record","screenrecording"]},
+  "trigger.capture.screenshot": {"icon":"","label":"Screenshot","action":"omarchy-capture-screenshot"},
+  "trigger.capture.screenrecord.stop": {"icon":"","label":"Stop Screenrecording","when":"pgrep -f '^gpu-screen-recorder'","action":"ryoku-shell record stop"},
+  "trigger.capture.screenrecord": {"icon":"","label":"Screenrecord"},
+  "trigger.capture.screenrecord.no-audio": {"icon":"","label":"With no audio","action":"ryoku-shell record start"},
+  "trigger.capture.screenrecord.desktop-audio": {"icon":"","label":"With desktop audio","action":"omarchy-capture-screenrecording --with-desktop-audio"},
+  "trigger.capture.screenrecord.microphone": {"icon":"","label":"With desktop + microphone audio","action":"omarchy-capture-screenrecording --with-desktop-audio --with-microphone-audio"},
+  "trigger.tests": {"icon":"󰓅","label":"Speed Test"},
+  "trigger.tests.network-speedtest": {"icon":"󰓅","label":"Network Speed Test","action":"omarchy-shell nomarchy summon omarchy.speedtest"},
+  "trigger.tests.disk-speedtest": {"icon":"󰋊","label":"Disk Speed Test","action":"omarchy-shell nomarchy summon omarchy.disk-speedtest"},
+
+  "setup.hub": {"icon":"","label":"Ryoku Hub","action":"ryoku-shell hub open"},
+  "setup.plugin": {"icon":"󰐱","label":"Plugins","aliases":["plugin","plugins"]},
+  "setup.plugin.enable": {"icon":"󰄬","label":"Enable Plugin","action":"omarchy-menu-plugin enable"},
+  "setup.plugin.disable": {"icon":"󰅖","label":"Disable Plugin","action":"omarchy-menu-plugin disable"},
+  "setup.plugin.add": {"icon":"󰖟","label":"Add Plugin","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-plugin-add'"},
+  "setup.plugin.remove": {"icon":"󰭌","label":"Remove Plugin","when":"compgen -G \"${XDG_CONFIG_HOME:-$HOME/.config}/ryoku/subshells/nomarchy/plugins/*/manifest.json\"","action":"omarchy-menu-plugin remove"},
+
+  "update.ryoku": {"icon":"","label":"Update Ryoku","action":"ryoku-shell hub open updates"},
+  "update.shell": {"icon":"󰑓","label":"Reload shell","action":"omarchy-restart-shell"}
+}

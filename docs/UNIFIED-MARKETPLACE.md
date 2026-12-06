@@ -121,3 +121,16 @@ The visible application is now branded Ryostore, with the existing executable, s
 ## Sidebar spacing refinement
 
 Expanded the rail to 254 dp and category rows to 40 dp, with 48 dp group rows. Icons occupy fixed columns, and labels are measured and centred independently. Nixpkgs uses the original NixOS artwork snowflake tinted to the active semantic colour, with attribution retained. The native preview was visually checked.
+
+
+## Self-contained content milestone
+
+Card 03 now shares the onboarding feathered artwork composition, with a large high-resolution Nix snowflake and the themed official Flatpak mark beside the small Nix icon. All step-number labels are removed.
+
+The complete published desktop catalogue at 6be2663886c0e00977c8a0381dcd3069084ef589 is now maintained in content/subshells. The imported payloads and original licences are checked in, not submodules or runtime URLs to ryostore-revamped. A separate Nix content output ships the catalogue locally; the UI and installer require the same registry bytes and every file is checked against its manifest hash. Preview files also resolve within the content root. Glasspane uses authentic dark and light widget fixtures and a cropped taskbar capture instead of its incorrect old preview.
+
+The internal ryostore-content helper is a retained, tested transaction engine from Ryoku's ce6714b0b9 revision. Its entry point is restricted to the local content root, verification and receipt-compatible installation. No network fallback is used by this path. It refuses untracked or modified canonical installations and respects existing ownership, compatibility and pause gates. Existing active selections are not automatically changed. Independent component requests install their core dependencies, and full collection requests include all offered parts. The application reads updated receipts after a transaction completes. Preview mode blocks installs, including Nix setup and software transactions.
+
+Validation: the full Go suite, all 22 collection installations, independent installations in all 18 component categories, and refusal to replace a modified installation. All 15,385 imported manifest file hashes were verified. Run python3 tools/test-content.py to reproduce the isolated install matrix. The current runtime's component-kind registry is required for real installation; the repository contains a pinned copy for tests. No system activation or live migration was performed.
+
+Content is bundled rather than downloaded per item in this first self-contained delivery, which adds approximately 335 MiB of uncompressed repository payload. Nixpkgs, Flatpak and independent Ryoku application flakes still use their respective package providers and upstream source inputs; the desktop catalogue no longer depends on the retired store. Existing third-party/development-source receipts require explicit migration or removal. The application does not yet provide desktop component removal or activation actions in its own UI, a standalone fastfetch catalogue, or live catalogue updates independent of a Ryostore build. Cross-distribution installation and full live component activation remain to be tested before cutover.

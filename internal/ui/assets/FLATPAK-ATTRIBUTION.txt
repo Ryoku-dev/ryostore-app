@@ -1,0 +1,1 @@
+Flatpak logo by the Flatpak Team. Source: https://flatpak.org/press/ (logo-white.svg from flatpak-logos.zip). CC BY 3.0 https://creativecommons.org/licenses/by/3.0/. Mark cropped from the vertical lockup, rasterised and tinted at runtime.

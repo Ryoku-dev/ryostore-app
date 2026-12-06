@@ -1,0 +1,494 @@
+{
+  "bindings": [
+    {
+      "chord": "SUPER+W",
+      "command": [
+        "ryogami",
+        "wallpaper",
+        "ui"
+      ],
+      "id": "shell.wallpaper",
+      "reason": "Owned by Ryoku; do not register or replace it in a subshell.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+V",
+      "command": [
+        "ryoku-shell",
+        "clipboard"
+      ],
+      "id": "shell.clipboard",
+      "reason": "Owned by Ryoku; do not register or replace it in a subshell.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+ESCAPE",
+      "command": [
+        "ryoku-shell",
+        "quicksettings"
+      ],
+      "id": "shell.quicksettings",
+      "reason": "Owned by Ryoku; do not register or replace it in a subshell.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+COMMA",
+      "command": [
+        "ryoku-shell",
+        "hub",
+        "open"
+      ],
+      "id": "shell.settings",
+      "reason": "Owned by Ryoku; do not register or replace it in a subshell.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+PERIOD",
+      "command": [
+        "ryoku-shell",
+        "subshell-settings"
+      ],
+      "id": "shell.subshellSettings",
+      "reason": "Owned by Ryoku; do not register or replace it in a subshell.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER",
+      "command": [
+        "ryoku-shell",
+        "launcher"
+      ],
+      "id": "ambxst.launcher",
+      "reason": "Ambxst opens the launcher on a Super tap; Ryoku's launcher route is Super+Space, which opens 0xta's launcher when it is selected. No tap bind is installed.",
+      "status": "excluded"
+    },
+    {
+      "chord": "SUPER+SPACE",
+      "command": [
+        "ryoku-shell",
+        "launcher"
+      ],
+      "id": "ambxst.launcher.route",
+      "reason": "Ryoku's launcher route; reaches 0xta's launcher when it is selected.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+D",
+      "command": [
+        "ryoku-shell",
+        "quicksettings"
+      ],
+      "id": "ambxst.dashboard",
+      "reason": "Dashboard maps to the sidebar (control menu) route, which opens 0xta's widgets when selected. Add the chord in Settings > Windows > Keyboard shortcuts.",
+      "status": "ported"
+    },
+    {
+      "chord": "SUPER+A",
+      "command": [
+        "ryoku-shell",
+        "ask"
+      ],
+      "id": "ambxst.assistant",
+      "reason": "Ryoku Ask replaces Ambxst's AI assistant.",
+      "status": "ported"
+    },
+    {
+      "chord": "SUPER+V",
+      "command": [
+        "ryoku-shell",
+        "clipboard"
+      ],
+      "id": "ambxst.clipboard",
+      "reason": "Ambxst's clipboard chord is Ryoku's clipboard route; it opens 0xta's clipboard when selected.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+PERIOD",
+      "command": [
+        "ryoku-shell",
+        "subshell-settings"
+      ],
+      "id": "ambxst.emoji",
+      "reason": "Ambxst's emoji chord is Ryoku's subshell settings route, which opens 0xta's settings while 0xta is in use; emoji is a launcher mode Ryoku's launcher route does not take yet.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+N",
+      "command": [],
+      "id": "ambxst.notes",
+      "reason": "The notes mode writes files from QML and is not ported.",
+      "status": "excluded"
+    },
+    {
+      "chord": "SUPER+T",
+      "command": [],
+      "id": "ambxst.tmux",
+      "reason": "The tmux mode runs tmux from QML and is not ported.",
+      "status": "excluded"
+    },
+    {
+      "chord": "SUPER+W",
+      "command": [
+        "ryogami",
+        "wallpaper",
+        "ui"
+      ],
+      "id": "ambxst.wallpapers",
+      "reason": "Ambxst bound wallpapers to Super+comma, which always opens Hub; remapped onto Ryoku's wallpaper route, which opens 0xta's picker when selected.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+SHIFT+C",
+      "command": [
+        "ryoku-shell",
+        "subshell-settings"
+      ],
+      "id": "ambxst.config",
+      "reason": "Ambxst's settings window, through Ryoku's subshell settings route (the same window Super+. and the dashboard's gear open).",
+      "status": "ported"
+    },
+    {
+      "chord": "SUPER+L",
+      "command": [
+        "ryoku-shell",
+        "lock"
+      ],
+      "id": "ambxst.lockscreen",
+      "reason": "Ryoku's lock route; 0xta's lock screen loads inside Ryoku's lock process when selected.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+TAB",
+      "command": [
+        "ryoku-shell",
+        "overview"
+      ],
+      "id": "ambxst.overview",
+      "reason": "Ryoku's overview route; opens 0xta's overview when selected.",
+      "status": "platform"
+    },
+    {
+      "chord": "",
+      "command": [
+        "ryoku-shell",
+        "power"
+      ],
+      "id": "ambxst.powermenu",
+      "reason": "Ambxst bound the power menu to Super+Escape, Ryoku's control menu; it is reached with ryoku-shell power instead. Add a chord in Settings if wanted.",
+      "status": "ported"
+    },
+    {
+      "chord": "SUPER+S",
+      "command": [
+        "ryoku-shell",
+        "screenshot"
+      ],
+      "id": "ambxst.tools",
+      "reason": "The tools menu hands off to Ryoku's capture.",
+      "status": "ported"
+    },
+    {
+      "chord": "SUPER+SHIFT+S",
+      "command": [
+        "ryoku-shell",
+        "screenshot"
+      ],
+      "id": "ambxst.screenshot",
+      "reason": "Screenshots are Ryoku Capture's.",
+      "status": "ported"
+    },
+    {
+      "chord": "SUPER+SHIFT+R",
+      "command": [
+        "ryoku-cmd-record"
+      ],
+      "id": "ambxst.screenrecord",
+      "reason": "Recording is Ryoku Recorder's.",
+      "status": "ported"
+    },
+    {
+      "chord": "SUPER+SHIFT+A",
+      "command": [
+        "ryoku-cmd-google-lens"
+      ],
+      "id": "ambxst.lens",
+      "reason": "Visual search is Ryoku's own capture command.",
+      "status": "ported"
+    },
+    {
+      "chord": "SUPER+ALT+B",
+      "command": [],
+      "id": "ambxst.reload",
+      "reason": "Ryoku supervises and reloads the shell.",
+      "status": "excluded"
+    },
+    {
+      "chord": "SUPER+CTRL+ALT+B",
+      "command": [],
+      "id": "ambxst.quit",
+      "reason": "Ryoku supervises the shell; quitting it is not an item action.",
+      "status": "excluded"
+    },
+    {
+      "chord": "SUPER+SHIFT+B",
+      "command": [],
+      "id": "ambxst.bar",
+      "reason": "Bar pinning is the bar's own pin button; no route toggles an item's bar.",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "ambxst.media",
+      "reason": "media-* verbs: Ryoku's media keys drive MPRIS.",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "ambxst.brightness",
+      "reason": "brightness-* verbs: Ryoku's brightness keys and OSD own brightness.",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "ambxst.window-management",
+      "reason": "Ambxst's custom binds (close, float, fullscreen, ...) are Hyprland dispatchers; window management stays in Ryoku's provider catalogue.",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "pomodoro",
+        "check"
+      ],
+      "id": "oxta.pomodoro",
+      "reason": "PomodoroIpc's IpcHandler target pomodoro (check, stop), live while the 0xta bar is loaded.",
+      "sourceId": "dca8c68c9318b085",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "pomodoro",
+        "check"
+      ],
+      "id": "oxta.pomodoro.upstream-c10ee271155a3504",
+      "reason": "PomodoroIpc's IpcHandler target pomodoro (check, stop), live while the 0xta bar is loaded.",
+      "sourceId": "c10ee271155a3504",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "ambxst.ipc",
+      "reason": "GlobalShortcuts' IPC target (the `ambxst run <verb>` entry point) is not ported; each verb's decision is its own row above and Ryoku's routes reach the selected parts.",
+      "sourceId": "83019a75064bc243",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "local-8dd5cc945cb421c8",
+      "reason": "In-window shortcut or script line; it registers no global chord and ships with its file.",
+      "sourceId": "8dd5cc945cb421c8",
+      "status": "excluded"
+    },
+    {
+      "chord": "ESCAPE",
+      "command": [],
+      "id": "local-e977c81e55cd339e",
+      "reason": "In-window shortcut or script line; it registers no global chord and ships with its file.",
+      "sourceId": "e977c81e55cd339e",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "local-d46becebc8bfd8ea",
+      "reason": "In-window shortcut or script line; it registers no global chord and ships with its file.",
+      "sourceId": "d46becebc8bfd8ea",
+      "status": "excluded"
+    },
+    {
+      "chord": "CTRL+TAB",
+      "command": [],
+      "id": "local-fe4b00182356d528",
+      "reason": "In-window shortcut or script line; it registers no global chord and ships with its file.",
+      "sourceId": "fe4b00182356d528",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "local-b4d5d78e614e7611",
+      "reason": "In-window shortcut or script line; it registers no global chord and ships with its file.",
+      "sourceId": "b4d5d78e614e7611",
+      "status": "excluded"
+    },
+    {
+      "chord": "CTRL+SHIFT+TAB",
+      "command": [],
+      "id": "local-c4d87e80ac2cd61c",
+      "reason": "In-window shortcut or script line; it registers no global chord and ships with its file.",
+      "sourceId": "c4d87e80ac2cd61c",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "local-7348db72deab8d34",
+      "reason": "In-window shortcut or script line; it registers no global chord and ships with its file.",
+      "sourceId": "7348db72deab8d34",
+      "status": "excluded"
+    },
+    {
+      "chord": "CTRL+L",
+      "command": [],
+      "id": "local-0366b8480c65578f",
+      "reason": "In-window shortcut or script line; it registers no global chord and ships with its file.",
+      "sourceId": "0366b8480c65578f",
+      "status": "excluded"
+    }
+  ],
+  "schema": 1,
+  "sources": [
+    {
+      "inventory": [],
+      "path": "config/Config.qml",
+      "sha256": "1e8cc88806432b8b71ef26f0647a5404715667df0948cd29dd3f15a5f7324eb7"
+    },
+    {
+      "inventory": [],
+      "path": "config/KeybindActions.js",
+      "sha256": "f1bfe922eca55289813c973fe2e0f4e676f0226fb428691948f6837b1d755bf1"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "property IpcHandler ipcHandler: IpcHandler {",
+          "id": "83019a75064bc243",
+          "line": 102,
+          "source": "modules/services/GlobalShortcuts.qml",
+          "target": "ambxst"
+        }
+      ],
+      "path": "modules/services/GlobalShortcuts.qml",
+      "sha256": "3a1da6cf2bf04bb6e90bbe3c7cd4ca716c007f03045ac688fe6edf2ef7cb8e40"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "property IpcHandler ipcHandler: IpcHandler {",
+          "id": "c10ee271155a3504",
+          "line": 21,
+          "source": "modules/services/PomodoroIpc.qml",
+          "target": "pomodoro"
+        }
+      ],
+      "path": "modules/services/PomodoroIpc.qml",
+      "sha256": "51846ec024e733f43200557f1c80b1f96ac070f617f00a93b0d15266b4a53ac7"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "Shortcut {",
+          "id": "8dd5cc945cb421c8",
+          "line": 113,
+          "source": "qml/components/wallpaperPicker/oxta-wallpapers/Main.qml"
+        },
+        {
+          "chord": "ESCAPE",
+          "definition": "sequence: \"Escape\"",
+          "id": "e977c81e55cd339e",
+          "line": 114,
+          "source": "qml/components/wallpaperPicker/oxta-wallpapers/Main.qml"
+        }
+      ],
+      "path": "qml/components/wallpaperPicker/oxta-wallpapers/Main.qml",
+      "sha256": "166caeb27038e08cdd8376e77fe3bf95068551ae5c1f89556d74dbfc7f771193"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "property IpcHandler ipcHandler: IpcHandler {",
+          "id": "dca8c68c9318b085",
+          "line": 21,
+          "source": "qml/modules/services/PomodoroIpc.qml",
+          "target": "pomodoro"
+        }
+      ],
+      "path": "qml/modules/services/PomodoroIpc.qml",
+      "sha256": "51846ec024e733f43200557f1c80b1f96ac070f617f00a93b0d15266b4a53ac7"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "Shortcut {",
+          "id": "d46becebc8bfd8ea",
+          "line": 525,
+          "source": "qml/modules/widgets/dashboard/Dashboard.qml"
+        },
+        {
+          "chord": "CTRL+TAB",
+          "definition": "sequence: \"Ctrl+Tab\"",
+          "id": "fe4b00182356d528",
+          "line": 527,
+          "source": "qml/modules/widgets/dashboard/Dashboard.qml"
+        },
+        {
+          "chord": "",
+          "definition": "Shortcut {",
+          "id": "b4d5d78e614e7611",
+          "line": 536,
+          "source": "qml/modules/widgets/dashboard/Dashboard.qml"
+        },
+        {
+          "chord": "CTRL+SHIFT+TAB",
+          "definition": "sequence: \"Ctrl+Shift+Tab\"",
+          "id": "c4d87e80ac2cd61c",
+          "line": 538,
+          "source": "qml/modules/widgets/dashboard/Dashboard.qml"
+        }
+      ],
+      "path": "qml/modules/widgets/dashboard/Dashboard.qml",
+      "sha256": "b828af6480eb4018234439117f9365ac5a164183a1d9934e94b8b38df745036d"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "Shortcut {",
+          "id": "7348db72deab8d34",
+          "line": 17,
+          "source": "qml/modules/widgets/dashboard/widgets/NotificationHistory.qml"
+        },
+        {
+          "chord": "CTRL+L",
+          "definition": "sequence: \"Ctrl+L\"",
+          "id": "0366b8480c65578f",
+          "line": 18,
+          "source": "qml/modules/widgets/dashboard/widgets/NotificationHistory.qml"
+        }
+      ],
+      "path": "qml/modules/widgets/dashboard/widgets/NotificationHistory.qml",
+      "sha256": "edc4ce7ac97284e55d15482d49ef8d0a79764e62eefc64f6dcce8b28ab074b5e"
+    }
+  ]
+}

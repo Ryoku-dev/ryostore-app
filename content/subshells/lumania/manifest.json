@@ -1,0 +1,538 @@
+{
+  "category": "subshells",
+  "destination": "ryoku/subshells/lumania",
+  "files": [
+    {
+      "destination": "LICENSE",
+      "install": true,
+      "mode": "0644",
+      "sha256": "c81c57febb0a0cf249d47a22a920e130fde4aadd8de667ddc7e40f3bac966f96",
+      "size": 1062,
+      "source": "LICENSE"
+    },
+    {
+      "destination": "PROVENANCE.txt",
+      "install": true,
+      "mode": "0644",
+      "sha256": "41978c2ec1ca50f5997f8d1f7235a089ed1f311f295ceafd421459b6fde5c9ca",
+      "size": 3204,
+      "source": "PROVENANCE.txt"
+    },
+    {
+      "destination": "README.md",
+      "install": true,
+      "mode": "0644",
+      "sha256": "c5139ed5d15ed54b0b3991d67fa41184c490547677e1fd5d8ebd092cde22fee4",
+      "size": 6822,
+      "source": "README.md"
+    },
+    {
+      "destination": "data/KEYBINDINGS.md",
+      "install": true,
+      "mode": "0644",
+      "sha256": "0aa7aede17ffa0b8942bbee68a7390d3cebcb3f168881c46b3fe3f80444578f9",
+      "size": 1326,
+      "source": "data/KEYBINDINGS.md"
+    },
+    {
+      "destination": "data/keybindings.json",
+      "install": true,
+      "mode": "0644",
+      "sha256": "2ffc880d441431cfdd4e4576eab2e3c2ebbe2a83807317cc8bbc0e6deaf5ccb7",
+      "size": 2223,
+      "source": "data/keybindings.json"
+    },
+    {
+      "destination": "data/presets/lumania-default.json",
+      "install": true,
+      "mode": "0644",
+      "sha256": "65bf71bfc2850fc1bb0e3165816c574ecc2e5b2d0cc03abcbecc33b97d1a049c",
+      "size": 144,
+      "source": "data/presets/lumania-default.json"
+    },
+    {
+      "destination": "item.toml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "b524167e0ce2bbc88accbc19bca7a72ff80b556a5113ddd4b443194aa7f4ba4b",
+      "size": 1354,
+      "source": "item.toml"
+    },
+    {
+      "destination": "preview.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "424adce6552c8da35192b961a2e4bf35a05e606ea9d7810539b03a3229b4022a",
+      "size": 1418082,
+      "source": "preview.webp"
+    },
+    {
+      "destination": "qml/FrameConfig.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "df37df562213b0e144c7205d54bfcffa41895e0c4f2be5d9d6515ab9325e0133",
+      "size": 10926,
+      "source": "qml/FrameConfig.qml"
+    },
+    {
+      "destination": "qml/GlobalState.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "90dd0f4423c74c91ae9482ff2382acfe0122f8a3d7c8aeea4a845cb55543b356",
+      "size": 1669,
+      "source": "qml/GlobalState.qml"
+    },
+    {
+      "destination": "qml/components/FluidSpring.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "47ee7fd7a2d31d6f3c8bca69b1e5ae1593e93cff3e0a0439cda012c38a7fb90f",
+      "size": 3285,
+      "source": "qml/components/FluidSpring.qml"
+    },
+    {
+      "destination": "qml/components/FrameCorner.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "1591682751e7f264a5dab99ee59b33f83fe19c080f5430b67c073a7932fdba7d",
+      "size": 3438,
+      "source": "qml/components/FrameCorner.qml"
+    },
+    {
+      "destination": "qml/components/bar/lumania/Main.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "08b5949811ae40ee1f651f2ccafb94148e83060986b0fd1f67dc7e4e69fd4443",
+      "size": 10822,
+      "source": "qml/components/bar/lumania/Main.qml"
+    },
+    {
+      "destination": "qml/components/powerMenu/lumania-power/Main.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "46f48abdd5488e68a39e709dff7bbc14cd32104eb5ca8da115ef5ac362d4d3b5",
+      "size": 3053,
+      "source": "qml/components/powerMenu/lumania-power/Main.qml"
+    },
+    {
+      "destination": "qml/components/powerMenu/lumania-power/component.toml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "38b0dfa7b961958c18f30d6ff0c10f72ad6b9633f5a8ad374010be21f8c44aab",
+      "size": 285,
+      "source": "qml/components/powerMenu/lumania-power/component.toml"
+    },
+    {
+      "destination": "qml/components/wallpaperPicker/lumania-wallpapers/Main.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "e9a765b59a92340252792c1dab7137fb5e4cf4be636a852bd95f432d71efe9f0",
+      "size": 3190,
+      "source": "qml/components/wallpaperPicker/lumania-wallpapers/Main.qml"
+    },
+    {
+      "destination": "qml/components/wallpaperPicker/lumania-wallpapers/component.toml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "23d30c6c5faa558f4f670d302e56a6808432b1cb6f90f055ee0e6c043eabe4a7",
+      "size": 249,
+      "source": "qml/components/wallpaperPicker/lumania-wallpapers/component.toml"
+    },
+    {
+      "destination": "qml/control/ControlCenter.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "346539f7e5dce654b97de6c57d52eaa4c4984f24f9ce50ca5a342c2f8cd1cbf1",
+      "size": 48200,
+      "source": "qml/control/ControlCenter.qml"
+    },
+    {
+      "destination": "qml/control/ControlCenterSubpanel.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "3a9e78b36b53a6820f9089a0122733b2172f3e65476e36f877ce777809117a42",
+      "size": 16187,
+      "source": "qml/control/ControlCenterSubpanel.qml"
+    },
+    {
+      "destination": "qml/island/DynamicWorkspaceView.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "b228c078586ef7bc34f4a4c821e2a5cc7d4af445a71c3827eb0d17079c81d444",
+      "size": 2914,
+      "source": "qml/island/DynamicWorkspaceView.qml"
+    },
+    {
+      "destination": "qml/island/Island.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "4813a70559f4017020882b19a2f14e72411052a480716e7e031fd307382992a2",
+      "size": 26327,
+      "source": "qml/island/Island.qml"
+    },
+    {
+      "destination": "qml/island/MediaWaveform.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "164e33907a901eb25b5e7da44d00d8d4abaeaf9160f2e8056b926aa605961292",
+      "size": 5158,
+      "source": "qml/island/MediaWaveform.qml"
+    },
+    {
+      "destination": "qml/power/PowerNotch.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "595680aafa2248cd685dcb36a3724edb7a606824c6d0670ab60638383c0467f4",
+      "size": 10614,
+      "source": "qml/power/PowerNotch.qml"
+    },
+    {
+      "destination": "qml/qmldir",
+      "install": true,
+      "mode": "0644",
+      "sha256": "bacd62d1b2838819d6d58dd7b7d4929c20abf02bc27b4cb8593042dd20b67659",
+      "size": 15,
+      "source": "qml/qmldir"
+    },
+    {
+      "destination": "qml/search/SearchGusset.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "308c26411239b7706a46f752a0417c70242c02214ef8b9400a37869c08966c07",
+      "size": 4383,
+      "source": "qml/search/SearchGusset.qml"
+    },
+    {
+      "destination": "qml/services/NotificationModel.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "a61e3bad0bc68e3237645630ae45e89693c232cdcd108466c4358dd27f056cd1",
+      "size": 1167,
+      "source": "qml/services/NotificationModel.qml"
+    },
+    {
+      "destination": "qml/services/WallpaperModel.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "eb5d16357f4f55f2ac627964fce2463df88356e23224e1d3bca6a55fdd0fde39",
+      "size": 2377,
+      "source": "qml/services/WallpaperModel.qml"
+    },
+    {
+      "destination": "qml/settings/RailRow.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "ddc4c15d9203690a7b3d538396062e6fd8901af888413ccf694a09c0f8eab125",
+      "size": 2554,
+      "source": "qml/settings/RailRow.qml"
+    },
+    {
+      "destination": "qml/settings/SettingSlider.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "bfc1c1eea97d9243ffa3e369a9dadb13ce2562685f8ace06de783f7fbe906ae8",
+      "size": 2541,
+      "source": "qml/settings/SettingSlider.qml"
+    },
+    {
+      "destination": "qml/settings/SettingToggle.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "42b4e673c2ef3958486a5be0fb6b7acdbff586a566a2e5f75bd4606ac618c38b",
+      "size": 1432,
+      "source": "qml/settings/SettingToggle.qml"
+    },
+    {
+      "destination": "qml/settings/SettingsPanel.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "b74625e3483e9bfa6f82841b0874ce4abda97188d4c6917e04e0e6184eaaf8e1",
+      "size": 5824,
+      "source": "qml/settings/SettingsPanel.qml"
+    },
+    {
+      "destination": "qml/shared/FrameScreen.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "85fa4f3e39d016b737e7ecd7775da9e90129a1a4ef12308796ded51e01e7ba55",
+      "size": 938,
+      "source": "qml/shared/FrameScreen.qml"
+    },
+    {
+      "destination": "qml/tray/TrayMenu.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "84452067187d94f7506c293becfb444abe350a64537269921d8290473325b7e1",
+      "size": 10868,
+      "source": "qml/tray/TrayMenu.qml"
+    },
+    {
+      "destination": "qml/tray/TrayNotch.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "51c02b876c22004e960070e0ba0543b7f5deaef332c5ff4231d6c5dd55eb278c",
+      "size": 11240,
+      "source": "qml/tray/TrayNotch.qml"
+    },
+    {
+      "destination": "qml/wallpaper/WallpaperStrip.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "42bc19ca349b01495b0d2c30ddbecd4aa881c257825341782d2c563a48e556ee",
+      "size": 22544,
+      "source": "qml/wallpaper/WallpaperStrip.qml"
+    },
+    {
+      "destination": "qml/workspaces/WorkspaceRail.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "e4d002ee3fe645c5ad3ab354b4fc71b9ca66616e5582b2224218e02908f5e7ce",
+      "size": 13100,
+      "source": "qml/workspaces/WorkspaceRail.qml"
+    },
+    {
+      "destination": "screenshots/capture.json",
+      "install": true,
+      "mode": "0644",
+      "sha256": "83625cef4fd742f74c093860764e2292a2d683ed47c46b3d4fa9320e863c62ad",
+      "size": 17223,
+      "source": "screenshots/capture.json"
+    },
+    {
+      "destination": "screenshots/controls.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "2c17239e85e09cd3f7b9f0904c1b21d864bfdb291517f2cf3bde667b486e21ef",
+      "size": 18024,
+      "source": "screenshots/controls.webp"
+    },
+    {
+      "destination": "screenshots/desktop.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "424adce6552c8da35192b961a2e4bf35a05e606ea9d7810539b03a3229b4022a",
+      "size": 1418082,
+      "source": "screenshots/desktop.webp"
+    },
+    {
+      "destination": "screenshots/frame.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "424adce6552c8da35192b961a2e4bf35a05e606ea9d7810539b03a3229b4022a",
+      "size": 1418082,
+      "source": "screenshots/frame.webp"
+    },
+    {
+      "destination": "screenshots/settings.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "1caacd266fbd917effdf273c5fae34f218289053cd4c1ccc9b5d4e80d3df1715",
+      "size": 43996,
+      "source": "screenshots/settings.webp"
+    },
+    {
+      "destination": "screenshots/workspaces.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "60a87d9306271f0f15ebbc8fcfefb0b545d5c0c15ede9cc2753bfd00d8e263bc",
+      "size": 131226,
+      "source": "screenshots/workspaces.webp"
+    },
+    {
+      "destination": "tests/native.json",
+      "install": true,
+      "mode": "0644",
+      "sha256": "5cd955e9cbfba63ea261121e44f7574107fc74f994415fab743e5cda289695cd",
+      "size": 164,
+      "source": "tests/native.json"
+    },
+    {
+      "destination": "tests/native.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "1eb703c988c20a48e8c505678da15601d812ef8a29910bf571d5658a6769807a",
+      "size": 4588,
+      "source": "tests/native.qml"
+    },
+    {
+      "destination": "tests/test_components.py",
+      "install": true,
+      "mode": "0644",
+      "sha256": "145be39a9a26476576c5f43c60dd1924a85fab03d4dd73af8b854c206a00d03c",
+      "size": 3176,
+      "source": "tests/test_components.py"
+    }
+  ],
+  "id": "lumania",
+  "parts": {
+    "bar": {
+      "bytes": 192876,
+      "files": [
+        "qml/FrameConfig.qml",
+        "qml/GlobalState.qml",
+        "qml/components/FluidSpring.qml",
+        "qml/components/FrameCorner.qml",
+        "qml/components/bar/lumania/Main.qml",
+        "qml/control/ControlCenter.qml",
+        "qml/control/ControlCenterSubpanel.qml",
+        "qml/island/DynamicWorkspaceView.qml",
+        "qml/island/Island.qml",
+        "qml/island/MediaWaveform.qml",
+        "qml/qmldir",
+        "qml/search/SearchGusset.qml",
+        "qml/services/NotificationModel.qml",
+        "qml/settings/SettingSlider.qml",
+        "qml/settings/SettingToggle.qml",
+        "qml/settings/SettingsPanel.qml",
+        "qml/shared/FrameScreen.qml",
+        "qml/tray/TrayMenu.qml",
+        "qml/tray/TrayNotch.qml",
+        "qml/workspaces/WorkspaceRail.qml"
+      ]
+    },
+    "core": {
+      "bytes": 12442,
+      "files": [
+        "LICENSE",
+        "PROVENANCE.txt",
+        "README.md",
+        "item.toml"
+      ]
+    },
+    "desktop": {
+      "bytes": 4714078,
+      "files": [
+        "data/KEYBINDINGS.md",
+        "data/keybindings.json",
+        "data/presets/lumania-default.json",
+        "preview.webp",
+        "qml/FrameConfig.qml",
+        "qml/GlobalState.qml",
+        "qml/components/FluidSpring.qml",
+        "qml/components/FrameCorner.qml",
+        "qml/components/bar/lumania/Main.qml",
+        "qml/components/powerMenu/lumania-power/Main.qml",
+        "qml/components/powerMenu/lumania-power/component.toml",
+        "qml/components/wallpaperPicker/lumania-wallpapers/Main.qml",
+        "qml/components/wallpaperPicker/lumania-wallpapers/component.toml",
+        "qml/control/ControlCenter.qml",
+        "qml/control/ControlCenterSubpanel.qml",
+        "qml/island/DynamicWorkspaceView.qml",
+        "qml/island/Island.qml",
+        "qml/island/MediaWaveform.qml",
+        "qml/power/PowerNotch.qml",
+        "qml/qmldir",
+        "qml/search/SearchGusset.qml",
+        "qml/services/NotificationModel.qml",
+        "qml/services/WallpaperModel.qml",
+        "qml/settings/RailRow.qml",
+        "qml/settings/SettingSlider.qml",
+        "qml/settings/SettingToggle.qml",
+        "qml/settings/SettingsPanel.qml",
+        "qml/shared/FrameScreen.qml",
+        "qml/tray/TrayMenu.qml",
+        "qml/tray/TrayNotch.qml",
+        "qml/wallpaper/WallpaperStrip.qml",
+        "qml/workspaces/WorkspaceRail.qml",
+        "screenshots/capture.json",
+        "screenshots/controls.webp",
+        "screenshots/desktop.webp",
+        "screenshots/frame.webp",
+        "screenshots/settings.webp",
+        "screenshots/workspaces.webp",
+        "tests/native.json",
+        "tests/native.qml",
+        "tests/test_components.py"
+      ]
+    },
+    "powerMenu/lumania-power": {
+      "bytes": 39657,
+      "files": [
+        "qml/FrameConfig.qml",
+        "qml/GlobalState.qml",
+        "qml/components/powerMenu/lumania-power/Main.qml",
+        "qml/power/PowerNotch.qml",
+        "qml/qmldir",
+        "qml/shared/FrameScreen.qml"
+      ]
+    },
+    "preset/lumania-default": {
+      "bytes": 12586,
+      "files": [
+        "data/presets/lumania-default.json"
+      ]
+    },
+    "wallpaperPicker/lumania-wallpapers": {
+      "bytes": 57386,
+      "files": [
+        "qml/FrameConfig.qml",
+        "qml/GlobalState.qml",
+        "qml/components/FluidSpring.qml",
+        "qml/components/wallpaperPicker/lumania-wallpapers/Main.qml",
+        "qml/qmldir",
+        "qml/services/WallpaperModel.qml",
+        "qml/shared/FrameScreen.qml",
+        "qml/wallpaper/WallpaperStrip.qml"
+      ]
+    }
+  },
+  "schema": 1,
+  "shell": {
+    "barScreenshots": [
+      "screenshots/frame.webp",
+      "screenshots/controls.webp",
+      "screenshots/settings.webp",
+      "screenshots/workspaces.webp"
+    ],
+    "entry": "qml/components/bar/lumania/Main.qml",
+    "env": {},
+    "frameHost": "each",
+    "lifecycle": {},
+    "modules": [],
+    "owns": [],
+    "ownsSetting": {},
+    "provides": {
+      "powerMenu": [
+        {
+          "description": "Lock, log out, suspend, restart and power off in a notch at the top left of each screen. It tucks under the edge while windows are open and lifts on hover or from Ryoku's power route.",
+          "entry": "qml/components/powerMenu/lumania-power/Main.qml",
+          "id": "lumania-power",
+          "name": "Lumania Power Notch"
+        }
+      ],
+      "preset": [
+        {
+          "data": {
+            "components": {
+              "bar": "lumania",
+              "powerMenu": "lumania-power",
+              "wallpaperPicker": "lumania-wallpapers"
+            },
+            "settings": {}
+          },
+          "description": "The frame with its power notch and wallpaper filmstrip.",
+          "file": "data/presets/lumania-default.json",
+          "id": "lumania-default",
+          "name": "Lumania"
+        }
+      ],
+      "wallpaperPicker": [
+        {
+          "description": "The Ryogami wallpaper filmstrip in a notch at the bottom centre of each screen. It opens on hover or with Super+W and applies a pick through Ryogami.",
+          "entry": "qml/components/wallpaperPicker/lumania-wallpapers/Main.qml",
+          "id": "lumania-wallpapers",
+          "name": "Lumania Filmstrip"
+        }
+      ]
+    },
+    "runtime": {},
+    "settings": {
+      "args": [],
+      "call": "settings",
+      "hubEditor": "",
+      "ipc": "lumania"
+    },
+    "standaloneBar": true
+  },
+  "version": "1.2.1"
+}

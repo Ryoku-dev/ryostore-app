@@ -4,6 +4,8 @@
   buildGoModule,
   makeWrapper,
   pkg-config,
+  jq,
+  bash,
   wayland,
   libxkbcommon,
   libx11,
@@ -21,21 +23,24 @@ buildGoModule rec {
   version = lib.removeSuffix "\n" (builtins.readFile ../VERSION);
   src = lib.cleanSource ../.;
 
-  vendorHash = "sha256-uCUDbhAZUqg2/QWaOiHRe7p46etmmeGsrUJG2nswIgg=";
+  vendorHash = "sha256-MNTX3z1Cww1+8dPpuLXjO62YKTQkJDagVUsK135+UCA=";
 
   ldflags = [ "-s" "-w" "-X main.version=${version}" ];
 
-  outputs = [ "out" "nixHelper" ];
+  outputs = [ "out" "nixHelper" "content" ];
   subPackages = [
     "cmd/ryomarket"
     "cmd/ryomarket-portable"
     "cmd/ryomarket-nix"
+    "cmd/ryostore-content"
   ];
 
   nativeBuildInputs = [
     pkg-config
     makeWrapper
   ];
+
+  nativeCheckInputs = [ jq bash ];
 
   buildInputs = [
     wayland
@@ -51,6 +56,12 @@ buildGoModule rec {
   ];
 
   postInstall = ''
+    mkdir -p "$content/share/ryostore"
+    cp -r content/. "$content/share/ryostore/"
+    cmp internal/desktopcatalog/registry.json "$content/share/ryostore/subshells/registry.json"
+    RYOSTORE_SHIPPED_ROOT="$PWD/cmd/ryostore-content/testdata" "$out/bin/ryostore-content" verify "$content/share/ryostore"
+    install -Dm644 internal/ui/assets/FLATPAK-ATTRIBUTION.txt "$out/share/licenses/ryomarket/FLATPAK-ATTRIBUTION.txt"
+    install -Dm644 cmd/ryostore-content/LICENSE "$out/share/licenses/ryomarket/Content-engine-LICENSE"
     install -Dm644 internal/ui/assets/NIX-SNOWFLAKE-ATTRIBUTION.txt "$out/share/licenses/ryomarket/NIX-SNOWFLAKE-ATTRIBUTION.txt"
     install -Dm644 third_party/lithic/fonts/Geologica-OFL.txt "$out/share/licenses/ryomarket/Geologica-OFL.txt"
     install -Dm644 third_party/lithic/fonts/MartianMono-OFL.txt "$out/share/licenses/ryomarket/MartianMono-OFL.txt"
@@ -73,6 +84,8 @@ buildGoModule rec {
   postFixup = ''
     wrapProgram "$out/bin/ryomarket" \
       --set RYOMARKET_APPS_FLAKE "${appsFlakeRef}" \
+      --set RYOSTORE_CONTENT_ROOT "$content/share/ryostore" \
+      --set RYOSTORE_CONTENT_HELPER "$out/bin/ryostore-content" \
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath [
         wayland
         libxkbcommon

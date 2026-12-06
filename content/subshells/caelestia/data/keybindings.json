@@ -1,0 +1,860 @@
+{
+  "bindings": [
+    {
+      "chord": "SUPER+W",
+      "command": [
+        "ryogami",
+        "wallpaper",
+        "ui"
+      ],
+      "id": "shell.wallpaper",
+      "reason": "Ryoku owns this global shortcut; the package must not replace its handler.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+V",
+      "command": [
+        "ryoku-shell",
+        "clipboard"
+      ],
+      "id": "shell.clipboard",
+      "reason": "Ryoku owns this global shortcut; the package must not replace its handler.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+ESCAPE",
+      "command": [
+        "ryoku-shell",
+        "quicksettings"
+      ],
+      "id": "shell.quicksettings",
+      "reason": "Ryoku owns this global shortcut; the package must not replace its handler.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+COMMA",
+      "command": [
+        "ryoku-shell",
+        "hub",
+        "open"
+      ],
+      "id": "shell.settings",
+      "reason": "Ryoku owns this global shortcut; the package must not replace its handler.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+PERIOD",
+      "command": [
+        "ryoku-shell",
+        "subshell-settings"
+      ],
+      "id": "shell.subshellSettings",
+      "reason": "Ryoku owns this global shortcut; the package must not replace its handler.",
+      "status": "platform"
+    },
+    {
+      "chord": "RETURN",
+      "command": [],
+      "id": "upstream-c6920249ee8e1da2",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "c6920249ee8e1da2",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-e7cfa805c9a71020",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "e7cfa805c9a71020",
+      "status": "unported"
+    },
+    {
+      "chord": "TEXT:",
+      "command": [],
+      "id": "upstream-20ed27eb78a4d34e",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "20ed27eb78a4d34e",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-5c005d1d19024256",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "5c005d1d19024256",
+      "status": "unported"
+    },
+    {
+      "chord": "D",
+      "command": [],
+      "id": "upstream-7d96a95ea774e97b",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "7d96a95ea774e97b",
+      "status": "unported"
+    },
+    {
+      "chord": "D",
+      "command": [],
+      "id": "upstream-a9ce93e32727a713",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "a9ce93e32727a713",
+      "status": "unported"
+    },
+    {
+      "chord": "D",
+      "command": [],
+      "id": "upstream-514bad29af3f7439",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "514bad29af3f7439",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-952e75aa420956e7",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "952e75aa420956e7",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-8b81db3f2c12ce24",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "8b81db3f2c12ce24",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-e3eb052e2c628b54",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "e3eb052e2c628b54",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-bcfbaafae64ceb84",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "bcfbaafae64ceb84",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-83d046ef71158f61",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "83d046ef71158f61",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-21762d7dfa6d562b",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "21762d7dfa6d562b",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-d98b8ae15c2aa2d3",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "d98b8ae15c2aa2d3",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-a12ee8c53dda66ea",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "a12ee8c53dda66ea",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-90299792b1023a56",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "90299792b1023a56",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-9e47afee6fef3d27",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "9e47afee6fef3d27",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-476b7824a36542e0",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "476b7824a36542e0",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-2174ae6d7e057098",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "2174ae6d7e057098",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-53be8cbfa281e268",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "53be8cbfa281e268",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-af53e5a9930644d5",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "af53e5a9930644d5",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-645e70bbab6c70b9",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "645e70bbab6c70b9",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-e7620c90540139f0",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "e7620c90540139f0",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-1343cedd0cc8f990",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "1343cedd0cc8f990",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-08c28df5ab90fecd",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "08c28df5ab90fecd",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-feb8ca44d9abb8b8",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "feb8ca44d9abb8b8",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-5690b36c553faa39",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "5690b36c553faa39",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-1464d0d2d9fbdd33",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "1464d0d2d9fbdd33",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-d7c93bae8a83034e",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "d7c93bae8a83034e",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-380aa232071e5117",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "380aa232071e5117",
+      "status": "unported"
+    },
+    {
+      "chord": "EVAL HL.BIND(",
+      "command": [],
+      "id": "upstream-fbac0e281c2750a5",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "fbac0e281c2750a5",
+      "status": "unported"
+    },
+    {
+      "chord": "CONST",
+      "command": [],
+      "id": "upstream-c87470b0741748ac",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "c87470b0741748ac",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-a18f95fff326e164",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "a18f95fff326e164",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-7b1cc8f5405ab7a4",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "7b1cc8f5405ab7a4",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-761a1cc060d4adc5",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "761a1cc060d4adc5",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-9646b573d162e5de",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "9646b573d162e5de",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-1057154925683148",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "1057154925683148",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-49cfe5aa3aa29081",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "49cfe5aa3aa29081",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-3eaf8797c6df005d",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "3eaf8797c6df005d",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-50ad4e86d27099e2",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "50ad4e86d27099e2",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-5823bc86d4d61013",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "5823bc86d4d61013",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-7481108691cf025b",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "7481108691cf025b",
+      "status": "unported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "upstream-77bf328ddb66febb",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "77bf328ddb66febb",
+      "status": "unported"
+    },
+    {
+      "chord": "IF",
+      "command": [],
+      "id": "upstream-9165ec67d768778a",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "9165ec67d768778a",
+      "status": "unported"
+    },
+    {
+      "chord": "FOR",
+      "command": [],
+      "id": "upstream-bd639c5e2a64d611",
+      "reason": "Legacy definition inventoried, not certified as a working port. Resolve its command/remap or justify an exclusion before accepting an update.",
+      "sourceId": "bd639c5e2a64d611",
+      "status": "unported"
+    }
+  ],
+  "schema": 1,
+  "sources": [
+    {
+      "inventory": [
+        {
+          "chord": "RETURN",
+          "definition": "return Paths.home + `/${root.dialog.cwd.slice(1).join(\"/\")}`;",
+          "id": "c6920249ee8e1da2",
+          "line": 107,
+          "source": "components/filedialog/FolderContents.qml"
+        }
+      ],
+      "path": "components/filedialog/FolderContents.qml",
+      "sha256": "457477ebe67b5d81c42fef448250fa93861965548d09dcafcc218d8b03aea79b"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "e7cfa805c9a71020",
+          "line": 4,
+          "source": "components/misc/CustomShortcut.qml"
+        }
+      ],
+      "path": "components/misc/CustomShortcut.qml",
+      "sha256": "b5351e36bc106c7e06206b597be28262715eb73423864a498f794423af147208"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "TEXT:",
+          "definition": "text: `+${parent.extra}`",
+          "id": "20ed27eb78a4d34e",
+          "line": 35,
+          "source": "components/widgets/ExtraIndicator.qml"
+        }
+      ],
+      "path": "components/widgets/ExtraIndicator.qml",
+      "sha256": "14b9aa3fbe05811ee840d028e16395bd139e361e9fa4dfdc918f7af9dd91d33e"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < n; ++i) {",
+          "id": "5c005d1d19024256",
+          "line": 33,
+          "source": "components/widgets/WavyTopRect.qml"
+        },
+        {
+          "chord": "D",
+          "definition": "d += `Q ${x + half / 2},${-a} ${x + half},${a} `;",
+          "id": "7d96a95ea774e97b",
+          "line": 35,
+          "source": "components/widgets/WavyTopRect.qml"
+        },
+        {
+          "chord": "D",
+          "definition": "d += `Q ${x + half + half / 2},${3 * a} ${x + wl},${a} `;",
+          "id": "a9ce93e32727a713",
+          "line": 36,
+          "source": "components/widgets/WavyTopRect.qml"
+        },
+        {
+          "chord": "D",
+          "definition": "d += `L ${w},${h} L 0,${h} Z`;",
+          "id": "514bad29af3f7439",
+          "line": 38,
+          "source": "components/widgets/WavyTopRect.qml"
+        }
+      ],
+      "path": "components/widgets/WavyTopRect.qml",
+      "sha256": "673f19f6d52ac8ce33f007de59aadd391fd713b665ff11af842ea966d5dca9e6"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "952e75aa420956e7",
+          "line": 17,
+          "source": "daemons/Shortcuts.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "8b81db3f2c12ce24",
+          "line": 25,
+          "source": "daemons/Shortcuts.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "e3eb052e2c628b54",
+          "line": 38,
+          "source": "daemons/Shortcuts.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "bcfbaafae64ceb84",
+          "line": 51,
+          "source": "daemons/Shortcuts.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "83d046ef71158f61",
+          "line": 64,
+          "source": "daemons/Shortcuts.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "21762d7dfa6d562b",
+          "line": 79,
+          "source": "daemons/Shortcuts.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "d98b8ae15c2aa2d3",
+          "line": 87,
+          "source": "daemons/Shortcuts.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "a12ee8c53dda66ea",
+          "line": 100,
+          "source": "daemons/Shortcuts.qml"
+        }
+      ],
+      "path": "daemons/Shortcuts.qml",
+      "sha256": "6bb9172cf1ebcf180fb5b75c7a0c064ccc2fdb8d5d078f6f0197c3babc3f177c"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "90299792b1023a56",
+          "line": 83,
+          "source": "modules/areapicker/AreaPicker.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "9e47afee6fef3d27",
+          "line": 96,
+          "source": "modules/areapicker/AreaPicker.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "476b7824a36542e0",
+          "line": 109,
+          "source": "modules/areapicker/AreaPicker.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "2174ae6d7e057098",
+          "line": 122,
+          "source": "modules/areapicker/AreaPicker.qml"
+        }
+      ],
+      "path": "modules/areapicker/AreaPicker.qml",
+      "sha256": "ca086c67278d3675ac8150785ecadd1a7771f8260880386fcef5a2eb73c63648"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < repeater.count; i++) {",
+          "id": "53be8cbfa281e268",
+          "line": 26,
+          "source": "modules/bar/Bar.qml"
+        }
+      ],
+      "path": "modules/bar/Bar.qml",
+      "sha256": "5d8aad27e2ec738345c4fc8bef183d651a281fef829a150911b13d0eced7aec7"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < layoutsModel.count; i++) {",
+          "id": "af53e5a9930644d5",
+          "line": 56,
+          "source": "modules/bar/popouts/kblayout/KbLayoutModel.qml"
+        }
+      ],
+      "path": "modules/bar/popouts/kblayout/KbLayoutModel.qml",
+      "sha256": "f283f295700f7737c7f01620ef1fee776de59dae46b6021e626b7bd08159d68d"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < shapes.count; i++) {",
+          "id": "645e70bbab6c70b9",
+          "line": 44,
+          "source": "modules/dashboard/media/BackgroundShapes.qml"
+        }
+      ],
+      "path": "modules/dashboard/media/BackgroundShapes.qml",
+      "sha256": "d12dac4b46c2160321a344d8b31af4e7250499ca4c2fc6293c51fdd12813621a"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "e7620c90540139f0",
+          "line": 44,
+          "source": "modules/lock/Lock.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "1343cedd0cc8f990",
+          "line": 52,
+          "source": "modules/lock/Lock.qml"
+        }
+      ],
+      "path": "modules/lock/Lock.qml",
+      "sha256": "53780d8e5545007b2f546c4822567b4c7717b3e54235a7e3c67beb33e80c9178"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < list.count; i++) {",
+          "id": "08c28df5ab90fecd",
+          "line": 18,
+          "source": "modules/nexus/pages/panels/UtilitiesPanel.qml"
+        }
+      ],
+      "path": "modules/nexus/pages/panels/UtilitiesPanel.qml",
+      "sha256": "1f13ab63f7c1be935ae5b22a83dff413dd36d6cd170fe079708917185b428907"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < count; i++) {",
+          "id": "feb8ca44d9abb8b8",
+          "line": 105,
+          "source": "modules/notifications/Content.qml"
+        }
+      ],
+      "path": "modules/notifications/Content.qml",
+      "sha256": "ae676c3b1d96fa7fc6d49aa66ceb5eab0f79b945d57a2072fad55bfdc757e625"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < repeater.count; i++) {",
+          "id": "5690b36c553faa39",
+          "line": 29,
+          "source": "modules/utilities/toasts/Toasts.qml"
+        },
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < index; i++) {",
+          "id": "1464d0d2d9fbdd33",
+          "line": 87,
+          "source": "modules/utilities/toasts/Toasts.qml"
+        }
+      ],
+      "path": "modules/utilities/toasts/Toasts.qml",
+      "sha256": "8a929f5ec48932d7d248a5dee4ac1ce98fd1fe2fee5581add68fa80a93244793"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "d7c93bae8a83034e",
+          "line": 97,
+          "source": "services/Brightness.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "380aa232071e5117",
+          "line": 105,
+          "source": "services/Brightness.qml"
+        }
+      ],
+      "path": "services/Brightness.qml",
+      "sha256": "4aff46e43c3f0734a0d54df2b85ee60f41ea039946cedad3e661310ba960ed1b"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "EVAL HL.BIND(",
+          "definition": "extras.batchMessage(['eval hl.bind(\"Caps_Lock\", hl.dsp.global(\"caelestia:refreshDevices\"), { locked = true, non_consuming = true, ignore_mods = true, release = true })', 'eval hl.bind(\"Num_Lock\", hl.dsp.global(\"caelestia:refreshDevices\"), { locked = true, non_consuming = true, ignore_mods = true, release = true })', 'eval hl.bind(\"code:66\", hl.dsp.global(\"caelestia:refreshDevices\"), { locked = true, non_consuming = true, ignore_mods = true, release = true })']);",
+          "id": "fbac0e281c2750a5",
+          "line": 114,
+          "source": "services/Hypr.qml"
+        },
+        {
+          "chord": "CONST",
+          "definition": "const match = line.match(/^\\s*([a-zA-Z0-9_-]+)\\s+([a-z]{2,}): (.+)$/);",
+          "id": "c87470b0741748ac",
+          "line": 187,
+          "source": "services/Hypr.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "a18f95fff326e164",
+          "line": 212,
+          "source": "services/Hypr.qml"
+        }
+      ],
+      "path": "services/Hypr.qml",
+      "sha256": "0aab47a031ca46ac7f8fda2b540e5c1c018215c9b6565e77c564bf0ec94baf7a"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < lines.length; i++) {",
+          "id": "7b1cc8f5405ab7a4",
+          "line": 1357,
+          "source": "services/Nmcli.qml"
+        },
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < root.activeProcesses.length; i++) {",
+          "id": "761a1cc060d4adc5",
+          "line": 1517,
+          "source": "services/Nmcli.qml"
+        },
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < root.activeProcesses.length; i++) {",
+          "id": "9646b573d162e5de",
+          "line": 1604,
+          "source": "services/Nmcli.qml"
+        }
+      ],
+      "path": "services/Nmcli.qml",
+      "sha256": "2af5291ffc9a1a1580d278f16d41d5aa0fbe9ca17f988bfb83bb686c8859026b"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < cacheKey.length; i++) {",
+          "id": "1057154925683148",
+          "line": 94,
+          "source": "services/NotifData.qml"
+        }
+      ],
+      "path": "services/NotifData.qml",
+      "sha256": "7fbe0bd41526f1881f62bd24d31191426b4ee73aa15eb5a35eff70bfec858e31"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "49cfe5aa3aa29081",
+          "line": 131,
+          "source": "services/Notifs.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "3eaf8797c6df005d",
+          "line": 142,
+          "source": "services/Notifs.qml"
+        }
+      ],
+      "path": "services/Notifs.qml",
+      "sha256": "ff217cf9cac443ce565d0f8c89c1834af8ed7f36786b9a2f68743ec2af31a3be"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "50ad4e86d27099e2",
+          "line": 95,
+          "source": "services/Players.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "5823bc86d4d61013",
+          "line": 107,
+          "source": "services/Players.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "7481108691cf025b",
+          "line": 119,
+          "source": "services/Players.qml"
+        },
+        {
+          "chord": "",
+          "definition": "CustomShortcut {",
+          "id": "77bf328ddb66febb",
+          "line": 131,
+          "source": "services/Players.qml"
+        }
+      ],
+      "path": "services/Players.qml",
+      "sha256": "6f30a04d038d6e6a4e92f789f7bf6aea19792202dae06388f5967c412044844d"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "IF",
+          "definition": "if (iface && output.includes(iface + \":\")) {",
+          "id": "9165ec67d768778a",
+          "line": 382,
+          "source": "services/VPN.qml"
+        }
+      ],
+      "path": "services/VPN.qml",
+      "sha256": "62c3942d502dbfa2a9cf2f5eebe7838eb6647cf4170a207c0a309c25aa577ad7"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "FOR",
+          "definition": "for (let i = 0; i < json.hourly.time.length; i++) {",
+          "id": "bd639c5e2a64d611",
+          "line": 264,
+          "source": "services/Weather.qml"
+        }
+      ],
+      "path": "services/Weather.qml",
+      "sha256": "e04e134da31b25dc693852bb2580c43f74a0d5cf5bbc6b059150ffbc5f910fc8"
+    }
+  ]
+}

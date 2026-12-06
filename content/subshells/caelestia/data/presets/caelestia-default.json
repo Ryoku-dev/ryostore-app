@@ -1,0 +1,7 @@
+{
+  "components": {
+    "launcher": "caelestia-launcher",
+    "recording": "caelestia-recording"
+  },
+  "settings": {}
+}

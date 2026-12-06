@@ -1,0 +1,11 @@
+{
+  "components": {
+    "launcher": "caelestia-launcher",
+    "recording": "caelestia-recording"
+  },
+  "settings": {},
+  "system": {
+    "mode": "dark",
+    "colorscheme": "caelestia-everforest-soft"
+  }
+}

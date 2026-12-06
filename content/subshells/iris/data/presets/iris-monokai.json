@@ -1,0 +1,15 @@
+{
+  "components": {
+    "cheatsheet": "iris-cheatsheet",
+    "dock": "shima",
+    "launcher": "spotlight",
+    "osd": "iris-onscreendisplay",
+    "polkit": "iris-polkit",
+    "powerMenu": "iris-session"
+  },
+  "settings": {},
+  "system": {
+    "mode": "dark",
+    "colorscheme": "iris-monokai"
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "adapters": [
+    {
+      "reason": "Ryoku adapter (protected in schema 1).",
+      "target": "qml/Scene.qml"
+    },
+    {
+      "reason": "Ryoku adapter (protected in schema 1).",
+      "target": "qml/port/**"
+    },
+    {
+      "reason": "Ryoku adapter (protected in schema 1).",
+      "target": "qml/config/**"
+    },
+    {
+      "reason": "Ryoku adapter (protected in schema 1).",
+      "target": "qml/**/qmldir"
+    },
+    {
+      "target": "qml/services/Recorder.qml",
+      "replaces": "services/Recorder.qml",
+      "reason": "Ryoku's Recorder keeps the capture and its state: the service forwards to it instead of polling pidof gpu-screen-recorder and calling caelestia record."
+    }
+  ],
+  "bindingSources": [
+    "components/filedialog/FolderContents.qml",
+    "components/misc/CustomShortcut.qml",
+    "components/widgets/ExtraIndicator.qml",
+    "components/widgets/WavyTopRect.qml",
+    "daemons/Shortcuts.qml",
+    "modules/areapicker/AreaPicker.qml",
+    "modules/bar/Bar.qml",
+    "modules/bar/popouts/kblayout/KbLayoutModel.qml",
+    "modules/dashboard/media/BackgroundShapes.qml",
+    "modules/lock/Lock.qml",
+    "modules/nexus/pages/panels/UtilitiesPanel.qml",
+    "modules/notifications/Content.qml",
+    "modules/utilities/toasts/Toasts.qml",
+    "services/Brightness.qml",
+    "services/Hypr.qml",
+    "services/Nmcli.qml",
+    "services/NotifData.qml",
+    "services/Notifs.qml",
+    "services/Players.qml",
+    "services/VPN.qml",
+    "services/Weather.qml"
+  ],
+  "derive": [
+    {
+      "extractor": "caelestia-schemes",
+      "from": "caelestia-dots/cli:src/caelestia/data/schemes/*/*/*.txt",
+      "local": "data/source/schemes/*/*/*.txt",
+      "rename": {
+        "caelestia": "signature"
+      }
+    },
+    {
+      "extractor": "scheme-presets",
+      "schemes": "caelestia-schemes",
+      "from": "caelestia-dots/cli:src/caelestia/data/schemes/*/*/*.txt",
+      "local": "data/source/schemes/*/*/*.txt",
+      "rename": {
+        "Caelestia": "signature",
+        "Caelestia Light": "signature-light"
+      },
+      "components": {
+        "launcher": "caelestia-launcher",
+        "recording": "caelestia-recording"
+      }
+    },
+    {
+      "extractor": "component-folders",
+      "from": "modules",
+      "local": "qml/modules",
+      "folders": {
+        "launcher": "launcher",
+        "lock": "lockscreen",
+        "notifications": "notification",
+        "osd": "osd",
+        "session": "powerMenu",
+        "sidebar": "sidebar"
+      },
+      "ignore": {
+        "areapicker": "Ryoshot owns region and screen capture.",
+        "background": "Ryogami owns the wallpaper surface and engine.",
+        "bar": "The frame's bar, part of the Scene.",
+        "dashboard": "A drawer of the frame opened from the bar; Ryoku has no dashboard kind.",
+        "drawers": "The frame window that holds every panel.",
+        "nexus": "The settings app.",
+        "utilities": "Quick toggles, recorder and keep-awake cards: a drawer of the frame.",
+        "windowinfo": "The window information popup of the bar."
+      }
+    }
+  ],
+  "enabled": false,
+  "exceptions": {},
+  "excluded": {
+    "modules/areapicker/AreaPicker.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/areapicker/Picker.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/background/Background.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/background/DesktopClock.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/background/Visualiser.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/background/Wallpaper.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/Center.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/Content.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/Fetch.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/Lock.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/LockSurface.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/Media.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/NotifDock.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/NotifGroup.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/Pam.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/Resources.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/WeatherInfo.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/center/Clock.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/center/InputField.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/center/PasswordInput.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/center/ProfilePic.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/center/StateMessage.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/weather/BriefInfo.qml": "Not vendored in this baseline; see the reported diff before deciding to port it.",
+    "modules/lock/weather/Forecast.qml": "Not vendored in this baseline; see the reported diff before deciding to port it."
+  },
+  "identityExclusions": {},
+  "origin": "upstream",
+  "reason": "Repair and native owner acceptance required before enabling updates.",
+  "rules": [
+    {
+      "from": "caelestia-dots/cli:src/caelestia/data/schemes/**",
+      "to": "data/source/schemes/**"
+    },
+    {
+      "from": "modules/**",
+      "to": "qml/modules/**"
+    },
+    {
+      "from": "services/**",
+      "to": "qml/services/**"
+    },
+    {
+      "from": "components/**",
+      "to": "qml/components/**"
+    },
+    {
+      "from": "utils/**",
+      "to": "qml/utils/**"
+    }
+  ],
+  "schema": 2,
+  "transform": [
+    "imports:qs->relative:qml",
+    "imports:Caelestia.Config->relative:qml/config",
+    "imports:Caelestia.I18n->relative:qml/port/i18n",
+    "imports:Caelestia.Components->relative:qml/port/components",
+    "imports:Caelestia.Services->relative:qml/port/services",
+    "imports:Caelestia->relative:qml/port/core"
+  ],
+  "upstreams": [
+    {
+      "branch": "main",
+      "repo": "caelestia-dots/shell",
+      "revision": "b51fdb35ca7a14ac5a49e0d94fc5de2d79756aed"
+    },
+    {
+      "branch": "main",
+      "repo": "caelestia-dots/cli",
+      "revision": "5c2e942ba56c6d894dcc8b6ce8c675309b268a81"
+    }
+  ]
+}

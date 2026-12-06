@@ -56,41 +56,56 @@ var navigationIcons = func() map[string]*widget.Icon {
 //go:embed assets/nix-snowflake.png
 var nixSnowflakeData []byte
 
-var nixSnowflake = func() image.Image {
-	img, err := png.Decode(bytes.NewReader(nixSnowflakeData))
+//go:embed assets/flatpak-mark.png
+var flatpakMarkData []byte
+
+func decodeMark(data []byte) image.Image {
+	img, err := png.Decode(bytes.NewReader(data))
 	if err != nil {
 		panic(err)
 	}
 	return img
-}()
+}
 
-var nixIconCache = map[color.NRGBA]paint.ImageOp{}
+var brandedMarks = map[string]image.Image{
+	"software:nix":     decodeMark(nixSnowflakeData),
+	"software:flatpak": decodeMark(flatpakMarkData),
+}
+
+type markKey struct {
+	id  string
+	ink color.NRGBA
+}
+
+var markCache = map[markKey]paint.ImageOp{}
 
 func navIcon(gtx layout.Context, id string, ink color.NRGBA) layout.Dimensions {
-	if id != "software:nix" {
+	mark, ok := brandedMarks[id]
+	if !ok {
 		glyph := navigationIcons[id]
 		if glyph == nil {
 			glyph = navigationIcons[viewBrowse]
 		}
 		return glyph.Layout(gtx, ink)
 	}
-	texture, ok := nixIconCache[ink]
+	key := markKey{id, ink}
+	texture, ok := markCache[key]
 	if !ok {
-		bounds := nixSnowflake.Bounds()
+		bounds := mark.Bounds()
 		img := image.NewNRGBA(bounds)
 		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 			for x := bounds.Min.X; x < bounds.Max.X; x++ {
-				_, _, _, alpha := nixSnowflake.At(x, y).RGBA()
+				_, _, _, alpha := mark.At(x, y).RGBA()
 				c := ink
 				c.A = uint8(uint32(ink.A) * alpha / 65535)
 				img.SetNRGBA(x, y, c)
 			}
 		}
-		if len(nixIconCache) >= 8 {
-			clear(nixIconCache)
+		if len(markCache) >= 16 {
+			clear(markCache)
 		}
 		texture = paint.NewImageOp(img)
-		nixIconCache[ink] = texture
+		markCache[key] = texture
 	}
 	defer clip.Rect{Max: gtx.Constraints.Max}.Push(gtx.Ops).Pop()
 	return widget.Image{Src: texture, Fit: widget.Contain, Position: layout.Center}.Layout(gtx)

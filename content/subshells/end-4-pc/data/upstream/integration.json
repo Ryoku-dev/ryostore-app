@@ -1,0 +1,407 @@
+{
+  "adapters": [
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "modules/common/Directories.qml",
+      "target": "qml/end4pc/modules/common/Directories.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "modules/common/functions/Session.qml",
+      "target": "qml/end4pc/modules/common/functions/Session.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "modules/common/models/WorkspaceModel.qml",
+      "target": "qml/end4pc/modules/common/models/WorkspaceModel.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "modules/common/models/quickToggles/GameModeToggle.qml",
+      "target": "qml/end4pc/modules/common/models/quickToggles/GameModeToggle.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "modules/common/panels/lock/LockContext.qml",
+      "target": "qml/end4pc/modules/common/panels/lock/LockContext.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "modules/ii/background/widgets/AbstractBackgroundWidget.qml",
+      "target": "qml/end4pc/modules/ii/background/widgets/AbstractBackgroundWidget.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "modules/ii/sidebarRight/quickToggles/classicStyle/GameMode.qml",
+      "target": "qml/end4pc/modules/ii/sidebarRight/quickToggles/classicStyle/GameMode.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/Brightness.qml",
+      "target": "qml/end4pc/services/Brightness.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/Cliphist.qml",
+      "target": "qml/end4pc/services/Cliphist.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/ColorSchemes.qml",
+      "target": "qml/end4pc/services/ColorSchemes.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/ConflictKiller.qml",
+      "target": "qml/end4pc/services/ConflictKiller.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/DateTime.qml",
+      "target": "qml/end4pc/services/DateTime.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/DotsUpdater.qml",
+      "target": "qml/end4pc/services/DotsUpdater.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/FirstRunExperience.qml",
+      "target": "qml/end4pc/services/FirstRunExperience.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/GlassFloating.qml",
+      "target": "qml/end4pc/services/GlassFloating.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/GlassLayers.qml",
+      "target": "qml/end4pc/services/GlassLayers.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/HyprlandAntiFlashbangShader.qml",
+      "target": "qml/end4pc/services/HyprlandAntiFlashbangShader.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/HyprlandBackend.qml",
+      "target": "qml/end4pc/services/HyprlandBackend.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/HyprlandConfig.qml",
+      "target": "qml/end4pc/services/HyprlandConfig.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/HyprlandData.qml",
+      "target": "qml/end4pc/services/HyprlandData.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/HyprlandKeybinds.qml",
+      "target": "qml/end4pc/services/HyprlandKeybinds.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/HyprlandOptions.qml",
+      "target": "qml/end4pc/services/HyprlandOptions.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/HyprlandXkb.qml",
+      "target": "qml/end4pc/services/HyprlandXkb.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/Hyprsunset.qml",
+      "target": "qml/end4pc/services/Hyprsunset.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/Idle.qml",
+      "target": "qml/end4pc/services/Idle.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/LiveWallpaper.qml",
+      "target": "qml/end4pc/services/LiveWallpaper.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/MaterialThemeLoader.qml",
+      "target": "qml/end4pc/services/MaterialThemeLoader.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/Network.qml",
+      "target": "qml/end4pc/services/Network.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/NiriBackend.qml",
+      "target": "qml/end4pc/services/NiriBackend.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/NiriConfig.qml",
+      "target": "qml/end4pc/services/NiriConfig.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/NiriXkb.qml",
+      "target": "qml/end4pc/services/NiriXkb.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/Notifications.qml",
+      "target": "qml/end4pc/services/Notifications.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/PolkitService.qml",
+      "target": "qml/end4pc/services/PolkitService.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/PresetThumbs.qml",
+      "target": "qml/end4pc/services/PresetThumbs.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/Presets.qml",
+      "target": "qml/end4pc/services/Presets.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/PresetsOnline.qml",
+      "target": "qml/end4pc/services/PresetsOnline.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/ResourceUsage.qml",
+      "target": "qml/end4pc/services/ResourceUsage.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/SessionWarnings.qml",
+      "target": "qml/end4pc/services/SessionWarnings.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/SystemAppearance.qml",
+      "target": "qml/end4pc/services/SystemAppearance.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/SystemInfo.qml",
+      "target": "qml/end4pc/services/SystemInfo.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/SystemTheming.qml",
+      "target": "qml/end4pc/services/SystemTheming.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/Updates.qml",
+      "target": "qml/end4pc/services/Updates.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/Vpn.qml",
+      "target": "qml/end4pc/services/Vpn.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/WM.qml",
+      "target": "qml/end4pc/services/WM.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/Wallpapers.qml",
+      "target": "qml/end4pc/services/Wallpapers.qml"
+    },
+    {
+      "reason": "Ryoku seam: keeps upstream's members, data and actions come from Ryoku services.",
+      "replaces": "services/Weather.qml",
+      "target": "qml/end4pc/services/Weather.qml"
+    },
+    {
+      "reason": "Ryoku-written qmldirs declaring each folder's types and singletons for the relative imports.",
+      "target": "qml/end4pc/**/qmldir"
+    },
+    {
+      "reason": "Ryoku-written qmldir declaring the GlobalStates singleton for the relative imports.",
+      "target": "qml/end4pc/qmldir"
+    },
+    {
+      "reason": "Ryoku's Recorder keeps the capture: upstream's record.sh command line (toggle, --fullscreen, --region, --sound, --mic) becomes ryoku-shell record calls.",
+      "replaces": "scripts/videos/record.sh",
+      "target": "qml/end4pc/scripts/videos/record.sh"
+    },
+    {
+      "reason": "Ryoku stand-in for upstream's colour switcher, which every light/dark toggle, the launcher's colour actions and the settings pages call: --mode applies the applied scheme preset of this item in that mode (`ryoku-shell shells apply`), or sets Ryoku's palette mode when there is none; --type, and --noswitch alone with the settings' palette type, set the variant Ryoku's wallpaper palette is generated with; --color hands off to Settings > Style. The wallpaper is Ryogami's, so an image argument changes nothing.",
+      "replaces": "scripts/colors/switchwall.sh",
+      "target": "qml/end4pc/scripts/colors/switchwall.sh"
+    }
+  ],
+  "bindingSources": [],
+  "budget": {
+    "maxPatchedLines": 400
+  },
+  "derive": [
+    {
+      "extractor": "end4pc-widgets-loader",
+      "from": "modules/ii/background/WidgetsLoader.qml",
+      "prefix": "e4pc"
+    },
+    {
+      "extractor": "ii-named-schemes",
+      "from": "scripts/colors/schemes/*.json"
+    },
+    {
+      "extractor": "scheme-presets",
+      "schemes": "ii-named-schemes",
+      "from": "scripts/colors/schemes/*.json",
+      "components": {
+        "bar": "end-4-pc",
+        "clipboard": "end-4-pc-clipboard",
+        "dock": "end-4-pc-dock",
+        "launcher": "end-4-pc-overview",
+        "lockscreen": "end-4-pc-lock",
+        "notification": "end-4-pc-notificationpopup",
+        "osd": "end-4-pc-onscreendisplay",
+        "overview": "end-4-pc-overview",
+        "polkit": "end-4-pc-polkit",
+        "powerMenu": "end-4-pc-sessionscreen",
+        "sidebar": "end-4-pc-sidebarright",
+        "wallpaperPicker": "end-4-pc-wallpaperselector"
+      }
+    },
+    {
+      "extractor": "component-folders",
+      "folders": {
+        "dock": "dock",
+        "lock": "lockscreen",
+        "notificationPopup": "notification",
+        "onScreenDisplay": "osd",
+        "overview": "launcher",
+        "polkit": "polkit",
+        "sessionScreen": "powerMenu",
+        "sidebarRight": "sidebar",
+        "wallpaperSelector": "wallpaperPicker"
+      },
+      "from": "modules/ii",
+      "ignore": {
+        "background": "Its widgets are the desktopWidgets set; the wallpaper is Ryogami's.",
+        "bar": "The bar is the item's bar entry, not a component.",
+        "desktopMenu": "Part of the complete subshell's extras.",
+        "dropover": "Part of the complete subshell's extras.",
+        "equalizer": "The system equalizer is Ryoku's Equalizer; not vendored.",
+        "frame": "Part of the complete subshell's extras.",
+        "mediaControls": "Part of the complete subshell's extras.",
+        "onScreenKeyboard": "Part of the complete subshell's extras.",
+        "overlay": "Part of the complete subshell's extras.",
+        "regionSelector": "Screen capture is Ryoku's (ryoshot); not vendored.",
+        "screenCorners": "Part of the complete subshell's extras.",
+        "screenTranslator": "Screen capture is Ryoku's (ryoshot); not vendored.",
+        "settings": "Part of the complete subshell's extras.",
+        "sidebarLeft": "Part of the complete subshell's extras.",
+        "verticalBar": "The vertical bar is the bar entry's vertical layout."
+      }
+    }
+  ],
+  "enabled": true,
+  "exceptions": {},
+  "excluded": {
+    "**/README*.md": "Upstream documentation; the item README credits it.",
+    ".gitignore": "Upstream repository tooling.",
+    ".qmlformat.ini": "Upstream repository tooling.",
+    "LICENSE": "Shipped unchanged at the item root.",
+    "README*.md": "Upstream documentation; the item README credits it.",
+    "ReloadPopup.qml": "Reloading the shell is Ryoku's; settings apply live.",
+    "assets/fonts/MaterialSymbolsRounded.ttf": "Not loaded by any upstream file; Ryoku installs Material Symbols Rounded.",
+    "assets/icons/ai-openai-symbolic.svg": "A symlink; items cannot ship symlinks. openai-symbolic.svg ships and CustomIcon resolves this name to it.",
+    "assets/icons/google-gemini-symbolic.svg": "A symlink; items cannot ship symlinks. spark-symbolic.svg ships and CustomIcon resolves this name to it.",
+    "assets/images/**": "The default wallpaper; Ryogami owns the wallpaper.",
+    "killDialog.qml": "Upstream kills other bars and notification daemons; Ryoku owns those processes.",
+    "modules/common/models/hyprland/**": "Compositor configuration options; Ryoku owns compositor configuration.",
+    "modules/common/models/niri/**": "Compositor configuration options; Ryoku owns compositor configuration.",
+    "modules/common/panels/lock/pam/**": "PAM configuration belongs to Ryoku's lock process.",
+    "modules/common/widgets/shapes/example.qml": "Standalone shape-morph demo window that quits the process on close; nothing loads it and it has no Ryoku use.",
+    "modules/ii/background/Background.qml": "Wallpaper drawing and multi-wallpaper; Ryogami draws the wallpaper.",
+    "modules/ii/background/CenteredWallpaper.qml": "Wallpaper drawing and multi-wallpaper; Ryogami draws the wallpaper.",
+    "modules/ii/background/MultipleWalls.qml": "Wallpaper drawing and multi-wallpaper; Ryogami draws the wallpaper.",
+    "modules/ii/background/MultipleWallsDrop.qml": "Wallpaper drawing and multi-wallpaper; Ryogami draws the wallpaper.",
+    "modules/ii/background/MultipleWallsEditor.qml": "Wallpaper drawing and multi-wallpaper; Ryogami draws the wallpaper.",
+    "modules/ii/background/NiriBackdrop.qml": "Wallpaper drawing and multi-wallpaper; Ryogami draws the wallpaper.",
+    "modules/ii/background/WallpaperDropArea.qml": "Wallpaper drawing and multi-wallpaper; Ryogami draws the wallpaper.",
+    "modules/ii/background/shaders/**": "Wallpaper shaders; Ryogami draws the wallpaper.",
+    "modules/ii/equalizer/**": "The system equalizer is Ryoku's Equalizer service.",
+    "modules/ii/lock/Lock.qml": "The session lock, PAM and unlock belong to Ryoku's lock process; the lock surface ships as a lockscreen contribution.",
+    "modules/ii/regionSelector/**": "Screen capture, OCR and image search are Ryoku's (ryoshot).",
+    "modules/ii/screenTranslator/**": "Screen capture and OCR are Ryoku's (ryoshot).",
+    "modules/ii/settings/pages/HyprlandConfig.qml": "Compositor configuration is Ryoku's (Settings > Windows).",
+    "modules/ii/settings/pages/NiriConfig.qml": "Compositor configuration is Ryoku's (Settings > Windows).",
+    "panelFamilies/**": "Ryoku loads each panel through its own entries and component hosts.",
+    "screenshots/**": "Upstream gallery images; the item ships its own captures.",
+    "scripts/ai/gemini-categorize-wallpaper.sh": "Wallpaper categorisation for the matugen theming, which Ryoku replaces.",
+    "scripts/cava/**": "Spectrum data comes from Ryoku's AudioBars service.",
+    "scripts/clipboard/**": "Clipboard history is Ryoku's Clipboard service.",
+    "scripts/colors/*.py": "Wallpaper theming through matugen; Ryoku's palette bridge colours the item.",
+    "scripts/colors/*.sh": "Wallpaper theming through matugen; Ryoku's palette bridge colours the item.",
+    "scripts/colors/code/**": "Editor theming; Ryoku owns system theming.",
+    "scripts/colors/random/**": "Random wallpaper downloaders that set the wallpaper; Ryogami owns the wallpaper.",
+    "scripts/colors/schemes/_template.json": "A user template, not a colour scheme.",
+    "scripts/colors/terminal/**": "Terminal theming; Ryoku owns system theming.",
+    "scripts/eq/**": "The system equalizer is Ryoku's Equalizer service.",
+    "scripts/glass/**": "Hyprland layer-rule glass tracker; Ryoku owns compositor decoration.",
+    "scripts/hyprland/**": "Hyprland autostart, keybind and configuration writers; Ryoku owns the compositor configuration.",
+    "scripts/images/**": "Least-busy-region placement and region detection; Ryoku places desktop widgets and owns screen capture.",
+    "scripts/kvantum/**": "Qt theming; Ryoku owns system theming.",
+    "scripts/lib/**": "Shared by the preset scripts, which are not shipped.",
+    "scripts/preset_gh_lib.sh": "Online preset sharing through GitHub; not part of the Ryoku port.",
+    "scripts/preset_install.py": "Presets rewrite ~/.config/illogical-impulse and run the matugen wallpaper theming; Ryoku presets are Hub preset rows.",
+    "scripts/preset_share.sh": "Online preset sharing through GitHub; not part of the Ryoku port.",
+    "scripts/preset_share_setup.sh": "Installs GitHub CLI with sudo; Ryoku items never escalate privileges.",
+    "scripts/preset_unshare.sh": "Online preset sharing through GitHub; not part of the Ryoku port.",
+    "scripts/presets.sh": "Presets rewrite ~/.config/illogical-impulse and run the matugen wallpaper theming; Ryoku presets are Hub preset rows.",
+    "scripts/system-appearance.sh": "System appearance writer; Ryoku owns system theming.",
+    "scripts/theming/**": "GTK, icon and cursor theming; Ryoku owns system theming.",
+    "scripts/wallpapers/**": "Live wallpaper streaming; Ryogami owns the wallpaper.",
+    "services/hyprlandAntiFlashbangShader/**": "A Hyprland screen shader; Ryoku owns compositor decoration.",
+    "shell.qml": "Ryoku loads the item through its own bar, extras and component entries.",
+    "tests/**": "Upstream tests of the icon-theme manager, which Ryoku's theming replaces.",
+    "translations/tools/**": "Upstream translation maintenance tools.",
+    "welcome.qml": "First-run welcome is Ryoku's."
+  },
+  "identityExclusions": {},
+  "origin": "upstream",
+  "reason": "",
+  "rules": [
+    {
+      "from": "scripts/colors/schemes/*.json",
+      "to": "data/end4pc/schemes/*.json"
+    },
+    {
+      "from": "**",
+      "to": "qml/end4pc/**"
+    }
+  ],
+  "schema": 2,
+  "transform": [
+    "imports:qs->relative:qml/end4pc",
+    "imports:Quickshell.Hyprland->relative:qml/end4pc/compat/hyprland"
+  ],
+  "upstreams": [
+    {
+      "branch": "main",
+      "repo": "pctrade/end4-pC",
+      "revision": "fdbcc083bc524ee8ec14251916740892ec7676c5"
+    }
+  ]
+}

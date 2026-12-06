@@ -72,7 +72,7 @@ func (a *App) promotionArt(gtx layout.Context, p promotion) layout.Dimensions {
 	if p.desktop != nil {
 		urls := p.desktop.Artwork()
 		if len(urls) > 0 && a.win != nil {
-			a.loadImageAsset(p.id, "screenshot", 0, []string{urls[0]})
+			a.loadDesktopArtwork(p.id, 0, urls[0])
 		}
 	} else if p.app != nil {
 		a.loadLocalPreview(p.id)

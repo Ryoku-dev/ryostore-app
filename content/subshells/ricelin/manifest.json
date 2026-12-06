@@ -1,0 +1,1867 @@
+{
+  "category": "subshells",
+  "destination": "ryoku/subshells/ricelin",
+  "files": [
+    {
+      "destination": "LICENSE",
+      "install": true,
+      "mode": "0644",
+      "sha256": "7964943aed6e09e6c43a961f2a9ef7ba6de75f9f4d2d73dc8673f0fa3522998b",
+      "size": 1065,
+      "source": "LICENSE"
+    },
+    {
+      "destination": "PROVENANCE.txt",
+      "install": true,
+      "mode": "0644",
+      "sha256": "dacb18a9e1e94c8d1a9ddb2d846c240230302fab2810469321e5a9ed5a16033e",
+      "size": 7456,
+      "source": "PROVENANCE.txt"
+    },
+    {
+      "destination": "README.md",
+      "install": true,
+      "mode": "0644",
+      "sha256": "129c95336c9f07e683fd166690822291ef2f562961d3d1f359006b3bd0c0ac50",
+      "size": 7704,
+      "source": "README.md"
+    },
+    {
+      "destination": "data/KEYBINDINGS.md",
+      "install": true,
+      "mode": "0644",
+      "sha256": "01ac74c7cdbab29750078066bc5ac61b4eb836aab8d145d8059a3eefe693763a",
+      "size": 1511,
+      "source": "data/KEYBINDINGS.md"
+    },
+    {
+      "destination": "data/keybindings.json",
+      "install": true,
+      "mode": "0644",
+      "sha256": "538e096cfd23272bcba3b9fe669578624c8817b5db4cc6c2883c38223e0d9a3a",
+      "size": 2410,
+      "source": "data/keybindings.json"
+    },
+    {
+      "destination": "data/presets/ricelin-default.json",
+      "install": true,
+      "mode": "0644",
+      "sha256": "ce220ca4e7759e91bb2e815bc53d98761d4e602ba446d5c0e369dea9e36f752e",
+      "size": 309,
+      "source": "data/presets/ricelin-default.json"
+    },
+    {
+      "destination": "data/settings/ricelin-settings.json",
+      "install": true,
+      "mode": "0644",
+      "sha256": "14a2139edf635413ee19b769a624c5f43a1d663e3de0898e8e75f3862daf255e",
+      "size": 5117,
+      "source": "data/settings/ricelin-settings.json"
+    },
+    {
+      "destination": "item.toml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "da729b90132356fa167c2960b6962684c18fa1a9acb8bc618a423c7e0f7f2f79",
+      "size": 1582,
+      "source": "item.toml"
+    },
+    {
+      "destination": "preview.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "7a7066590c4f5f157bdc9da5036496b8997f6a766745eef64b06195d400f6597",
+      "size": 1439380,
+      "source": "preview.webp"
+    },
+    {
+      "destination": "qml/Ame.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "eac74e89110ab8087f1cbfd3d21d6755fc355ba5f90497c6c7a56b38ee7cbbc6",
+      "size": 21944,
+      "source": "qml/Ame.qml"
+    },
+    {
+      "destination": "qml/Appearance.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "88c6596ebe7f33b4dcb08b66abe172910e0a126521082f2328bcc92e97abd1f9",
+      "size": 4606,
+      "source": "qml/Appearance.qml"
+    },
+    {
+      "destination": "qml/BatterySurface.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "a16fa40eb8ce5213965c810f9a6d3403bcf31742dfc77fa2d1a27113b8d79f61",
+      "size": 6928,
+      "source": "qml/BatterySurface.qml"
+    },
+    {
+      "destination": "qml/BtSurface.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "be277c3096dfc89eb140b6f95df4f043d460a41081673a38c7cd07c80cdb1073",
+      "size": 24251,
+      "source": "qml/BtSurface.qml"
+    },
+    {
+      "destination": "qml/Calendar.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "1401dee5b128406056ab814460faea3102170aec1245288ceee96f8f8c016afe",
+      "size": 50397,
+      "source": "qml/Calendar.qml"
+    },
+    {
+      "destination": "qml/Clipboard.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "f8ee8534d147ce3b0e6448ebb95576fb677fb454aecf88b201fc6aa345b72abb",
+      "size": 13271,
+      "source": "qml/Clipboard.qml"
+    },
+    {
+      "destination": "qml/Filament.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "d856a0051927fd5a73a18cf5144c2b99c21123b171b59102444bee0f206111ed",
+      "size": 2956,
+      "source": "qml/Filament.qml"
+    },
+    {
+      "destination": "qml/FontPicker.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "1334a3834a925dd67f60655081956a2cc9d549a4221f479aa758168ca5f4c995",
+      "size": 10064,
+      "source": "qml/FontPicker.qml"
+    },
+    {
+      "destination": "qml/GlyphIcon.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "6f4dd3d9b5af586f75abaadd315dd40fd426bddb712e2fbf8cdf27ce27415c21",
+      "size": 9664,
+      "source": "qml/GlyphIcon.qml"
+    },
+    {
+      "destination": "qml/HFader.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "7c7d1cf2b83831834030dec3c078da9edd062fce3a59d835cd47e80013a6554d",
+      "size": 3562,
+      "source": "qml/HFader.qml"
+    },
+    {
+      "destination": "qml/HeatHold.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "e7446fbef0917989a85c392bbc5c52b8409040854391916780cc4e7c7d70b0b2",
+      "size": 1588,
+      "source": "qml/HeatHold.qml"
+    },
+    {
+      "destination": "qml/Keybinds.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "36c5fcf4c70ddfb21cfb4cf1b967e41b850ac737842a3829a144a72aca4f580c",
+      "size": 14775,
+      "source": "qml/Keybinds.qml"
+    },
+    {
+      "destination": "qml/Link.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "ad8726a69fb9368fc0dc3b8cf4a15572e18ab6ae2457af8c22532cc5812635c2",
+      "size": 23594,
+      "source": "qml/Link.qml"
+    },
+    {
+      "destination": "qml/LinkToggle.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "1557791549ed5047294abf3ab6cab02280ab5bb33dc62b379e80d8aeac92700d",
+      "size": 949,
+      "source": "qml/LinkToggle.qml"
+    },
+    {
+      "destination": "qml/Look.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "a87d630a6e6e1eac9a9d14e4f88f23deff86a7a62bb59e9eb9f68fed0953760f",
+      "size": 9986,
+      "source": "qml/Look.qml"
+    },
+    {
+      "destination": "qml/Marquee.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "35b9942e3f190034a444190da03cbdebf8b08aaf26c16f7539945f3b66ce0e10",
+      "size": 2433,
+      "source": "qml/Marquee.qml"
+    },
+    {
+      "destination": "qml/Media.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "ee0bd864aae9b9fa1f75598887c89ce44dee7cea1df789d4d7ce2f2d65600914",
+      "size": 23679,
+      "source": "qml/Media.qml"
+    },
+    {
+      "destination": "qml/MinimizedTray.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "9ebdff06661367b13a2c6242678a5d6b9868ad6eb5484fa59cffaa93d2172d54",
+      "size": 3742,
+      "source": "qml/MinimizedTray.qml"
+    },
+    {
+      "destination": "qml/Mixer.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "f074d2bbffddfe0b8bb69a0e1c254ad7c29ee337fb54654c380d6002b03ce536",
+      "size": 20585,
+      "source": "qml/Mixer.qml"
+    },
+    {
+      "destination": "qml/MusicBars.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "b0f494086f4bf1dd74b53bc50d277ac3e00d35adfab6733796ccb207762157c8",
+      "size": 1085,
+      "source": "qml/MusicBars.qml"
+    },
+    {
+      "destination": "qml/Osd.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "a0048da89da366ab31ea5a780b5ec24e7ed8407704dc9d3c236bf374a32fac4c",
+      "size": 19627,
+      "source": "qml/Osd.qml"
+    },
+    {
+      "destination": "qml/Pill.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "b656061c053cb4a9017cd26164611c6a93590a22d2e371010b40ac6ffbe318c1",
+      "size": 89940,
+      "source": "qml/Pill.qml"
+    },
+    {
+      "destination": "qml/PillCard.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "2e8a4d7f96f9d4d5df12e188c4e23c47e69a94b2adf86cb75fbb3f3a45de858a",
+      "size": 1187,
+      "source": "qml/PillCard.qml"
+    },
+    {
+      "destination": "qml/PillOverlay.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "708219694882ed0e141592ab274ddf4cdd9d56d489443f3712cb0d775beadf72",
+      "size": 9496,
+      "source": "qml/PillOverlay.qml"
+    },
+    {
+      "destination": "qml/PillPart.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "537aacfe68ea0fee08fc8c2e21ece8438f3e3e559c13f8a05a51d2bf908796ff",
+      "size": 3394,
+      "source": "qml/PillPart.qml"
+    },
+    {
+      "destination": "qml/PillSurface.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "81964e2306e39b6590398a25b97769feaa90c60a360ec52e5191f8981078df12",
+      "size": 2526,
+      "source": "qml/PillSurface.qml"
+    },
+    {
+      "destination": "qml/Power.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "706993ffa4166c92571485b71e5345a36618822cf3c98fb67a909357b05393f9",
+      "size": 12520,
+      "source": "qml/Power.qml"
+    },
+    {
+      "destination": "qml/Recorder.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "05cddab579ab588a29ed0fc49146859d95b40109019a5d77865d76a2536c6a13",
+      "size": 54684,
+      "source": "qml/Recorder.qml"
+    },
+    {
+      "destination": "qml/ScrubValue.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "2389b2083a38cbb55a83eac0375b424285c7280f3abe1172cb1bff5e0e75a1db",
+      "size": 8540,
+      "source": "qml/ScrubValue.qml"
+    },
+    {
+      "destination": "qml/SearchField.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "af8b974f1289d8aeff2aae1e39e4e94c1cef46624f5c60fae614c5627eab6363",
+      "size": 3339,
+      "source": "qml/SearchField.qml"
+    },
+    {
+      "destination": "qml/Settings.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "448e11a0d6c9ecc3918b48fee83333f6032d3e633d98baf1ddf1217e04865df7",
+      "size": 1758,
+      "source": "qml/Settings.qml"
+    },
+    {
+      "destination": "qml/SettingsHeader.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "351cbbe4c96d8a2c593c7eebb5d312963266e60c1977c8599d32f9be89210ab3",
+      "size": 1710,
+      "source": "qml/SettingsHeader.qml"
+    },
+    {
+      "destination": "qml/SettingsRow.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "9861c534bd81492d9929254066e4412de9300ec13502c2c0eb4d71b9dd70a179",
+      "size": 3786,
+      "source": "qml/SettingsRow.qml"
+    },
+    {
+      "destination": "qml/SettingsSeg.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "e8ae0c219807b032302ff6838f91d85d0331259cf4598063f1c914d088ec31b6",
+      "size": 2561,
+      "source": "qml/SettingsSeg.qml"
+    },
+    {
+      "destination": "qml/SettingsSurface.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "3748baf1f761bdb03c53a32d0238d8d5463e5f63d7709377b6e60258cf48741a",
+      "size": 4089,
+      "source": "qml/SettingsSurface.qml"
+    },
+    {
+      "destination": "qml/Singletons/Backlight.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "c9208f6beef60c2b871ebdd5414747c6820816b0ec0905817b7b005a412ae448",
+      "size": 1406,
+      "source": "qml/Singletons/Backlight.qml"
+    },
+    {
+      "destination": "qml/Singletons/Battery.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "bf1af628109ddac1ae7f29138a998af8be1f8231933ecf65fd685f97eae9e799",
+      "size": 2187,
+      "source": "qml/Singletons/Battery.qml"
+    },
+    {
+      "destination": "qml/Singletons/Cava.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "2ec47fc54ff71f000dfbfda19426c4f72cc4ddf51364d39883b85dcb3f095f26",
+      "size": 1024,
+      "source": "qml/Singletons/Cava.qml"
+    },
+    {
+      "destination": "qml/Singletons/Cliphist.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "820a149ddfff832b371f3c129586665848437e60ad7eff33064249da132b7518",
+      "size": 8420,
+      "source": "qml/Singletons/Cliphist.qml"
+    },
+    {
+      "destination": "qml/Singletons/Devices.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "e5551ffaaa68abd5fccc58c1dcad5b931f6fb8bc72f8f5f742c02de9e018572c",
+      "size": 4934,
+      "source": "qml/Singletons/Devices.qml"
+    },
+    {
+      "destination": "qml/Singletons/Dyn.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "5bbd8b80e3270bb1bc90181a697962c096874ec23cdf7c00611e13f171f029d6",
+      "size": 1517,
+      "source": "qml/Singletons/Dyn.qml"
+    },
+    {
+      "destination": "qml/Singletons/Events.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "2151285b6baa66bfcc2eb5289d5b89e50f4bc357ecd00d319484d04cc77a1a43",
+      "size": 6405,
+      "source": "qml/Singletons/Events.qml"
+    },
+    {
+      "destination": "qml/Singletons/Flags.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "e349f89200835b053d749bf15b3efb59ea66ea339baefaf27426887093a034e9",
+      "size": 7325,
+      "source": "qml/Singletons/Flags.qml"
+    },
+    {
+      "destination": "qml/Singletons/Fullscreen.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "69849f13da10c22a2faf3eb9aec82a6334aeeb19173a1118a1cf59c50c4a636e",
+      "size": 2407,
+      "source": "qml/Singletons/Fullscreen.qml"
+    },
+    {
+      "destination": "qml/Singletons/GameMode.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "680d8e7e96aeef4f0ddf789a966ebfe18cdea25b2709da9a5c9d5a6ac0076b23",
+      "size": 839,
+      "source": "qml/Singletons/GameMode.qml"
+    },
+    {
+      "destination": "qml/Singletons/MediaShortcuts.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "162524f56d61fb299f07134eb47c6bd2debe6513f98629688c1df863fbc6bdf9",
+      "size": 1026,
+      "source": "qml/Singletons/MediaShortcuts.qml"
+    },
+    {
+      "destination": "qml/Singletons/Motion.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "6683a1273fb0094ee20fde2fe290b8bfe81ae806abfb8de41b40932cf96d897d",
+      "size": 1101,
+      "source": "qml/Singletons/Motion.qml"
+    },
+    {
+      "destination": "qml/Singletons/Notifs.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "011e59b5eae89b6c3c197eb11d791f796aedd49222f867aa4ba9145173ee681e",
+      "size": 10480,
+      "source": "qml/Singletons/Notifs.qml"
+    },
+    {
+      "destination": "qml/Singletons/Players.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "2e10769d2730140de44b96abe3cbe7988d1ed1ffbec2b44fc3f521b5b2d6127a",
+      "size": 13147,
+      "source": "qml/Singletons/Players.qml"
+    },
+    {
+      "destination": "qml/Singletons/Runtime.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "210e46e6d20ef72e98daa9462330bc36c7825054c5a5256d4bc2811819a64d81",
+      "size": 1839,
+      "source": "qml/Singletons/Runtime.qml"
+    },
+    {
+      "destination": "qml/Singletons/ScreenRec.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "b635563ae65903a59da93ee0c9eec4ab3ff7a733b906d0f93d598143fd038eb0",
+      "size": 16973,
+      "source": "qml/Singletons/ScreenRec.qml"
+    },
+    {
+      "destination": "qml/Singletons/Sysmon.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "ff53c25a2c0a7ad6dd8bacd7f07f915adeaf7b0acf2a31e7a3fb33339fe17a7b",
+      "size": 2118,
+      "source": "qml/Singletons/Sysmon.qml"
+    },
+    {
+      "destination": "qml/Singletons/Theme.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "3ebe133ce33b09a0a30f2c419795bbe93e69459c44801594fdf688f4d735e05b",
+      "size": 5023,
+      "source": "qml/Singletons/Theme.qml"
+    },
+    {
+      "destination": "qml/Singletons/Walls.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "25a02102b91795d09995705375b6b0ed76ef8f5b595bb23c46dd02c253a183cc",
+      "size": 8613,
+      "source": "qml/Singletons/Walls.qml"
+    },
+    {
+      "destination": "qml/Singletons/Weather.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "71141dd2a7342efe2cfea9e6795b1d20e09bd7331ff48bf39d73bbbcce420b46",
+      "size": 2734,
+      "source": "qml/Singletons/Weather.qml"
+    },
+    {
+      "destination": "qml/Singletons/Workspacerules.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "0d481bd6fce5c1ef1dce673db5516bfcd8db0b0bc0405e0d6f5e81f15041cd2c",
+      "size": 4454,
+      "source": "qml/Singletons/Workspacerules.qml"
+    },
+    {
+      "destination": "qml/Singletons/qmldir",
+      "install": true,
+      "mode": "0644",
+      "sha256": "6481ab009daa8ef55b77285692bdb9b8bebec5c362cf8a98ece750cbd2aae78c",
+      "size": 636,
+      "source": "qml/Singletons/qmldir"
+    },
+    {
+      "destination": "qml/SysmonSurface.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "c502ccb78957f3358fd3b9f05b5e10f920ae48c130e0bc0ba116bcf97d63ec41",
+      "size": 13336,
+      "source": "qml/SysmonSurface.qml"
+    },
+    {
+      "destination": "qml/Toast.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "64d4edd1af0ccc73412737bbeebdfa0e0f6a4a841354400a77e9b0cf81f36ce6",
+      "size": 7342,
+      "source": "qml/Toast.qml"
+    },
+    {
+      "destination": "qml/Tooltip.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "1659c505d79934491f8fdef05bfc26599bda291eaf5de012d69bc35135698d73",
+      "size": 4065,
+      "source": "qml/Tooltip.qml"
+    },
+    {
+      "destination": "qml/Tray.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "9b49a6a0c898d3933168388648a03033cbbb1ea23abca25f2230981a827f7326",
+      "size": 9378,
+      "source": "qml/Tray.qml"
+    },
+    {
+      "destination": "qml/VFader.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "7d35feb2d3a6f31307655e749798dd89aed1a793a62220db1771c33bde453f4c",
+      "size": 5357,
+      "source": "qml/VFader.qml"
+    },
+    {
+      "destination": "qml/Wallpaper.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "a8ddf36133d3ce8332eaf0b50eb6cade346e5b19b7ed704418086d577b338f4e",
+      "size": 33755,
+      "source": "qml/Wallpaper.qml"
+    },
+    {
+      "destination": "qml/WheelScroller.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "0eba51b304ff7a70ac4fda4f888a41d017afb5320aff8c8e27588c567be5be32",
+      "size": 599,
+      "source": "qml/WheelScroller.qml"
+    },
+    {
+      "destination": "qml/WifiGlyph.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "f256493839bad5bf9dc93bb3de07e175d2dc07f8fc3b34726fb8ead1d00a8545",
+      "size": 3748,
+      "source": "qml/WifiGlyph.qml"
+    },
+    {
+      "destination": "qml/WifiSurface.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "b1b9924d96e0b12c33a4901c68e6b5112920af0525eac159282e56a2f1361625",
+      "size": 51122,
+      "source": "qml/WifiSurface.qml"
+    },
+    {
+      "destination": "qml/Workspaces.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "abffcb0978a771269d4fe43407e05b326b81eda72395b223e356a0e2f2b7d08f",
+      "size": 7355,
+      "source": "qml/Workspaces.qml"
+    },
+    {
+      "destination": "qml/bin/install-font.py",
+      "install": true,
+      "mode": "0755",
+      "sha256": "b101f2c464f6d582ad9d165dbd9224bef406ad5ac28e9ee6540b09944a93fa96",
+      "size": 1577,
+      "source": "qml/bin/install-font.py"
+    },
+    {
+      "destination": "qml/components/bar/ricelin/Main.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "a00697ce4c5c29d312c312772e01ad379a785bcdf394ab9a134f9849a0dfd6f8",
+      "size": 10607,
+      "source": "qml/components/bar/ricelin/Main.qml"
+    },
+    {
+      "destination": "qml/components/cheatsheet/ricelin-keybinds/Main.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "303642ec71c097272e2be6d94668d2fc944190e72a37420737a1dded2612fb3b",
+      "size": 199,
+      "source": "qml/components/cheatsheet/ricelin-keybinds/Main.qml"
+    },
+    {
+      "destination": "qml/components/cheatsheet/ricelin-keybinds/component.toml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "b55288baf6cf83aea0e522ca21c07473d50de87a772cd52b6df6167c48c52c98",
+      "size": 208,
+      "source": "qml/components/cheatsheet/ricelin-keybinds/component.toml"
+    },
+    {
+      "destination": "qml/components/clipboard/ricelin-clipboard/Main.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "aceb3487418f1160476261bf0320d936a806b6bdcacebd78418ffbb4dc4f0401",
+      "size": 211,
+      "source": "qml/components/clipboard/ricelin-clipboard/Main.qml"
+    },
+    {
+      "destination": "qml/components/clipboard/ricelin-clipboard/component.toml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "ce2f03ed1226cbc124547ed8cf33542ba1fd049d058942345a9259b01e9e4df4",
+      "size": 193,
+      "source": "qml/components/clipboard/ricelin-clipboard/component.toml"
+    },
+    {
+      "destination": "qml/components/launcher/ricelin/Content.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "0c47090801d76781b7c3cd19c516a6b511c318dc4a8c398badafa5245c51d29a",
+      "size": 15064,
+      "source": "qml/components/launcher/ricelin/Content.qml"
+    },
+    {
+      "destination": "qml/components/launcher/ricelin/Main.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "9403df0af8ff28f7a1fc0a9910439d22ae7bfa5f5f902c9edd4f8cb8f317c71a",
+      "size": 1688,
+      "source": "qml/components/launcher/ricelin/Main.qml"
+    },
+    {
+      "destination": "qml/components/launcher/ricelin/Preview.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "0967bc2c6997ba0339feeaf510c93c55f033e3979f4a1a2216a9de15331ebb26",
+      "size": 765,
+      "source": "qml/components/launcher/ricelin/Preview.qml"
+    },
+    {
+      "destination": "qml/components/notification/ricelin-toast/Main.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "3dd1a932fa62dcf93ae8a42002a8424fad659d305f3231a9068697c3504263d4",
+      "size": 2165,
+      "source": "qml/components/notification/ricelin-toast/Main.qml"
+    },
+    {
+      "destination": "qml/components/notification/ricelin-toast/component.toml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "fd23142425b094ce163fa6f3b4376d212aed3eb95e1cba48d8e6bf31e8ad6b9e",
+      "size": 253,
+      "source": "qml/components/notification/ricelin-toast/component.toml"
+    },
+    {
+      "destination": "qml/components/osd/ricelin-osd/Main.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "bac7116c13bb7383e4d256be9de1000d1f927f37107e7bb2772eced925abd9d2",
+      "size": 4276,
+      "source": "qml/components/osd/ricelin-osd/Main.qml"
+    },
+    {
+      "destination": "qml/components/osd/ricelin-osd/component.toml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "280d3e225d34ccac33d50b41fcf76164d1287e29b4d181f8560a85673d23de1b",
+      "size": 246,
+      "source": "qml/components/osd/ricelin-osd/component.toml"
+    },
+    {
+      "destination": "qml/components/powerMenu/ricelin-power/Main.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "f8023779e2df6c9f159da3ae51470e5d2aa22ece3f9eae9097a36cf12f294973",
+      "size": 208,
+      "source": "qml/components/powerMenu/ricelin-power/Main.qml"
+    },
+    {
+      "destination": "qml/components/powerMenu/ricelin-power/component.toml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "a5264b9a32b07753e17f4fe6eb799a464853c6c249bcb858e1392cfaf3f3b918",
+      "size": 224,
+      "source": "qml/components/powerMenu/ricelin-power/component.toml"
+    },
+    {
+      "destination": "qml/components/wallpaperPicker/ricelin-wallpaper/Main.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "fd7e8bebd0efa00541174b584af2f5916faf1e98d5e4c16a7fdc103e2bcc77c7",
+      "size": 198,
+      "source": "qml/components/wallpaperPicker/ricelin-wallpaper/Main.qml"
+    },
+    {
+      "destination": "qml/components/wallpaperPicker/ricelin-wallpaper/component.toml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "1a5cb53727d835e7bf07abd5b3cfd2cc6815635a24fd4a60070f7d6e6995a311",
+      "size": 224,
+      "source": "qml/components/wallpaperPicker/ricelin-wallpaper/component.toml"
+    },
+    {
+      "destination": "qml/lib/calc.js",
+      "install": true,
+      "mode": "0644",
+      "sha256": "1c6b88041316f446fa512d2144caf6626f1c753d51a11deaa98ea28697d9c8c0",
+      "size": 3568,
+      "source": "qml/lib/calc.js"
+    },
+    {
+      "destination": "qml/lib/fuzzy.js",
+      "install": true,
+      "mode": "0644",
+      "sha256": "b762676230a2d6d1ef0475cd90d5cf281d91d55a35b62eda5d0ad3aed7034e11",
+      "size": 2046,
+      "source": "qml/lib/fuzzy.js"
+    },
+    {
+      "destination": "qml/lib/screens.js",
+      "install": true,
+      "mode": "0644",
+      "sha256": "12060f7a4047d911d2c2d517f7e28c002f20f2fb65bcfd0c74379ef93efb582f",
+      "size": 1345,
+      "source": "qml/lib/screens.js"
+    },
+    {
+      "destination": "qml/lib/weather-migration.js",
+      "install": true,
+      "mode": "0644",
+      "sha256": "43f986f139ee539c29f765a6375b5dafdb42736d5d9a84bfaa8228d2853f6f1a",
+      "size": 267,
+      "source": "qml/lib/weather-migration.js"
+    },
+    {
+      "destination": "qml/qmldir",
+      "install": true,
+      "mode": "0644",
+      "sha256": "f19870e391d7219d3bc71e181f7106b44750821f7d9dcd63c6c201ff72a98da0",
+      "size": 1063,
+      "source": "qml/qmldir"
+    },
+    {
+      "destination": "screenshots/bar.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "4012d8fe30e57898d3351fbf9853143cfa3ec911231af290085a2a955f625071",
+      "size": 7112,
+      "source": "screenshots/bar.webp"
+    },
+    {
+      "destination": "screenshots/calendar.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "cb5913c6a6be65cbd639641ed7351347fb6c664d3cf71674b165c591e1c60452",
+      "size": 33154,
+      "source": "screenshots/calendar.webp"
+    },
+    {
+      "destination": "screenshots/capture.json",
+      "install": true,
+      "mode": "0644",
+      "sha256": "d6ef5cc8284a4a119462292a4e30b639a2255ca56e1c16bed1fbcc55d07f1729",
+      "size": 16497,
+      "source": "screenshots/capture.json"
+    },
+    {
+      "destination": "screenshots/desktop.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "7a7066590c4f5f157bdc9da5036496b8997f6a766745eef64b06195d400f6597",
+      "size": 1439380,
+      "source": "screenshots/desktop.webp"
+    },
+    {
+      "destination": "screenshots/expanded.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "6279d11af69fc2ee188af2e1dbdc43ba5a6568b009b22ac41258308aba16332a",
+      "size": 14896,
+      "source": "screenshots/expanded.webp"
+    },
+    {
+      "destination": "screenshots/launcher-capture.json",
+      "install": true,
+      "mode": "0644",
+      "sha256": "421c0de40dcb0881702ddc4a1e28011e9a4d05a9bd3f625e3c1f669e90fc01b6",
+      "size": 12854,
+      "source": "screenshots/launcher-capture.json"
+    },
+    {
+      "destination": "screenshots/launcher-search.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "db64f0d45517e31e98de4955459859671b1a65d0b9c5a0611fa7835c9b6fbf81",
+      "size": 49304,
+      "source": "screenshots/launcher-search.webp"
+    },
+    {
+      "destination": "screenshots/launcher.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "d3207e3444a4fa41782a686c8045cfb88edae5f98b490ee69ce6491be56f6f81",
+      "size": 63692,
+      "source": "screenshots/launcher.webp"
+    },
+    {
+      "destination": "screenshots/settings.webp",
+      "install": true,
+      "mode": "0644",
+      "sha256": "8ca3cf8d3ae2068ba0aa64260ea7ee719d64c0e72d36e9f7dbdaac8e47bfd8fc",
+      "size": 18570,
+      "source": "screenshots/settings.webp"
+    },
+    {
+      "destination": "tests/WeatherMigration.test.mjs",
+      "install": true,
+      "mode": "0644",
+      "sha256": "682b04dd304d7e2d964a7cca9709eed3541e0eb5ac60e02c9b84042ed42889af",
+      "size": 700,
+      "source": "tests/WeatherMigration.test.mjs"
+    },
+    {
+      "destination": "tests/native.json",
+      "install": true,
+      "mode": "0644",
+      "sha256": "410cf4c2f8d4e2f8ffc68f484587ccbbe7c7f7fdf245bfe4fb0c8c690df395ee",
+      "size": 240,
+      "source": "tests/native.json"
+    },
+    {
+      "destination": "tests/native.qml",
+      "install": true,
+      "mode": "0644",
+      "sha256": "9526d4caa9f97d32ec2ed45118f4ff0cac88e90dfe8ef4a6cab5e97ca1644669",
+      "size": 4668,
+      "source": "tests/native.qml"
+    },
+    {
+      "destination": "tests/test_components.py",
+      "install": true,
+      "mode": "0644",
+      "sha256": "b2b90a97a0926a0a50ab41d5c00d657b1f7914f452e6b820c870c4290cf32f08",
+      "size": 3189,
+      "source": "tests/test_components.py"
+    },
+    {
+      "destination": "tests/test_settings.py",
+      "install": true,
+      "mode": "0644",
+      "sha256": "4f5788b110914f47e98a08e2a7c9747e24c2d3df61bcb457bf15fb1a609dfa5c",
+      "size": 1846,
+      "source": "tests/test_settings.py"
+    }
+  ],
+  "id": "ricelin",
+  "parts": {
+    "bar": {
+      "bytes": 737966,
+      "files": [
+        "qml/Ame.qml",
+        "qml/Appearance.qml",
+        "qml/BatterySurface.qml",
+        "qml/BtSurface.qml",
+        "qml/Calendar.qml",
+        "qml/Clipboard.qml",
+        "qml/Filament.qml",
+        "qml/FontPicker.qml",
+        "qml/GlyphIcon.qml",
+        "qml/HFader.qml",
+        "qml/HeatHold.qml",
+        "qml/Keybinds.qml",
+        "qml/Link.qml",
+        "qml/LinkToggle.qml",
+        "qml/Look.qml",
+        "qml/Marquee.qml",
+        "qml/Media.qml",
+        "qml/MinimizedTray.qml",
+        "qml/Mixer.qml",
+        "qml/MusicBars.qml",
+        "qml/Osd.qml",
+        "qml/Pill.qml",
+        "qml/PillOverlay.qml",
+        "qml/PillSurface.qml",
+        "qml/Power.qml",
+        "qml/Recorder.qml",
+        "qml/ScrubValue.qml",
+        "qml/SearchField.qml",
+        "qml/Settings.qml",
+        "qml/SettingsHeader.qml",
+        "qml/SettingsRow.qml",
+        "qml/SettingsSeg.qml",
+        "qml/SettingsSurface.qml",
+        "qml/Singletons/Backlight.qml",
+        "qml/Singletons/Battery.qml",
+        "qml/Singletons/Cava.qml",
+        "qml/Singletons/Cliphist.qml",
+        "qml/Singletons/Devices.qml",
+        "qml/Singletons/Dyn.qml",
+        "qml/Singletons/Events.qml",
+        "qml/Singletons/Flags.qml",
+        "qml/Singletons/Fullscreen.qml",
+        "qml/Singletons/GameMode.qml",
+        "qml/Singletons/MediaShortcuts.qml",
+        "qml/Singletons/Motion.qml",
+        "qml/Singletons/Notifs.qml",
+        "qml/Singletons/Players.qml",
+        "qml/Singletons/Runtime.qml",
+        "qml/Singletons/ScreenRec.qml",
+        "qml/Singletons/Sysmon.qml",
+        "qml/Singletons/Theme.qml",
+        "qml/Singletons/Walls.qml",
+        "qml/Singletons/Weather.qml",
+        "qml/Singletons/Workspacerules.qml",
+        "qml/Singletons/qmldir",
+        "qml/SysmonSurface.qml",
+        "qml/Toast.qml",
+        "qml/Tooltip.qml",
+        "qml/Tray.qml",
+        "qml/VFader.qml",
+        "qml/Wallpaper.qml",
+        "qml/WheelScroller.qml",
+        "qml/WifiGlyph.qml",
+        "qml/WifiSurface.qml",
+        "qml/Workspaces.qml",
+        "qml/bin/install-font.py",
+        "qml/components/bar/ricelin/Main.qml",
+        "qml/lib/screens.js",
+        "qml/lib/weather-migration.js",
+        "qml/qmldir"
+      ]
+    },
+    "cheatsheet/ricelin-keybinds": {
+      "bytes": 729607,
+      "files": [
+        "qml/Ame.qml",
+        "qml/Appearance.qml",
+        "qml/BatterySurface.qml",
+        "qml/BtSurface.qml",
+        "qml/Calendar.qml",
+        "qml/Clipboard.qml",
+        "qml/Filament.qml",
+        "qml/FontPicker.qml",
+        "qml/GlyphIcon.qml",
+        "qml/HFader.qml",
+        "qml/HeatHold.qml",
+        "qml/Keybinds.qml",
+        "qml/Link.qml",
+        "qml/LinkToggle.qml",
+        "qml/Look.qml",
+        "qml/Marquee.qml",
+        "qml/Media.qml",
+        "qml/MinimizedTray.qml",
+        "qml/Mixer.qml",
+        "qml/MusicBars.qml",
+        "qml/Osd.qml",
+        "qml/Pill.qml",
+        "qml/PillOverlay.qml",
+        "qml/PillPart.qml",
+        "qml/PillSurface.qml",
+        "qml/Power.qml",
+        "qml/Recorder.qml",
+        "qml/ScrubValue.qml",
+        "qml/SearchField.qml",
+        "qml/Settings.qml",
+        "qml/SettingsHeader.qml",
+        "qml/SettingsRow.qml",
+        "qml/SettingsSeg.qml",
+        "qml/SettingsSurface.qml",
+        "qml/Singletons/Backlight.qml",
+        "qml/Singletons/Battery.qml",
+        "qml/Singletons/Cava.qml",
+        "qml/Singletons/Cliphist.qml",
+        "qml/Singletons/Devices.qml",
+        "qml/Singletons/Dyn.qml",
+        "qml/Singletons/Events.qml",
+        "qml/Singletons/Flags.qml",
+        "qml/Singletons/Fullscreen.qml",
+        "qml/Singletons/GameMode.qml",
+        "qml/Singletons/MediaShortcuts.qml",
+        "qml/Singletons/Motion.qml",
+        "qml/Singletons/Notifs.qml",
+        "qml/Singletons/Players.qml",
+        "qml/Singletons/Runtime.qml",
+        "qml/Singletons/ScreenRec.qml",
+        "qml/Singletons/Sysmon.qml",
+        "qml/Singletons/Theme.qml",
+        "qml/Singletons/Walls.qml",
+        "qml/Singletons/Weather.qml",
+        "qml/Singletons/Workspacerules.qml",
+        "qml/Singletons/qmldir",
+        "qml/SysmonSurface.qml",
+        "qml/Toast.qml",
+        "qml/Tooltip.qml",
+        "qml/Tray.qml",
+        "qml/VFader.qml",
+        "qml/Wallpaper.qml",
+        "qml/WheelScroller.qml",
+        "qml/WifiGlyph.qml",
+        "qml/WifiSurface.qml",
+        "qml/Workspaces.qml",
+        "qml/bin/install-font.py",
+        "qml/components/cheatsheet/ricelin-keybinds/Main.qml",
+        "qml/lib/weather-migration.js",
+        "qml/qmldir"
+      ]
+    },
+    "clipboard/ricelin-clipboard": {
+      "bytes": 729619,
+      "files": [
+        "qml/Ame.qml",
+        "qml/Appearance.qml",
+        "qml/BatterySurface.qml",
+        "qml/BtSurface.qml",
+        "qml/Calendar.qml",
+        "qml/Clipboard.qml",
+        "qml/Filament.qml",
+        "qml/FontPicker.qml",
+        "qml/GlyphIcon.qml",
+        "qml/HFader.qml",
+        "qml/HeatHold.qml",
+        "qml/Keybinds.qml",
+        "qml/Link.qml",
+        "qml/LinkToggle.qml",
+        "qml/Look.qml",
+        "qml/Marquee.qml",
+        "qml/Media.qml",
+        "qml/MinimizedTray.qml",
+        "qml/Mixer.qml",
+        "qml/MusicBars.qml",
+        "qml/Osd.qml",
+        "qml/Pill.qml",
+        "qml/PillOverlay.qml",
+        "qml/PillPart.qml",
+        "qml/PillSurface.qml",
+        "qml/Power.qml",
+        "qml/Recorder.qml",
+        "qml/ScrubValue.qml",
+        "qml/SearchField.qml",
+        "qml/Settings.qml",
+        "qml/SettingsHeader.qml",
+        "qml/SettingsRow.qml",
+        "qml/SettingsSeg.qml",
+        "qml/SettingsSurface.qml",
+        "qml/Singletons/Backlight.qml",
+        "qml/Singletons/Battery.qml",
+        "qml/Singletons/Cava.qml",
+        "qml/Singletons/Cliphist.qml",
+        "qml/Singletons/Devices.qml",
+        "qml/Singletons/Dyn.qml",
+        "qml/Singletons/Events.qml",
+        "qml/Singletons/Flags.qml",
+        "qml/Singletons/Fullscreen.qml",
+        "qml/Singletons/GameMode.qml",
+        "qml/Singletons/MediaShortcuts.qml",
+        "qml/Singletons/Motion.qml",
+        "qml/Singletons/Notifs.qml",
+        "qml/Singletons/Players.qml",
+        "qml/Singletons/Runtime.qml",
+        "qml/Singletons/ScreenRec.qml",
+        "qml/Singletons/Sysmon.qml",
+        "qml/Singletons/Theme.qml",
+        "qml/Singletons/Walls.qml",
+        "qml/Singletons/Weather.qml",
+        "qml/Singletons/Workspacerules.qml",
+        "qml/Singletons/qmldir",
+        "qml/SysmonSurface.qml",
+        "qml/Toast.qml",
+        "qml/Tooltip.qml",
+        "qml/Tray.qml",
+        "qml/VFader.qml",
+        "qml/Wallpaper.qml",
+        "qml/WheelScroller.qml",
+        "qml/WifiGlyph.qml",
+        "qml/WifiSurface.qml",
+        "qml/Workspaces.qml",
+        "qml/bin/install-font.py",
+        "qml/components/clipboard/ricelin-clipboard/Main.qml",
+        "qml/lib/weather-migration.js",
+        "qml/qmldir"
+      ]
+    },
+    "core": {
+      "bytes": 17807,
+      "files": [
+        "LICENSE",
+        "PROVENANCE.txt",
+        "README.md",
+        "item.toml"
+      ]
+    },
+    "desktop": {
+      "bytes": 3889112,
+      "files": [
+        "data/KEYBINDINGS.md",
+        "data/keybindings.json",
+        "data/presets/ricelin-default.json",
+        "data/settings/ricelin-settings.json",
+        "preview.webp",
+        "qml/Ame.qml",
+        "qml/Appearance.qml",
+        "qml/BatterySurface.qml",
+        "qml/BtSurface.qml",
+        "qml/Calendar.qml",
+        "qml/Clipboard.qml",
+        "qml/Filament.qml",
+        "qml/FontPicker.qml",
+        "qml/GlyphIcon.qml",
+        "qml/HFader.qml",
+        "qml/HeatHold.qml",
+        "qml/Keybinds.qml",
+        "qml/Link.qml",
+        "qml/LinkToggle.qml",
+        "qml/Look.qml",
+        "qml/Marquee.qml",
+        "qml/Media.qml",
+        "qml/MinimizedTray.qml",
+        "qml/Mixer.qml",
+        "qml/MusicBars.qml",
+        "qml/Osd.qml",
+        "qml/Pill.qml",
+        "qml/PillCard.qml",
+        "qml/PillOverlay.qml",
+        "qml/PillPart.qml",
+        "qml/PillSurface.qml",
+        "qml/Power.qml",
+        "qml/Recorder.qml",
+        "qml/ScrubValue.qml",
+        "qml/SearchField.qml",
+        "qml/Settings.qml",
+        "qml/SettingsHeader.qml",
+        "qml/SettingsRow.qml",
+        "qml/SettingsSeg.qml",
+        "qml/SettingsSurface.qml",
+        "qml/Singletons/Backlight.qml",
+        "qml/Singletons/Battery.qml",
+        "qml/Singletons/Cava.qml",
+        "qml/Singletons/Cliphist.qml",
+        "qml/Singletons/Devices.qml",
+        "qml/Singletons/Dyn.qml",
+        "qml/Singletons/Events.qml",
+        "qml/Singletons/Flags.qml",
+        "qml/Singletons/Fullscreen.qml",
+        "qml/Singletons/GameMode.qml",
+        "qml/Singletons/MediaShortcuts.qml",
+        "qml/Singletons/Motion.qml",
+        "qml/Singletons/Notifs.qml",
+        "qml/Singletons/Players.qml",
+        "qml/Singletons/Runtime.qml",
+        "qml/Singletons/ScreenRec.qml",
+        "qml/Singletons/Sysmon.qml",
+        "qml/Singletons/Theme.qml",
+        "qml/Singletons/Walls.qml",
+        "qml/Singletons/Weather.qml",
+        "qml/Singletons/Workspacerules.qml",
+        "qml/Singletons/qmldir",
+        "qml/SysmonSurface.qml",
+        "qml/Toast.qml",
+        "qml/Tooltip.qml",
+        "qml/Tray.qml",
+        "qml/VFader.qml",
+        "qml/Wallpaper.qml",
+        "qml/WheelScroller.qml",
+        "qml/WifiGlyph.qml",
+        "qml/WifiSurface.qml",
+        "qml/Workspaces.qml",
+        "qml/bin/install-font.py",
+        "qml/components/bar/ricelin/Main.qml",
+        "qml/components/cheatsheet/ricelin-keybinds/Main.qml",
+        "qml/components/cheatsheet/ricelin-keybinds/component.toml",
+        "qml/components/clipboard/ricelin-clipboard/Main.qml",
+        "qml/components/clipboard/ricelin-clipboard/component.toml",
+        "qml/components/launcher/ricelin/Content.qml",
+        "qml/components/launcher/ricelin/Main.qml",
+        "qml/components/launcher/ricelin/Preview.qml",
+        "qml/components/notification/ricelin-toast/Main.qml",
+        "qml/components/notification/ricelin-toast/component.toml",
+        "qml/components/osd/ricelin-osd/Main.qml",
+        "qml/components/osd/ricelin-osd/component.toml",
+        "qml/components/powerMenu/ricelin-power/Main.qml",
+        "qml/components/powerMenu/ricelin-power/component.toml",
+        "qml/components/wallpaperPicker/ricelin-wallpaper/Main.qml",
+        "qml/components/wallpaperPicker/ricelin-wallpaper/component.toml",
+        "qml/lib/calc.js",
+        "qml/lib/fuzzy.js",
+        "qml/lib/screens.js",
+        "qml/lib/weather-migration.js",
+        "qml/qmldir",
+        "screenshots/bar.webp",
+        "screenshots/calendar.webp",
+        "screenshots/capture.json",
+        "screenshots/desktop.webp",
+        "screenshots/expanded.webp",
+        "screenshots/launcher-capture.json",
+        "screenshots/launcher-search.webp",
+        "screenshots/launcher.webp",
+        "screenshots/settings.webp",
+        "tests/WeatherMigration.test.mjs",
+        "tests/native.json",
+        "tests/native.qml",
+        "tests/test_components.py",
+        "tests/test_settings.py"
+      ]
+    },
+    "launcher/ricelin": {
+      "bytes": 163004,
+      "files": [
+        "qml/GlyphIcon.qml",
+        "qml/PillSurface.qml",
+        "qml/SearchField.qml",
+        "qml/Singletons/Backlight.qml",
+        "qml/Singletons/Battery.qml",
+        "qml/Singletons/Cava.qml",
+        "qml/Singletons/Cliphist.qml",
+        "qml/Singletons/Devices.qml",
+        "qml/Singletons/Dyn.qml",
+        "qml/Singletons/Events.qml",
+        "qml/Singletons/Flags.qml",
+        "qml/Singletons/Fullscreen.qml",
+        "qml/Singletons/GameMode.qml",
+        "qml/Singletons/MediaShortcuts.qml",
+        "qml/Singletons/Motion.qml",
+        "qml/Singletons/Notifs.qml",
+        "qml/Singletons/Players.qml",
+        "qml/Singletons/Runtime.qml",
+        "qml/Singletons/ScreenRec.qml",
+        "qml/Singletons/Sysmon.qml",
+        "qml/Singletons/Theme.qml",
+        "qml/Singletons/Walls.qml",
+        "qml/Singletons/Weather.qml",
+        "qml/Singletons/Workspacerules.qml",
+        "qml/Singletons/qmldir",
+        "qml/WheelScroller.qml",
+        "qml/components/launcher/ricelin/Content.qml",
+        "qml/components/launcher/ricelin/Main.qml",
+        "qml/components/launcher/ricelin/Preview.qml",
+        "qml/lib/calc.js",
+        "qml/lib/fuzzy.js",
+        "qml/lib/weather-migration.js",
+        "qml/qmldir"
+      ]
+    },
+    "notification/ricelin-toast": {
+      "bytes": 134439,
+      "files": [
+        "qml/PillCard.qml",
+        "qml/Singletons/Backlight.qml",
+        "qml/Singletons/Battery.qml",
+        "qml/Singletons/Cava.qml",
+        "qml/Singletons/Cliphist.qml",
+        "qml/Singletons/Devices.qml",
+        "qml/Singletons/Dyn.qml",
+        "qml/Singletons/Events.qml",
+        "qml/Singletons/Flags.qml",
+        "qml/Singletons/Fullscreen.qml",
+        "qml/Singletons/GameMode.qml",
+        "qml/Singletons/MediaShortcuts.qml",
+        "qml/Singletons/Motion.qml",
+        "qml/Singletons/Notifs.qml",
+        "qml/Singletons/Players.qml",
+        "qml/Singletons/Runtime.qml",
+        "qml/Singletons/ScreenRec.qml",
+        "qml/Singletons/Sysmon.qml",
+        "qml/Singletons/Theme.qml",
+        "qml/Singletons/Walls.qml",
+        "qml/Singletons/Weather.qml",
+        "qml/Singletons/Workspacerules.qml",
+        "qml/Singletons/qmldir",
+        "qml/Toast.qml",
+        "qml/components/notification/ricelin-toast/Main.qml",
+        "qml/lib/weather-migration.js",
+        "qml/qmldir"
+      ]
+    },
+    "osd/ricelin-osd": {
+      "bytes": 138872,
+      "files": [
+        "qml/GlyphIcon.qml",
+        "qml/PillCard.qml",
+        "qml/Singletons/Backlight.qml",
+        "qml/Singletons/Battery.qml",
+        "qml/Singletons/Cava.qml",
+        "qml/Singletons/Cliphist.qml",
+        "qml/Singletons/Devices.qml",
+        "qml/Singletons/Dyn.qml",
+        "qml/Singletons/Events.qml",
+        "qml/Singletons/Flags.qml",
+        "qml/Singletons/Fullscreen.qml",
+        "qml/Singletons/GameMode.qml",
+        "qml/Singletons/MediaShortcuts.qml",
+        "qml/Singletons/Motion.qml",
+        "qml/Singletons/Notifs.qml",
+        "qml/Singletons/Players.qml",
+        "qml/Singletons/Runtime.qml",
+        "qml/Singletons/ScreenRec.qml",
+        "qml/Singletons/Sysmon.qml",
+        "qml/Singletons/Theme.qml",
+        "qml/Singletons/Walls.qml",
+        "qml/Singletons/Weather.qml",
+        "qml/Singletons/Workspacerules.qml",
+        "qml/Singletons/qmldir",
+        "qml/components/osd/ricelin-osd/Main.qml",
+        "qml/lib/weather-migration.js",
+        "qml/qmldir"
+      ]
+    },
+    "powerMenu/ricelin-power": {
+      "bytes": 729616,
+      "files": [
+        "qml/Ame.qml",
+        "qml/Appearance.qml",
+        "qml/BatterySurface.qml",
+        "qml/BtSurface.qml",
+        "qml/Calendar.qml",
+        "qml/Clipboard.qml",
+        "qml/Filament.qml",
+        "qml/FontPicker.qml",
+        "qml/GlyphIcon.qml",
+        "qml/HFader.qml",
+        "qml/HeatHold.qml",
+        "qml/Keybinds.qml",
+        "qml/Link.qml",
+        "qml/LinkToggle.qml",
+        "qml/Look.qml",
+        "qml/Marquee.qml",
+        "qml/Media.qml",
+        "qml/MinimizedTray.qml",
+        "qml/Mixer.qml",
+        "qml/MusicBars.qml",
+        "qml/Osd.qml",
+        "qml/Pill.qml",
+        "qml/PillOverlay.qml",
+        "qml/PillPart.qml",
+        "qml/PillSurface.qml",
+        "qml/Power.qml",
+        "qml/Recorder.qml",
+        "qml/ScrubValue.qml",
+        "qml/SearchField.qml",
+        "qml/Settings.qml",
+        "qml/SettingsHeader.qml",
+        "qml/SettingsRow.qml",
+        "qml/SettingsSeg.qml",
+        "qml/SettingsSurface.qml",
+        "qml/Singletons/Backlight.qml",
+        "qml/Singletons/Battery.qml",
+        "qml/Singletons/Cava.qml",
+        "qml/Singletons/Cliphist.qml",
+        "qml/Singletons/Devices.qml",
+        "qml/Singletons/Dyn.qml",
+        "qml/Singletons/Events.qml",
+        "qml/Singletons/Flags.qml",
+        "qml/Singletons/Fullscreen.qml",
+        "qml/Singletons/GameMode.qml",
+        "qml/Singletons/MediaShortcuts.qml",
+        "qml/Singletons/Motion.qml",
+        "qml/Singletons/Notifs.qml",
+        "qml/Singletons/Players.qml",
+        "qml/Singletons/Runtime.qml",
+        "qml/Singletons/ScreenRec.qml",
+        "qml/Singletons/Sysmon.qml",
+        "qml/Singletons/Theme.qml",
+        "qml/Singletons/Walls.qml",
+        "qml/Singletons/Weather.qml",
+        "qml/Singletons/Workspacerules.qml",
+        "qml/Singletons/qmldir",
+        "qml/SysmonSurface.qml",
+        "qml/Toast.qml",
+        "qml/Tooltip.qml",
+        "qml/Tray.qml",
+        "qml/VFader.qml",
+        "qml/Wallpaper.qml",
+        "qml/WheelScroller.qml",
+        "qml/WifiGlyph.qml",
+        "qml/WifiSurface.qml",
+        "qml/Workspaces.qml",
+        "qml/bin/install-font.py",
+        "qml/components/powerMenu/ricelin-power/Main.qml",
+        "qml/lib/weather-migration.js",
+        "qml/qmldir"
+      ]
+    },
+    "preset/ricelin-default": {
+      "bytes": 18116,
+      "files": [
+        "data/presets/ricelin-default.json"
+      ]
+    },
+    "settings/ricelin-settings": {
+      "bytes": 22924,
+      "files": [
+        "data/settings/ricelin-settings.json"
+      ]
+    },
+    "wallpaperPicker/ricelin-wallpaper": {
+      "bytes": 729606,
+      "files": [
+        "qml/Ame.qml",
+        "qml/Appearance.qml",
+        "qml/BatterySurface.qml",
+        "qml/BtSurface.qml",
+        "qml/Calendar.qml",
+        "qml/Clipboard.qml",
+        "qml/Filament.qml",
+        "qml/FontPicker.qml",
+        "qml/GlyphIcon.qml",
+        "qml/HFader.qml",
+        "qml/HeatHold.qml",
+        "qml/Keybinds.qml",
+        "qml/Link.qml",
+        "qml/LinkToggle.qml",
+        "qml/Look.qml",
+        "qml/Marquee.qml",
+        "qml/Media.qml",
+        "qml/MinimizedTray.qml",
+        "qml/Mixer.qml",
+        "qml/MusicBars.qml",
+        "qml/Osd.qml",
+        "qml/Pill.qml",
+        "qml/PillOverlay.qml",
+        "qml/PillPart.qml",
+        "qml/PillSurface.qml",
+        "qml/Power.qml",
+        "qml/Recorder.qml",
+        "qml/ScrubValue.qml",
+        "qml/SearchField.qml",
+        "qml/Settings.qml",
+        "qml/SettingsHeader.qml",
+        "qml/SettingsRow.qml",
+        "qml/SettingsSeg.qml",
+        "qml/SettingsSurface.qml",
+        "qml/Singletons/Backlight.qml",
+        "qml/Singletons/Battery.qml",
+        "qml/Singletons/Cava.qml",
+        "qml/Singletons/Cliphist.qml",
+        "qml/Singletons/Devices.qml",
+        "qml/Singletons/Dyn.qml",
+        "qml/Singletons/Events.qml",
+        "qml/Singletons/Flags.qml",
+        "qml/Singletons/Fullscreen.qml",
+        "qml/Singletons/GameMode.qml",
+        "qml/Singletons/MediaShortcuts.qml",
+        "qml/Singletons/Motion.qml",
+        "qml/Singletons/Notifs.qml",
+        "qml/Singletons/Players.qml",
+        "qml/Singletons/Runtime.qml",
+        "qml/Singletons/ScreenRec.qml",
+        "qml/Singletons/Sysmon.qml",
+        "qml/Singletons/Theme.qml",
+        "qml/Singletons/Walls.qml",
+        "qml/Singletons/Weather.qml",
+        "qml/Singletons/Workspacerules.qml",
+        "qml/Singletons/qmldir",
+        "qml/SysmonSurface.qml",
+        "qml/Toast.qml",
+        "qml/Tooltip.qml",
+        "qml/Tray.qml",
+        "qml/VFader.qml",
+        "qml/Wallpaper.qml",
+        "qml/WheelScroller.qml",
+        "qml/WifiGlyph.qml",
+        "qml/WifiSurface.qml",
+        "qml/Workspaces.qml",
+        "qml/bin/install-font.py",
+        "qml/components/wallpaperPicker/ricelin-wallpaper/Main.qml",
+        "qml/lib/weather-migration.js",
+        "qml/qmldir"
+      ]
+    }
+  },
+  "schema": 1,
+  "shell": {
+    "barScreenshots": [
+      "screenshots/bar.webp",
+      "screenshots/expanded.webp",
+      "screenshots/calendar.webp",
+      "screenshots/settings.webp"
+    ],
+    "entry": "qml/components/bar/ricelin/Main.qml",
+    "env": {},
+    "frameHost": "each",
+    "lifecycle": {},
+    "modules": [],
+    "owns": [
+      "recording"
+    ],
+    "ownsSetting": {},
+    "provides": {
+      "cheatsheet": [
+        {
+          "description": "A searchable list of the desktop's shortcuts in the pill. Editing a shortcut opens Ryoku Settings > Keybinds.",
+          "entry": "qml/components/cheatsheet/ricelin-keybinds/Main.qml",
+          "id": "ricelin-keybinds",
+          "name": "Ricelin Keybinds"
+        }
+      ],
+      "clipboard": [
+        {
+          "description": "Ricelin's clipboard history, grown out of the pill: search, image thumbnails and a held wipe.",
+          "entry": "qml/components/clipboard/ricelin-clipboard/Main.qml",
+          "id": "ricelin-clipboard",
+          "name": "Ricelin Clipboard"
+        }
+      ],
+      "launcher": [
+        {
+          "entry": "qml/components/launcher/ricelin/Main.qml",
+          "id": "ricelin",
+          "name": "Ricelin Search",
+          "preview": "qml/components/launcher/ricelin/Preview.qml",
+          "screenshots": [
+            "screenshots/launcher.webp",
+            "screenshots/launcher-search.webp"
+          ]
+        }
+      ],
+      "notification": [
+        {
+          "description": "Ricelin's notification toasts on the pill body: icon tile, app eyebrow, summary, body and action pills. With Ricelin's bar they grow out of the pill itself.",
+          "entry": "qml/components/notification/ricelin-toast/Main.qml",
+          "id": "ricelin-toast",
+          "name": "Ricelin Toasts"
+        }
+      ],
+      "osd": [
+        {
+          "description": "Ricelin's volume, microphone and brightness flash: the pill's level row at the top of the screen. With Ricelin's bar it morphs out of the pill itself.",
+          "entry": "qml/components/osd/ricelin-osd/Main.qml",
+          "id": "ricelin-osd",
+          "name": "Ricelin Flash"
+        }
+      ],
+      "powerMenu": [
+        {
+          "description": "Ricelin's power tiles, grown out of the pill. Lock acts at once; log out, suspend, restart and shut down fill a heat hold first.",
+          "entry": "qml/components/powerMenu/ricelin-power/Main.qml",
+          "id": "ricelin-power",
+          "name": "Ricelin Power"
+        }
+      ],
+      "preset": [
+        {
+          "data": {
+            "components": {
+              "bar": "ricelin",
+              "cheatsheet": "ricelin-keybinds",
+              "clipboard": "ricelin-clipboard",
+              "launcher": "ricelin",
+              "notification": "ricelin-toast",
+              "osd": "ricelin-osd",
+              "powerMenu": "ricelin-power",
+              "wallpaperPicker": "ricelin-wallpaper"
+            },
+            "settings": {}
+          },
+          "file": "data/presets/ricelin-default.json",
+          "id": "ricelin-default",
+          "name": "Ricelin"
+        }
+      ],
+      "settings": [
+        {
+          "data": {
+            "pages": [
+              {
+                "icon": "palette",
+                "id": "appearance",
+                "rows": [
+                  {
+                    "control": "segmented",
+                    "default": false,
+                    "id": "time12h",
+                    "key": "time12h",
+                    "label": "Clock format",
+                    "options": [
+                      {
+                        "label": "24H",
+                        "value": false
+                      },
+                      {
+                        "label": "12H",
+                        "value": true
+                      }
+                    ],
+                    "section": "clock"
+                  },
+                  {
+                    "control": "toggle",
+                    "default": false,
+                    "id": "clockSeconds",
+                    "key": "clockSeconds",
+                    "label": "Seconds on the clock",
+                    "section": "clock"
+                  },
+                  {
+                    "control": "toggle",
+                    "default": true,
+                    "detail": "The small kanji beside each surface's title.",
+                    "id": "showGlyphs",
+                    "key": "showGlyphs",
+                    "label": "Kanji glyphs",
+                    "section": "clock"
+                  },
+                  {
+                    "control": "toggle",
+                    "default": true,
+                    "detail": "The bars that dance in the pill while something plays.",
+                    "id": "musicViz",
+                    "key": "musicViz",
+                    "label": "Music visualizer",
+                    "section": "clock"
+                  },
+                  {
+                    "control": "text",
+                    "default": "",
+                    "detail": "An installed font family. Empty uses Inter.",
+                    "id": "uiFont",
+                    "key": "uiFont",
+                    "label": "Font",
+                    "placeholder": "Inter",
+                    "section": "clock"
+                  },
+                  {
+                    "control": "slider",
+                    "default": 1.0,
+                    "detail": "Space above the pill, as a share of the shipped 8 px. Lower pulls windows up with it.",
+                    "id": "topGap",
+                    "key": "topGap",
+                    "label": "Pill gap",
+                    "max": 2,
+                    "min": 0,
+                    "section": "pill",
+                    "step": 0.1
+                  },
+                  {
+                    "control": "slider",
+                    "default": 1.0,
+                    "detail": "Space under the pill, as a share of the shipped 12 px. Lower pulls windows up.",
+                    "id": "appGap",
+                    "key": "appGap",
+                    "label": "App gap",
+                    "max": 2,
+                    "min": 0,
+                    "section": "pill",
+                    "step": 0.1
+                  },
+                  {
+                    "control": "slider",
+                    "default": 1.0,
+                    "detail": "How see-through the pill sits.",
+                    "id": "pillOpacity",
+                    "key": "pillOpacity",
+                    "label": "Pill opacity",
+                    "max": 1.0,
+                    "min": 0.55,
+                    "pct": true,
+                    "section": "pill",
+                    "step": 0.05
+                  },
+                  {
+                    "control": "segmented",
+                    "default": 1.0,
+                    "id": "uiScale",
+                    "key": "uiScale",
+                    "label": "Pill size",
+                    "options": [
+                      {
+                        "label": "90%",
+                        "value": 0.9
+                      },
+                      {
+                        "label": "100%",
+                        "value": 1.0
+                      },
+                      {
+                        "label": "110%",
+                        "value": 1.1
+                      },
+                      {
+                        "label": "125%",
+                        "value": 1.25
+                      }
+                    ],
+                    "section": "motion"
+                  },
+                  {
+                    "control": "toggle",
+                    "default": false,
+                    "detail": "Surfaces land at once instead of morphing out of the pill.",
+                    "id": "reduceMotion",
+                    "key": "reduceMotion",
+                    "label": "Reduce motion",
+                    "section": "motion"
+                  }
+                ],
+                "sections": [
+                  {
+                    "id": "clock",
+                    "title": "Clock and glyphs"
+                  },
+                  {
+                    "id": "pill",
+                    "title": "Pill"
+                  },
+                  {
+                    "id": "motion",
+                    "title": "Size and motion"
+                  }
+                ],
+                "title": "Appearance"
+              },
+              {
+                "icon": "wallpaper",
+                "id": "wallpaper",
+                "rows": [
+                  {
+                    "control": "path",
+                    "default": "",
+                    "detail": "Empty follows Ryogami's wallpaper folder, then ~/Pictures/Wallpapers.",
+                    "id": "wallpaperDir",
+                    "key": "wallpaperDir",
+                    "kind": "folder",
+                    "label": "Wallpaper folder"
+                  },
+                  {
+                    "control": "segmented",
+                    "default": "all",
+                    "detail": "Which monitors a random pick repaints.",
+                    "id": "randomScope",
+                    "key": "randomScope",
+                    "label": "Random wallpaper",
+                    "options": [
+                      {
+                        "label": "Every monitor",
+                        "value": "all"
+                      },
+                      {
+                        "label": "Under the pointer",
+                        "value": "cursor"
+                      }
+                    ]
+                  }
+                ],
+                "title": "Wallpaper strip"
+              },
+              {
+                "icon": "videocam",
+                "id": "recorder",
+                "rows": [
+                  {
+                    "control": "segmented",
+                    "default": 5,
+                    "id": "recordCountdown",
+                    "key": "recordCountdown",
+                    "label": "Countdown",
+                    "options": [
+                      {
+                        "label": "Off",
+                        "value": 0
+                      },
+                      {
+                        "label": "3s",
+                        "value": 3
+                      },
+                      {
+                        "label": "5s",
+                        "value": 5
+                      },
+                      {
+                        "label": "10s",
+                        "value": 10
+                      }
+                    ]
+                  },
+                  {
+                    "control": "toggle",
+                    "default": true,
+                    "id": "recordDesktop",
+                    "key": "recordDesktop",
+                    "label": "Record desktop audio"
+                  },
+                  {
+                    "control": "toggle",
+                    "default": true,
+                    "id": "recordMic",
+                    "key": "recordMic",
+                    "label": "Record the microphone"
+                  }
+                ],
+                "title": "Recorder"
+              }
+            ],
+            "schema": 1,
+            "store": "item"
+          },
+          "file": "data/settings/ricelin-settings.json",
+          "id": "ricelin-settings",
+          "name": "Ricelin"
+        }
+      ],
+      "wallpaperPicker": [
+        {
+          "description": "Ricelin's wallpaper filmstrip, grown out of the pill. Picks apply through Ryogami; typing opens Ryogami's full picker.",
+          "entry": "qml/components/wallpaperPicker/ricelin-wallpaper/Main.qml",
+          "id": "ricelin-wallpaper",
+          "name": "Ricelin Wallpaper Strip"
+        }
+      ]
+    },
+    "runtime": {},
+    "settings": {
+      "args": [
+        ""
+      ],
+      "call": "settings",
+      "hubEditor": "",
+      "ipc": "pill"
+    },
+    "standaloneBar": true
+  },
+  "version": "1.5.0"
+}

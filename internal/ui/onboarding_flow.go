@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"image"
 
 	"gioui.org/layout"
@@ -73,15 +72,17 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 						return layout.UniformInset(30).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									if step != 2 {
-										return layout.Dimensions{}
-									}
-									return layout.Inset{Bottom: 22}.Layout(gtx, label(a.theme, 12, fmt.Sprintf("GET STARTED    %02d", step+1), colors.accent).Layout)
-								}),
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 									icon := []string{desktopPrefix + "subshells", "software:apps", "software:nix"}[step]
-									gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(48), gtx.Dp(48)))
-									return navIcon(gtx, icon, colors.accent)
+									draw := func(id string) layout.Widget {
+										return func(gtx layout.Context) layout.Dimensions {
+											gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(48), gtx.Dp(48)))
+											return navIcon(gtx, id, colors.accent)
+										}
+									}
+									if step != 2 {
+										return draw(icon)(gtx)
+									}
+									return layout.Flex{Alignment: layout.Middle}.Layout(gtx, layout.Rigid(draw(icon)), layout.Rigid(layout.Spacer{Width: 16}.Layout), layout.Rigid(draw("software:flatpak")))
 								}),
 								layout.Rigid(layout.Spacer{Height: 18}.Layout),
 								layout.Rigid(heading(a.theme, 34, titles[step], colors.bright).Layout),
@@ -132,23 +133,23 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 									item = promotion{id: app.ID, app: &app}
 								}
 							}
+							offset := size.X * 25 / 100
+							off := op.Offset(image.Pt(offset, 0)).Push(gtx.Ops)
+							artGTX := gtx
+							artGTX.Constraints = layout.Exact(image.Pt(size.X-offset, size.Y))
 							if step == 2 {
-								off := op.Offset(image.Pt(size.X*56/100, 0)).Push(gtx.Ops)
-								gtx.Constraints = layout.Exact(image.Pt(size.X*44/100, size.Y))
-								layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-									gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(110), gtx.Dp(110)))
-									return navIcon(gtx, "software:nix", colors.accent)
-								})
-								off.Pop()
+								// Allow the mark to extend behind the scrim, like the screenshots.
+								edge := min(size.Y*94/100, (size.X-offset)*78/100)
+								x := size.X - offset - edge - gtx.Dp(20)
+								logo := op.Offset(image.Pt(max(0, x), (size.Y-edge)/2)).Push(gtx.Ops)
+								artGTX.Constraints = layout.Exact(image.Pt(edge, edge))
+								navIcon(artGTX, "software:nix", colors.accent)
+								logo.Pop()
 							} else {
-								offset := size.X * 25 / 100
-								off := op.Offset(image.Pt(offset, 0)).Push(gtx.Ops)
-								artGTX := gtx
-								artGTX.Constraints = layout.Exact(image.Pt(size.X-offset, size.Y))
 								a.promotionArt(artGTX, item)
-								off.Pop()
-								featherScrim(gtx, size, colors.surface2, 0.38, 1.0, false)
 							}
+							off.Pop()
+							featherScrim(gtx, size, colors.surface2, 0.38, 1.0, false)
 							return layout.Dimensions{Size: size}
 						}, func(gtx layout.Context) layout.Dimensions {
 							return layout.W.Layout(gtx, func(gtx layout.Context) layout.Dimensions {

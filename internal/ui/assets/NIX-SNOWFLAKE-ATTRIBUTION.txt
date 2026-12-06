@@ -1,6 +1,6 @@
 Nix snowflake by the NixOS artwork contributors.
 Source: https://github.com/NixOS/nixos-artwork
-Asset: nix-snowflake-white.png, from nixos-icons (2025-06-28).
+Asset: nix-snowflake-white.svg, from nixos-icons (2025-06-28).
 License: Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
-The original image is recoloured at runtime to match the active theme.
+Rasterised at high resolution and recoloured at runtime to match the active theme.

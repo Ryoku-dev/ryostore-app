@@ -1,0 +1,899 @@
+{
+  "bindings": [
+    {
+      "chord": "SUPER+W",
+      "command": [
+        "ryogami",
+        "wallpaper",
+        "ui"
+      ],
+      "id": "shell.wallpaper",
+      "reason": "Owned by Ryoku; do not register or replace it in a subshell.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+V",
+      "command": [
+        "ryoku-shell",
+        "clipboard"
+      ],
+      "id": "shell.clipboard",
+      "reason": "Owned by Ryoku; do not register or replace it in a subshell.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+ESCAPE",
+      "command": [
+        "ryoku-shell",
+        "quicksettings"
+      ],
+      "id": "shell.quicksettings",
+      "reason": "Owned by Ryoku; do not register or replace it in a subshell.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+COMMA",
+      "command": [
+        "ryoku-shell",
+        "hub",
+        "open"
+      ],
+      "id": "shell.settings",
+      "reason": "Owned by Ryoku; do not register or replace it in a subshell.",
+      "status": "platform"
+    },
+    {
+      "chord": "SUPER+PERIOD",
+      "command": [
+        "ryoku-shell",
+        "subshell-settings"
+      ],
+      "id": "shell.subshellSettings",
+      "reason": "Owned by Ryoku; do not register or replace it in a subshell.",
+      "status": "platform"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "local-7923a3dc7e26c33d",
+      "reason": "Receives the colour the picker returns and shows it; the picker itself starts from imi's own UI, so this callback gets no chord.",
+      "sourceId": "7923a3dc7e26c33d",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "launchVideoEditor",
+        "handle",
+        "<path>"
+      ],
+      "id": "local-1db27704cadaf2be",
+      "reason": "IPC target `launchVideoEditor` (handle), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "1db27704cadaf2be",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "videoEditorRender",
+        "open"
+      ],
+      "id": "local-e794a142b458681a",
+      "reason": "IPC target `videoEditorRender` (mock, open, openFile, toggle, toggleFile, close, back), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "e794a142b458681a",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "videoEditor",
+        "toggle"
+      ],
+      "id": "local-ecca019ba13942b9",
+      "reason": "IPC target `videoEditor` (toggle, toggleFile, open, openFile, close), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "ecca019ba13942b9",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "videoEditor",
+        "toggle"
+      ],
+      "id": "local-0456140836f5e310",
+      "reason": "Upstream shortcut videoEditorToggle. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. The same action is videoEditor toggle over IPC. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "0456140836f5e310",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "recordingToolbar",
+        "toggle"
+      ],
+      "id": "local-717acbf4d39586c4",
+      "reason": "IPC target `recordingToolbar` (toggle, open, close, toggleOptions, openOptions, toggleSection, openSection, recordRegion), live while the imi subshell is loaded. Imi ships no recording toolbar: opening it opens Ryoku's capture card (Super+S, `ryoku-shell screenshot`), and recordRegion starts a region capture through Ryoku's Recorder. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "717acbf4d39586c4",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "recordingToolbar",
+        "toggle"
+      ],
+      "id": "local-3436c3e49ffb0eae",
+      "reason": "Upstream shortcut recordingToolbarToggle. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. The same action is recordingToolbar toggle over IPC, which opens Ryoku's capture card (Super+S, `ryoku-shell screenshot`). Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "3436c3e49ffb0eae",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "settings",
+        "toggle"
+      ],
+      "id": "local-31bc45941f3bcd5f",
+      "reason": "IPC target `settings` (toggle, open, openPage, openSection, openSubPage), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "31bc45941f3bcd5f",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "welcome",
+        "toggle"
+      ],
+      "id": "local-4f8683ae2aad0449",
+      "reason": "IPC target `welcome` (toggle, open, close), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "4f8683ae2aad0449",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "imi-osd",
+        "toggle"
+      ],
+      "id": "local-afa67f9976c3ccfd",
+      "reason": "IPC target `imi-osd` (trigger, toggle, hide, open, pill), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "afa67f9976c3ccfd",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "settings",
+        "toggle"
+      ],
+      "id": "local-f2fa7007b0127654",
+      "reason": "Upstream shortcut settingsToggle. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. The same action is settings toggle over IPC. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "f2fa7007b0127654",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "imi-phone",
+        "keyboard"
+      ],
+      "id": "local-93d23af65ff0b9fb",
+      "reason": "IPC target `imi-phone` (keyboard, mirror, closeMirror, mirrorWindow, stopMirroring, toggleRecording), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "93d23af65ff0b9fb",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "searchPanel",
+        "open",
+        "<panelId>"
+      ],
+      "id": "local-e522320e1d2f9fe1",
+      "reason": "IPC target `searchPanel` (open), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "e522320e1d2f9fe1",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "sidebarRight",
+        "toggle"
+      ],
+      "id": "local-e9a566fd75e0bcdf",
+      "reason": "IPC target `sidebarRight` (toggle, close, open), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "e9a566fd75e0bcdf",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "appDrawer",
+        "toggle"
+      ],
+      "id": "local-721f759ea85b171d",
+      "reason": "Upstream shortcut appDrawerToggle. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. The same action is appDrawer toggle over IPC. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "721f759ea85b171d",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "recents",
+        "toggle"
+      ],
+      "id": "local-49a8f57a223f1e2e",
+      "reason": "Upstream shortcut recentsToggle. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. The same action is recents toggle over IPC. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "49a8f57a223f1e2e",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "appDrawer",
+        "toggle"
+      ],
+      "id": "local-94c253dd536b518a",
+      "reason": "IPC target `appDrawer` (toggle, close, open), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "94c253dd536b518a",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "tabletApp",
+        "open",
+        "<appId>"
+      ],
+      "id": "local-62ba6a06e6421471",
+      "reason": "IPC target `tabletApp` (open, close), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "62ba6a06e6421471",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "recents",
+        "toggle"
+      ],
+      "id": "local-1eef4be4c33f2853",
+      "reason": "IPC target `recents` (toggle, close, open), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "1eef4be4c33f2853",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "sidebarLeft",
+        "toggle"
+      ],
+      "id": "local-a4fea2a0b504662e",
+      "reason": "IPC target `sidebarLeft` (toggle, close, open), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "a4fea2a0b504662e",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "sidebarRight",
+        "toggle"
+      ],
+      "id": "local-b3c20b7e9a1746cf",
+      "reason": "Upstream shortcut sidebarRightToggle. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. The same action is sidebarRight toggle over IPC. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "b3c20b7e9a1746cf",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "sidebarRight",
+        "open"
+      ],
+      "id": "local-882331028618ff96",
+      "reason": "Upstream shortcut sidebarRightOpen. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. The same action is sidebarRight open over IPC. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "882331028618ff96",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "sidebarRight",
+        "close"
+      ],
+      "id": "local-1435f7a9ed413b75",
+      "reason": "Upstream shortcut sidebarRightClose. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. The same action is sidebarRight close over IPC. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "1435f7a9ed413b75",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "sidebarLeft",
+        "toggle"
+      ],
+      "id": "local-9281a59032246182",
+      "reason": "Upstream shortcut sidebarLeftToggle. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. The same action is sidebarLeft toggle over IPC. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "9281a59032246182",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "sidebarLeft",
+        "open"
+      ],
+      "id": "local-7d90b7d20a9e1d0a",
+      "reason": "Upstream shortcut sidebarLeftOpen. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. The same action is sidebarLeft open over IPC. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "7d90b7d20a9e1d0a",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "sidebarLeft",
+        "close"
+      ],
+      "id": "local-4171a591f1eb25ad",
+      "reason": "Upstream shortcut sidebarLeftClose. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. The same action is sidebarLeft close over IPC. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "4171a591f1eb25ad",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "local-74014a9180fb7e9f",
+      "reason": "Upstream shortcut workspaceNumber. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it. Hold-Super workspace numbers need key press and release events from the compositor and have no IPC equivalent.",
+      "sourceId": "74014a9180fb7e9f",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "editMode",
+        "toggle"
+      ],
+      "id": "local-240bfec6e7d3dbf0",
+      "reason": "IPC target `editMode` (toggle, open, close), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "240bfec6e7d3dbf0",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "editMode",
+        "toggle"
+      ],
+      "id": "local-c7741e770d642e93",
+      "reason": "Upstream shortcut editModeToggle, which upstream binds to Super+Shift+E. Quickshell's global shortcut registers on Hyprland only and Ryoku installs no bind for it (Super+Shift+E is unused by Ryoku; Super+Shift+D stays Ryoku's Stage Editor). The same action is editMode toggle over IPC; the imi desktop mounts Edit Mode's chrome while the mode is on. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "c7741e770d642e93",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "mediaMode",
+        "toggle"
+      ],
+      "id": "local-bde675e1099dae7e",
+      "reason": "IPC target `mediaMode` (toggle, open, close, chooseFiles, chooseFolder, setImmersiveLayout, setPanelsVisible, setImmersiveOptionsOpen, setMusicVideo, musicVideoStatus), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "bde675e1099dae7e",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "imi",
+        "open"
+      ],
+      "id": "local-f63fd3507f14b96e",
+      "reason": "IPC target `imi` (open, openSettings, toggle), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "f63fd3507f14b96e",
+      "status": "ported"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "imi-desktopIcons",
+        "refresh"
+      ],
+      "id": "local-56f5ccb9b1d3b4b6",
+      "reason": "IPC target `imi-desktopIcons` (toggleHidden, refresh, newFolder, newFile, openFolder, sort, align, undo, biggerIcons, smallerIcons), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "56f5ccb9b1d3b4b6",
+      "status": "ported"
+    },
+    {
+      "chord": "SUPER+SHIFT+R",
+      "command": [],
+      "id": "local-2cf33a39b2bfa491",
+      "reason": "In-window shortcut or script line; it registers no global chord and ships with its file.",
+      "sourceId": "2cf33a39b2bfa491",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [],
+      "id": "local-05a0003b22b9927f",
+      "reason": "In-window shortcut or script line; it registers no global chord and ships with its file.",
+      "sourceId": "05a0003b22b9927f",
+      "status": "excluded"
+    },
+    {
+      "chord": "",
+      "command": [
+        "qs",
+        "-c",
+        "shell",
+        "ipc",
+        "call",
+        "launcherSearch",
+        "setQuery",
+        "<q>"
+      ],
+      "id": "local-0c3de579664a078f",
+      "reason": "IPC target `launcherSearch` (setQuery), live while the imi subshell is loaded. Add a chord for it in Ryoku Settings > Windows > Keyboard shortcuts.",
+      "sourceId": "0c3de579664a078f",
+      "status": "ported"
+    }
+  ],
+  "schema": 1,
+  "sources": [
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "7923a3dc7e26c33d",
+          "line": 1665,
+          "source": "qml/GlobalStates.qml",
+          "target": "pickColor"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "1db27704cadaf2be",
+          "line": 1697,
+          "source": "qml/GlobalStates.qml",
+          "target": "launchVideoEditor"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "e794a142b458681a",
+          "line": 1717,
+          "source": "qml/GlobalStates.qml",
+          "target": "videoEditorRender"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "ecca019ba13942b9",
+          "line": 1761,
+          "source": "qml/GlobalStates.qml",
+          "target": "videoEditor"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "0456140836f5e310",
+          "line": 1788,
+          "name": "videoEditorToggle",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "717acbf4d39586c4",
+          "line": 1848,
+          "source": "qml/GlobalStates.qml",
+          "target": "recordingToolbar"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "3436c3e49ffb0eae",
+          "line": 1885,
+          "name": "recordingToolbarToggle",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "31bc45941f3bcd5f",
+          "line": 2032,
+          "source": "qml/GlobalStates.qml",
+          "target": "settings"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "4f8683ae2aad0449",
+          "line": 2056,
+          "source": "qml/GlobalStates.qml",
+          "target": "welcome"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "afa67f9976c3ccfd",
+          "line": 2073,
+          "source": "qml/GlobalStates.qml",
+          "target": "imi-osd"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "f2fa7007b0127654",
+          "line": 2108,
+          "name": "settingsToggle",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "93d23af65ff0b9fb",
+          "line": 2659,
+          "source": "qml/GlobalStates.qml",
+          "target": "imi-phone"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "e522320e1d2f9fe1",
+          "line": 3131,
+          "source": "qml/GlobalStates.qml",
+          "target": "searchPanel"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "e9a566fd75e0bcdf",
+          "line": 3262,
+          "source": "qml/GlobalStates.qml",
+          "target": "sidebarRight"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "721f759ea85b171d",
+          "line": 3281,
+          "name": "appDrawerToggle",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "49a8f57a223f1e2e",
+          "line": 3287,
+          "name": "recentsToggle",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "94c253dd536b518a",
+          "line": 3294,
+          "source": "qml/GlobalStates.qml",
+          "target": "appDrawer"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "62ba6a06e6421471",
+          "line": 3312,
+          "source": "qml/GlobalStates.qml",
+          "target": "tabletApp"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "1eef4be4c33f2853",
+          "line": 3325,
+          "source": "qml/GlobalStates.qml",
+          "target": "recents"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "a4fea2a0b504662e",
+          "line": 3342,
+          "source": "qml/GlobalStates.qml",
+          "target": "sidebarLeft"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "b3c20b7e9a1746cf",
+          "line": 3356,
+          "name": "sidebarRightToggle",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "882331028618ff96",
+          "line": 3363,
+          "name": "sidebarRightOpen",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "1435f7a9ed413b75",
+          "line": 3370,
+          "name": "sidebarRightClose",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "9281a59032246182",
+          "line": 3379,
+          "name": "sidebarLeftToggle",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "7d90b7d20a9e1d0a",
+          "line": 3386,
+          "name": "sidebarLeftOpen",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "4171a591f1eb25ad",
+          "line": 3393,
+          "name": "sidebarLeftClose",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "74014a9180fb7e9f",
+          "line": 3401,
+          "name": "workspaceNumber",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "240bfec6e7d3dbf0",
+          "line": 3420,
+          "source": "qml/GlobalStates.qml",
+          "target": "editMode"
+        },
+        {
+          "chord": "",
+          "definition": "GlobalShortcut {",
+          "id": "c7741e770d642e93",
+          "line": 3436,
+          "name": "editModeToggle",
+          "source": "qml/GlobalStates.qml"
+        },
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "bde675e1099dae7e",
+          "line": 3443,
+          "source": "qml/GlobalStates.qml",
+          "target": "mediaMode"
+        }
+      ],
+      "path": "qml/GlobalStates.qml",
+      "sha256": "dfb2774923db97fe3bf11e2e7a2c86ba90e835a246d8d873b45fd08c381fdf08"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "SUPER+SHIFT+R",
+          "definition": "text: `hl.bind(\"SUPER + SHIFT + R\", hl.dsp.global(\"${form.globalName}\"))\\n`",
+          "id": "2cf33a39b2bfa491",
+          "line": 109,
+          "source": "qml/extras/modes/forms/TriggerShortcut.qml"
+        },
+        {
+          "chord": "",
+          "definition": "+ `bind = SUPER SHIFT, R, global, ${form.globalName}`",
+          "id": "05a0003b22b9927f",
+          "line": 110,
+          "source": "qml/extras/modes/forms/TriggerShortcut.qml"
+        }
+      ],
+      "path": "qml/extras/modes/forms/TriggerShortcut.qml",
+      "sha256": "e4c18a2d16b891a7994bd68ca970673077da12a3d4cdf50aebd29bc0149c756e"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "f63fd3507f14b96e",
+          "line": 88,
+          "source": "qml/shared/Runtime.qml",
+          "target": "imi"
+        }
+      ],
+      "path": "qml/shared/Runtime.qml",
+      "sha256": "debc3ede379f1cdcc38c2819d9f8f8f0c5620fa1368b1a76674e884c6f4b51cf"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "0c3de579664a078f",
+          "line": 3801,
+          "source": "qml/shared/services/LauncherSearch.qml",
+          "target": "launcherSearch"
+        }
+      ],
+      "path": "qml/shared/services/LauncherSearch.qml",
+      "sha256": "85407565dd2f4c97aa0b8f56368c4bb95f85567bfa015ebc31525e5eb0852f36"
+    },
+    {
+      "inventory": [
+        {
+          "chord": "",
+          "definition": "IpcHandler {",
+          "id": "56f5ccb9b1d3b4b6",
+          "line": 1655,
+          "source": "qml/shared/shortcuts/DesktopShortcuts.qml",
+          "target": "imi-desktopIcons"
+        }
+      ],
+      "path": "qml/shared/shortcuts/DesktopShortcuts.qml",
+      "sha256": "89de2a58f60800fe50b24b8a78b7556be0ee85a5b9515caa73618c43361ea659"
+    }
+  ]
+}

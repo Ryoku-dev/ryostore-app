@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"path"
 	"sort"
 	"strings"
@@ -123,10 +122,14 @@ func Parse(data []byte) ([]Entry, error) {
 func (e Entry) ID() string { return e.Release.ID + ":" + e.Part }
 
 func (e Entry) Artwork() []string {
-	// The existing Glasspane preview is known to depict the wrong product.
-	// Leave it blank until native captures are imported.
-	if e.Release.ID == "glasspane" || e.Category == "colorscheme" || e.Category == "preset" {
+	if e.Category == "colorscheme" || e.Category == "preset" {
 		return nil
+	}
+	if e.Release.ID == "glasspane" {
+		if e.Category == "bar" {
+			return []string{"media/glasspane/taskbar.png"}
+		}
+		return []string{"media/glasspane/widgets-dark.png", "media/glasspane/widgets-light.png", "media/glasspane/taskbar.png"}
 	}
 	var urls []string
 	seen := map[string]bool{}
@@ -135,7 +138,7 @@ func (e Entry) Artwork() []string {
 			continue
 		}
 		seen[name] = true
-		urls = append(urls, "https://raw.githubusercontent.com/Ryoku-dev/ryostore-revamped/"+Revision()+"/"+e.Release.Path+"/"+strings.ReplaceAll(url.PathEscape(name), "%2F", "/"))
+		urls = append(urls, path.Join(e.Release.Path, name))
 	}
 	return urls
 }

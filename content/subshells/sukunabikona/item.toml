@@ -1,0 +1,31 @@
+id = "sukunabikona"
+name = "Sukunabikona"
+version = "1.2.0"
+summary = "Adaptive rail-to-pill command surface"
+description = "A Matugen-aware Ryoku bar style that expands into a full left command rail on empty or floating-only workspaces and collapses into a three-pill top bar when tiled windows appear."
+license = "GPL-3.0-only"
+authors = ["aethctl"]
+tags = ["adaptive", "rail", "pills", "matugen", "media", "workspaces", "visualizer"]
+origin = "ryoku-original"
+accent = "#d58b73"
+surface = "#120d0c"
+preview = "preview.webp"
+official = true
+
+
+screenshots = ["screenshots/desktop.webp", "screenshots/rail.webp", "screenshots/compact.webp"]
+
+[shell]
+standaloneBar = true
+barScreenshots = ["screenshots/rail.webp", "screenshots/compact.webp"]
+entry = "qml/components/bar/sukunabikona/Main.qml"
+frameHost = "each"
+owns = []
+modules = []
+
+# Sukunabikona is one bar: the rail and the pills are two layouts of it.
+
+[[provides.preset]]
+id = "sukunabikona-default"
+name = "Sukunabikona"
+file = "data/presets/sukunabikona-default.json"

@@ -372,7 +372,7 @@ func (a *App) desktopArtwork(gtx layout.Context, e desktopcatalog.Entry, height 
 	urls := e.Artwork()
 	id := "desktop:" + e.Release.ID
 	if index < len(urls) && a.win != nil {
-		a.loadImageAsset(id, "screenshot", index, []string{urls[index]})
+		a.loadDesktopArtwork(id, index, urls[index])
 	}
 	if a.desktopSelected == e.ID() {
 		defer artClip(gtx, size).Push(gtx.Ops).Pop()
@@ -468,11 +468,7 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 		},
 		label(a.theme, 14, e.Release.Description, colors.bright).Layout,
 		func(gtx layout.Context) layout.Dimensions {
-			message := "Installation is not connected in this development build. Your existing Ryoku installation is untouched."
-			if e.Release.DownloadPaused {
-				message = e.Release.DownloadPauseReason
-			}
-			return boxed(gtx, colors.surface2, colors.line, 14, label(a.theme, 13, message, colors.subtle).Layout)
+			return a.desktopInstallPanel(gtx, e)
 		},
 	}
 	for _, r := range a.desktopReceipts {
@@ -486,7 +482,24 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 			if part.Release.ID != e.Release.ID || part.Part == "" {
 				continue
 			}
-			rows = append(rows, label(a.theme, 13, part.Name+" · "+desktopViewLabel(desktopPrefix+part.Category), colors.subtle).Layout)
+			rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+				if a.desktopButtons == nil {
+					a.desktopButtons = map[string]*widget.Clickable{}
+				}
+				key := "included:" + part.ID()
+				click := a.desktopButtons[key]
+				if click == nil {
+					click = new(widget.Clickable)
+					a.desktopButtons[key] = click
+				}
+				if click.Clicked(gtx) {
+					a.desktopSelected = part.ID()
+					a.desktopDetailList.Position = layout.Position{}
+					a.galleryIndex = 0
+					gtx.Execute(op.InvalidateCmd{})
+				}
+				return button(a.theme, click, part.Name+" · "+desktopViewLabel(desktopPrefix+part.Category), false).Layout(gtx)
+			})
 		}
 	}
 	return a.desktopDetailList.Layout(gtx, len(rows), func(gtx layout.Context, i int) layout.Dimensions {
@@ -512,7 +525,7 @@ func (a *App) desktopCollection(gtx layout.Context) layout.Dimensions {
 		return layout.Dimensions{}
 	}
 	var entries []desktopcatalog.Entry
-	for _, id := range []string{"tansu", "iris", "chroma"} {
+	for _, id := range []string{"glasspane", "tansu", "iris"} {
 		for _, e := range a.desktopEntries {
 			if e.Part == "" && e.Release.ID == id {
 				entries = append(entries, e)
@@ -545,7 +558,7 @@ func (a *App) desktopInstalled(gtx layout.Context) layout.Dimensions {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-				layout.Flexed(1, label(a.theme, 12, fmt.Sprintf("%d existing installations · read-only", len(a.desktopReceipts)), colors.subtle).Layout),
+				layout.Flexed(1, label(a.theme, 12, fmt.Sprintf("%d installed collections", len(a.desktopReceipts)), colors.subtle).Layout),
 				layout.Rigid(button(a.theme, &a.receiptRefresh, "Refresh", false).Layout))
 		}),
 		layout.Rigid(layout.Spacer{Height: 12}.Layout),

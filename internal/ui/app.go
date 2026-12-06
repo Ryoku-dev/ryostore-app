@@ -63,6 +63,11 @@ type catalogResult struct {
 }
 
 type App struct {
+	desktopInstallButton                           widget.Clickable
+	desktopJob                                     string
+	desktopResult                                  chan desktopInstallResult
+	desktopMessage                                 string
+	desktopMessageBad                              bool
 	collapsedGroups                                map[string]bool
 	promoDeadline                                  time.Time
 	promoPaused                                    bool
@@ -307,6 +312,7 @@ func Run() error {
 	a.welcome = st.Data.Sources == nil
 	a.loadSetupChoices()
 	a.bootstrapResult = make(chan error, 1)
+	a.desktopResult = make(chan desktopInstallResult, 1)
 	a.desktopReceipts, a.receiptProblems = desktopcatalog.ReadReceipts(desktopcatalog.StoreStateRoot())
 	if a.welcome {
 		a.view = viewWelcome
@@ -361,6 +367,18 @@ func (a *App) loop() error {
 }
 
 func (a *App) consumeAsync() {
+	select {
+	case result := <-a.desktopResult:
+		a.desktopJob = ""
+		a.desktopReceipts, a.receiptProblems = desktopcatalog.ReadReceipts(desktopcatalog.StoreStateRoot())
+		a.desktopMessageBad = result.err != nil
+		if result.err != nil {
+			a.desktopMessage = result.err.Error()
+		} else {
+			a.desktopMessage = result.name + " installed. Activate it in Ryoku Hub when ready."
+		}
+	default:
+	}
 	select {
 	case err := <-a.bootstrapResult:
 		a.bootstrapBusy = false
@@ -1171,7 +1189,7 @@ func (a *App) execute(plan provider.Plan) {
 		a.status, a.statusBad = "Software changes are disabled in the preview build.", true
 		return
 	}
-	if a.busy {
+	if a.busy || a.desktopJob != "" {
 		return
 	}
 	a.busy = true

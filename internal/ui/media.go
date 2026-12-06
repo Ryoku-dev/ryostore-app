@@ -21,6 +21,7 @@ import (
 	"gioui.org/op/paint"
 	_ "golang.org/x/image/webp"
 
+	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryomarket/internal/metadata"
 	"github.com/Ryoku-dev/ryomarket/internal/model"
 )
@@ -385,4 +386,31 @@ func (a *App) screenshotIndices(appID string) []int {
 	}
 	sort.Ints(indices)
 	return indices
+}
+
+func (a *App) loadDesktopArtwork(id string, index int, rel string) {
+	a.loadImageAssetWithLocal(id, "screenshot", index, nil, func() (paint.ImageOp, bool) {
+		file, err := desktopcatalog.ArtworkPath(rel)
+		if err != nil {
+			return paint.ImageOp{}, false
+		}
+		f, err := os.Open(file)
+		if err != nil {
+			return paint.ImageOp{}, false
+		}
+		defer f.Close()
+		data, err := io.ReadAll(io.LimitReader(f, 16<<20))
+		if err != nil || len(data) >= 16<<20 {
+			return paint.ImageOp{}, false
+		}
+		cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+		if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 32_000_000 {
+			return paint.ImageOp{}, false
+		}
+		decoded, _, err := image.Decode(bytes.NewReader(data))
+		if err != nil {
+			return paint.ImageOp{}, false
+		}
+		return paint.NewImageOp(decoded), true
+	})
 }

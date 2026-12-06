@@ -1,0 +1,88 @@
+import QtQuick
+import QtQuick.Layouts
+import "../../"
+import "../../reusables"
+import "../../reusables/guide"
+
+Rectangle {
+    id: section
+    required property var tab
+    readonly property var rootObj: tab.rootObj
+
+    Layout.fillWidth: true
+    implicitHeight: themesSectionCol.implicitHeight + rootObj.s(12)
+    radius: ThemeBackend.borderRadius
+    color: gf2.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+
+    GlassFill {
+        id: gf2
+        anchors.fill: parent
+        radius: parent.radius
+        tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
+        tintAmount: 0.25
+    }
+    clip: true
+
+    ColumnLayout {
+        id: themesSectionCol
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: 0
+
+        SettingsRow {
+            id: colorSchemesRow
+            rootObj: section.tab.rootObj
+            settingId: "colors"
+            icon: "󰏘"
+            title: I18n.t("guide.theme.colors.title")
+            // Ryoku: a theme is a store preset Ryoku applies to the whole desktop; custom
+            // palettes are Ryoku's (Appearance › Style), so the theme editor is not ported.
+            description: qsTr("Choose a colour theme. Ryoku applies it to the whole desktop; Hub can restore your previous look.")
+            searchKeywords: "colors theme presets scheme palette matugen catppuccin"
+            baseColor: "transparent"
+            hoverColor: "transparent"
+            borderWidth: 0
+            color: highlightFlash > 0.001 ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, highlightFlash * 0.18) : "transparent"
+
+            Input {
+                id: themeSearchInput
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: rootObj.s(180)
+                placeholderText: I18n.t("guide.theme.colors.search")
+                baseColor: ThemeBackend.surface0
+                accentColor: ThemeBackend.mauve
+                textColor: ThemeBackend.text
+                subTextColor: ThemeBackend.subtext0
+                borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
+                cornerRadius: ThemeBackend.borderRadius
+                fontPixelSize: rootObj.s(11)
+                charSpacing: 1
+                onTextEdited: newText => section.tab.themeSearchText = newText
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            height: 1
+            color: Qt.alpha(ThemeBackend.surface1, 0.3)
+        }
+
+        GridLayout {
+            id: themesGrid
+            Layout.fillWidth: true
+            Layout.leftMargin: rootObj.s(12)
+            Layout.rightMargin: rootObj.s(12)
+            Layout.topMargin: rootObj.s(12)
+            Layout.bottomMargin: rootObj.s(12)
+            columns: 4
+            rowSpacing: rootObj.s(10)
+            columnSpacing: rootObj.s(10)
+
+            Repeater {
+                model: section.tab.filteredSystemPresets
+                delegate: ThemePresetDelegate { tab: section.tab }
+            }
+        }
+    }
+}

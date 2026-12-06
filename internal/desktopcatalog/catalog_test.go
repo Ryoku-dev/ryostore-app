@@ -1,6 +1,9 @@
 package desktopcatalog
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestImportedCatalogue(t *testing.T) {
 	entries, err := Load()
@@ -21,8 +24,12 @@ func TestImportedCatalogue(t *testing.T) {
 			t.Fatalf("duplicate %s", e.ID())
 		}
 		seen[e.ID()] = true
-		if e.Release.ID == "glasspane" && len(e.Artwork()) != 0 {
-			t.Fatal("incorrect Glasspane artwork exposed")
+		if e.Release.ID == "glasspane" {
+			for _, art := range e.Artwork() {
+				if !strings.HasPrefix(art, "media/glasspane/") {
+					t.Fatal("incorrect Glasspane artwork exposed")
+				}
+			}
 		}
 	}
 	gp := Filter(entries, "subshells", "glasspane")

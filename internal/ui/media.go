@@ -38,6 +38,7 @@ type imageResult struct {
 var officialIcons embed.FS
 
 var mediaSlots = make(chan struct{}, 4)
+var localMediaSlots = make(chan struct{}, 4)
 var metadataSlots = make(chan struct{}, 4)
 
 func (a *App) loadIcon(item model.Application) {
@@ -156,11 +157,16 @@ func (a *App) loadImageAssetWithLocal(appID, asset string, index int, urls []str
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 18*time.Second)
 		defer cancel()
+		slots := mediaSlots
+		if local != nil && len(urls) == 0 {
+			slots = localMediaSlots
+		}
 		select {
-		case mediaSlots <- struct{}{}:
-			defer func() { <-mediaSlots }()
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
 		case <-ctx.Done():
 			a.imageCh <- imageResult{appID: appID, asset: asset, index: index, ok: false}
+			a.win.Invalidate()
 			return
 		}
 		if local != nil {
@@ -386,6 +392,11 @@ func (a *App) screenshotIndices(appID string) []int {
 	}
 	sort.Ints(indices)
 	return indices
+}
+
+func desktopArtworkID(e desktopcatalog.Entry) string {
+	sum := sha256.Sum256([]byte(strings.Join(e.Artwork(), "\x00")))
+	return "desktop:" + e.Release.ID + ":" + hexenc.EncodeToString(sum[:])
 }
 
 func (a *App) loadDesktopArtwork(id string, index int, rel string) {

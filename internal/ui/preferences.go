@@ -22,6 +22,9 @@ func (a *App) preferences(gtx layout.Context) layout.Dimensions {
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			sections := []layout.Widget{
 				func(gtx layout.Context) layout.Dimensions {
+					return a.settingsGroup(gtx, "Ryostore updates", a.updatePreferences)
+				},
+				func(gtx layout.Context) layout.Dimensions {
 					if a.setupEdit.Clicked(gtx) {
 						a.loadSetupChoices()
 						a.welcome = true

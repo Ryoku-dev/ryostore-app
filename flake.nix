@@ -25,12 +25,18 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           ryomarket = pkgs.callPackage ./nix/package.nix {
+            sourceRevision = self.rev or "development";
             appsFlakeRef = "path:${self.outPath}?narHash=${builtins.replaceStrings [ "+" "=" ] [ "%2B" "%3D" ] self.narHash}";
           };
         in
         {
           default = ryomarket;
           inherit ryomarket;
+          ryostore-hyperion = pkgs.callPackage ./nix/package.nix {
+            sourceRevision = self.rev or "development";
+            hyperionEdition = true;
+            appsFlakeRef = "github:Ryoku-dev/Ryoku-on-NixOS/feature/hyperion-v2-nixos";
+          };
         } // nixpkgs.lib.optionalAttrs (system == "x86_64-linux")
           ((import ./nix/ryoku-apps.nix { inherit ryoku ryotunes system; }) // (import ./nix/flake-installers.nix {
             inherit pkgs;
@@ -64,6 +70,8 @@
           ryomarket = package;
           package-layout = pkgs.runCommand "ryomarket-package-layout" { } ''
             test -x ${package}/bin/ryomarket
+            test -x ${package}/bin/ryostore-content
+            test -f ${package.content}/share/ryostore/subshells/registry.json
             test -x ${package}/bin/ryomarket-portable
             test ! -e ${package}/bin/ryomarket-nix
             test -x ${package.nixHelper}/bin/ryomarket-nix

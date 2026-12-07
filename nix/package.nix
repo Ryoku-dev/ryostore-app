@@ -2,6 +2,7 @@
   lib,
   appsFlakeRef ? "",
   hyperionEdition ? false,
+  sourceRevision ? "development",
   buildGoModule,
   makeWrapper,
   pkg-config,
@@ -26,7 +27,7 @@ buildGoModule rec {
 
   vendorHash = "sha256-MNTX3z1Cww1+8dPpuLXjO62YKTQkJDagVUsK135+UCA=";
 
-  ldflags = [ "-s" "-w" "-X main.version=${version}" ];
+  ldflags = [ "-s" "-w" "-X main.version=${version}" "-X main.revision=${sourceRevision}" "-X main.updateMode=nix" ];
 
   outputs = [ "out" "nixHelper" "content" ];
   subPackages = [

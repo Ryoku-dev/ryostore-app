@@ -30,6 +30,7 @@ import (
 	"github.com/Ryoku-dev/ryomarket/internal/provider"
 	"github.com/Ryoku-dev/ryomarket/internal/service"
 	"github.com/Ryoku-dev/ryomarket/internal/state"
+	"github.com/Ryoku-dev/ryomarket/internal/updater"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
@@ -67,6 +68,13 @@ type catalogResult struct {
 }
 
 type App struct {
+	updateToggle  widget.Clickable
+	updateCheck   widget.Clickable
+	updateBusy    bool
+	updateDone    chan error
+	updateMessage string
+	updateReadAt  time.Time
+
 	nixCheckAt                                     time.Time
 	nixCopy                                        widget.Clickable
 	desktopInstallButton                           widget.Clickable
@@ -379,8 +387,11 @@ func Run() error {
 	go a.watchTheme()
 
 	go func() {
-		if err := a.loop(); err != nil {
-			log.Printf("Ryomarket: %v", err)
+		err := a.loop()
+		updater.Stop()
+		if err != nil {
+			log.Printf("Ryostore: %v", err)
+			os.Exit(1)
 		}
 		os.Exit(0)
 	}()

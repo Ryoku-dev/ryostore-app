@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -22,3 +23,45 @@ jobs:
         run: nix develop -c python3 scripts/test-flake-installer.py
       - name: Build and inspect desktop package
         run: nix build .#checks.x86_64-linux.package-layout
+
+
+  publish-update:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    concurrency:
+      group: ryostore-update-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version-file: go.mod
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libwayland-dev libxkbcommon-dev libx11-dev libxcb1-dev libxcursor-dev libxfixes-dev libegl-dev libgles-dev libvulkan-dev libffi-dev jq
+      - name: Build verified update bundle
+        run: scripts/build-update-bundle.sh "$GITHUB_SHA" "$RUNNER_TEMP/ryostore-linux-amd64.tar.gz"
+      - name: Publish tested main revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="ryostore-$GITHUB_SHA"
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          [[ $latest == "$GITHUB_SHA" ]] || exit 0
+          if gh release view "$tag" --json isDraft --jq .isDraft > "$RUNNER_TEMP/release-status" 2>/dev/null; then
+            [[ $(<"$RUNNER_TEMP/release-status") == true ]] || exit 0
+            gh release upload "$tag" "$RUNNER_TEMP/ryostore-linux-amd64.tar.gz" --clobber
+          else
+            gh release create "$tag" "$RUNNER_TEMP/ryostore-linux-amd64.tar.gz" --draft --target "$GITHUB_SHA" --title "Ryostore ${GITHUB_SHA:0:8}" --notes "Tested automatic update from main."
+          fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          [[ $latest == "$GITHUB_SHA" ]] || exit 0
+          gh release edit "$tag" --draft=false --latest

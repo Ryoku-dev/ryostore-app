@@ -107,11 +107,11 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 											layout.Rigid(label(a.theme, 13, "Run this in your terminal as your normal user. Approve sudo when asked.", colors.subtle).Layout),
 											layout.Rigid(layout.Spacer{Height: 8}.Layout),
 											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												return boxed(gtx, colors.bg, mediaBorder(), 10, label(a.theme, 13, nixInstallCommand, colors.bright).Layout)
+												return boxed(gtx, colors.bg, mediaBorder(), 10, label(a.theme, 13, hostNixInstallCommand(), colors.bright).Layout)
 											}),
 											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 												if a.nixCopy.Clicked(gtx) {
-													gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(nixInstallCommand))})
+													gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(hostNixInstallCommand()))})
 												}
 												return button(a.theme, &a.nixCopy, "Copy command", false).Layout(gtx)
 											}),

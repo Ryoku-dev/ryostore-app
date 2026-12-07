@@ -17,7 +17,7 @@ for program in ryomarket ryomarket-portable ryomarket-nix ryostore-content; do
 done
 cp -a content/. "$stage/share/ryostore/"
 cmp internal/desktopcatalog/registry.json "$stage/share/ryostore/subshells/registry.json"
-RYOSTORE_SHIPPED_ROOT="$root/cmd/ryostore-content/testdata" "$stage/bin/ryostore-content" verify "$stage/share/ryostore"
+python3 tools/test-content.py "$stage/bin/ryostore-content" "$stage/share/ryostore"
 install -Dm644 LICENSE "$stage/share/licenses/ryomarket/LICENSE"
 install -Dm644 cmd/ryostore-content/LICENSE "$stage/share/licenses/ryomarket/Content-engine-LICENSE"
 install -Dm644 third_party/lithic/LICENSE "$stage/share/licenses/ryomarket/Lithic-LICENSE"

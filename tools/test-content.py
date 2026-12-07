@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tarfile
 
 repo = Path(__file__).resolve().parents[1]
 content = repo / "content"
@@ -18,8 +19,12 @@ def run_matrix(helper):
     with tempfile.TemporaryDirectory(prefix="ryostore-content-test-") as directory:
         root = Path(directory)
         env = {k: v for k, v in os.environ.items()
-               if not k.startswith(("RYOKU_", "RYOSTORE_", "RYOMARKET_"))}
-        env.update(HOME=directory, PATH=str(root / "bin"))
+               if not k.startswith(("RYOKU_", "RYOSTORE_", "RYOMARKET_", "DBUS_", "WAYLAND_"))
+               and k not in ("DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP")}
+        env.update(HOME=directory, PATH=str(root / "bin"),
+                   XDG_RUNTIME_DIR=str(root / "runtime"),
+                   RYOSTORE_SHIPPED_ROOT=str(fixture.parent))
+        (root / "runtime").mkdir(mode=0o700)
         for kind in ("STATE", "DATA", "CONFIG", "CACHE"):
             env[f"XDG_{kind}_HOME"] = str(root / kind.lower())
         kinds = root / "config/quickshell/shell/components.json"
@@ -39,6 +44,24 @@ def run_matrix(helper):
             receipt = root / "state/ryoku/store/subshells" / (entry["id"] + ".json")
             record = json.loads(receipt.read_text())
             assert record["version"] == entry["version"]
+            assert record["id"] == entry["id"]
+            assert record["category"] == "subshells"
+            destination = (root / "data" / record["destination"]).resolve()
+            assert destination.is_relative_to(root / "data")
+            bundle = destination / "bundle.tar.gz"
+            archive = next(f for f in record["files"] if f["destination"] == "bundle.tar.gz" and not f.get("archiveMember"))
+            assert bundle.stat().st_size == archive["size"]
+            with bundle.open("rb") as stream:
+                assert hashlib.file_digest(stream, "sha256").hexdigest() == archive["sha256"]
+            with tarfile.open(bundle, "r:gz") as packed:
+                members = {m.name: m for m in packed.getmembers() if m.isfile()}
+                for f in record["files"]:
+                    if f.get("archiveMember"):
+                        assert members[f["destination"]].size == f["size"]
+            index = json.loads((root / "state/ryoku/store/shells.json").read_text())
+            item = next(i for i in index["items"] if i["id"] == entry["id"] and i["category"] == "subshells")
+            assert item["version"] == record["version"]
+            assert set(item.get("parts") or []) == set(record.get("parts") or [])
             return record
 
         for entry in entries:
@@ -60,7 +83,10 @@ def run_matrix(helper):
 
     with tempfile.TemporaryDirectory(prefix="ryostore-parts-test-") as directory:
         root = Path(directory)
-        env.update(HOME=directory, PATH=str(root / "bin"))
+        env.update(HOME=directory, PATH=str(root / "bin"),
+                   XDG_RUNTIME_DIR=str(root / "runtime"),
+                   RYOSTORE_SHIPPED_ROOT=str(fixture.parent))
+        (root / "runtime").mkdir(mode=0o700)
         for kind in ("STATE", "DATA", "CONFIG", "CACHE"):
             env[f"XDG_{kind}_HOME"] = str(root / kind.lower())
         kinds = root / "config/quickshell/shell/components.json"
@@ -86,5 +112,9 @@ if __name__ == "__main__":
         else:
             subprocess.run(["go", "build", "-o", str(helper), "./cmd/ryostore-content"],
                            cwd=repo, check=True)
-        subprocess.run([str(helper), "verify", str(content)], check=True)
+        if len(sys.argv) > 2:
+            content = Path(sys.argv[2]).resolve()
+            entries = json.loads((content / "subshells/registry.json").read_text())["subshells"]
+        subprocess.run([str(helper), "verify", str(content)], check=True,
+                       env=dict(os.environ, RYOSTORE_SHIPPED_ROOT=str(fixture.parent)))
         run_matrix(helper)

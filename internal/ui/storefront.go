@@ -12,6 +12,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"image"
 	"image/color"
 	"math"
@@ -75,25 +76,55 @@ func (a *App) changeFeature(delta int) {
 }
 
 func (a *App) editorialStorefront(gtx layout.Context) layout.Dimensions {
-	sections := []layout.Widget{
-		a.promotionalBanner,
-		a.desktopCollection,
-		a.componentDiscovery,
-		func(gtx layout.Context) layout.Dimensions {
-			return a.discoveryCollection(gtx, "Apps made by Ryoku", []string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryostore", "ryoku:ryomotion", "ryoku:rashin", "ryoku:ryoport"}, false)
-		},
-		func(gtx layout.Context) layout.Dimensions {
-			return a.discoveryCollection(gtx, "Creative tools", []string{"krita", "inkscape", "kdenlive", "obs-studio", "audacity", "io.github.mifi.losslesscut"}, false)
-		},
-		func(gtx layout.Context) layout.Dimensions {
-			return a.discoveryCollection(gtx, "Gaming", []string{"com.valvesoftware.Steam", "net.lutris.Lutris", "com.heroicgameslauncher.hgl", "com.usebottles.bottles", "org.prismlauncher.PrismLauncher", "godot"}, true)
-		},
-		func(gtx layout.Context) layout.Dimensions {
-			return a.discoveryCollection(gtx, "Everyday software", []string{"firefox", "libreoffice", "md.obsidian.Obsidian", "thunderbird", "com.vscodium.codium", "dev.zed.Zed"}, false)
-		},
+	type discoverBlock struct {
+		build func(mark string) layout.Widget
+	}
+	var blocks []discoverBlock
+	if a.sourceChoices().Customisations && len(a.featuredDesktopEntries()) > 0 {
+		blocks = append(blocks, discoverBlock{
+			build: func(mark string) layout.Widget {
+				return func(gtx layout.Context) layout.Dimensions { return a.desktopCollectionWithMark(gtx, mark) }
+			},
+		})
+	}
+	if a.sourceChoices().Customisations {
+		blocks = append(blocks, discoverBlock{
+			build: func(mark string) layout.Widget {
+				return func(gtx layout.Context) layout.Dimensions { return a.componentDiscoveryWithMark(gtx, mark) }
+			},
+		})
+	}
+	for _, spec := range []struct {
+		title string
+		ids   []string
+		flat  bool
+	}{
+		{"Apps made by Ryoku", []string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryostore", "ryoku:ryomotion", "ryoku:rashin", "ryoku:ryoport"}, false},
+		{"Creative tools", []string{"krita", "inkscape", "kdenlive", "obs-studio", "audacity", "io.github.mifi.losslesscut"}, false},
+		{"Gaming", []string{"com.valvesoftware.Steam", "net.lutris.Lutris", "com.heroicgameslauncher.hgl", "com.usebottles.bottles", "org.prismlauncher.PrismLauncher", "godot"}, true},
+		{"Everyday software", []string{"firefox", "libreoffice", "md.obsidian.Obsidian", "thunderbird", "com.vscodium.codium", "dev.zed.Zed"}, false},
+	} {
+		spec := spec
+		if len(a.curatedApps(spec.ids)) == 0 {
+			continue
+		}
+		blocks = append(blocks, discoverBlock{
+			build: func(mark string) layout.Widget {
+				return func(gtx layout.Context) layout.Dimensions {
+					return a.discoveryCollectionWithMark(gtx, spec.title, mark, spec.ids, spec.flat)
+				}
+			},
+		})
+	}
+	sections := make([]layout.Widget, 0, len(blocks)+1)
+	sections = append(sections, a.promotionalBanner)
+	for i, b := range blocks {
+		sections = append(sections, b.build(kit.Ordinal(i+1, len(blocks))))
 	}
 	return a.storefrontList.Layout(gtx, len(sections), func(gtx layout.Context, index int) layout.Dimensions {
-		return layout.Inset{Bottom: unit.Dp(28)}.Layout(gtx, sections[index])
+		return layout.Inset{Bottom: unit.Dp(28)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			return a.staggerReveal(gtx, a.motionStart, index, 0, 14, 280*time.Millisecond, 42*time.Millisecond, sections[index])
+		})
 	})
 }
 
@@ -240,6 +271,10 @@ func (a *App) featureSlide(gtx layout.Context, item model.Application) layout.Di
 }
 
 func (a *App) discoveryCollection(gtx layout.Context, title string, ids []string, flat bool) layout.Dimensions {
+	return a.discoveryCollectionWithMark(gtx, title, "", ids, flat)
+}
+
+func (a *App) discoveryCollectionWithMark(gtx layout.Context, title, mark string, ids []string, flat bool) layout.Dimensions {
 	apps := a.curatedApps(ids)
 	if len(apps) == 0 {
 		return layout.Dimensions{}
@@ -252,7 +287,9 @@ func (a *App) discoveryCollection(gtx layout.Context, title string, ids []string
 		cols = 2
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(heading(a.theme, unit.Sp(21), title, colors.bright).Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return a.ruledSectionHead(gtx, title, mark)
+		}),
 		layout.Rigid(layout.Spacer{Height: unit.Dp(14)}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			var rows []layout.FlexChild

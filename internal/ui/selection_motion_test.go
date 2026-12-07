@@ -29,3 +29,18 @@ func TestRailSelectionRetargetAndSnap(t *testing.T) {
 		t.Fatal("reduced motion did not snap")
 	}
 }
+
+func TestTabSelectionHorizontalGlide(t *testing.T) {
+	var s tabSelection
+	now := time.Unix(100, 0)
+	s.target(now, 0, 56, false)
+	s.target(now, 62, 148, false)
+	l, r, moving := s.sample(now.Add(120 * time.Millisecond))
+	if !moving || l <= 0 || r <= 56 || r >= 148 {
+		t.Fatalf("expected horizontal glide between tabs, got [%v, %v] moving=%v", l, r, moving)
+	}
+	l, r, moving = s.sample(now.Add(time.Second))
+	if moving || l != 62 || r != 148 {
+		t.Fatalf("expected settled tab bounds [62, 148], got [%v, %v] moving=%v", l, r, moving)
+	}
+}

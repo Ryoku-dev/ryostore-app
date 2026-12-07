@@ -2,12 +2,15 @@ package ui
 
 import (
 	"fmt"
+	"time"
+
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
 	"gioui.org/widget"
 	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 )
 
 func methodName(kind model.ProviderKind) string {
@@ -122,27 +125,46 @@ func (a *App) methodOption(gtx layout.Context, item model.Application, index int
 	if !available || a.busy {
 		gtx = gtx.Disabled()
 	}
-	bg, border := colors.surface2, mediaBorder()
-	if selected {
-		bg = blendColor(bg, colors.accent, 0.08)
-		border = colors.accent
+	key := fmt.Sprintf("method:%s:%s:%d", item.ID, a.selected, index)
+	if a.methodMotion == nil {
+		a.methodMotion = map[string]*anim.Tween{}
 	}
+	tw := a.methodMotion[key]
+	if tw == nil {
+		tw = &anim.Tween{Duration: 200 * time.Millisecond, Ease: anim.EaseChisel}
+		a.methodMotion[key] = tw
+	}
+	target := float32(0)
+	if selected {
+		target = 1
+	} else if available && (click.Hovered() || gtx.Focused(click)) {
+		target = 0.45
+	}
+	tw.Set(gtx, target)
+	p := target
+	if !a.motionReduced() {
+		p = tw.Value(gtx)
+	}
+	bg := blendColor(colors.surface2, colors.accent, float64(p)*0.11)
+	border := blendColor(mediaBorder(), colors.accent, float64(p))
 	return layout.Inset{Bottom: unit.Dp(8)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			semantic.LabelOp(methodName(variant.Kind) + ". " + methodDescription(variant.Kind)).Add(gtx.Ops)
 			semantic.SelectedOp(selected).Add(gtx.Ops)
 			semantic.EnabledOp(available).Add(gtx.Ops)
-			return cutPanel(gtx, bg, border, 8, func(gtx layout.Context) layout.Dimensions {
-				return layout.UniformInset(unit.Dp(13)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					detail := methodDescription(variant.Kind)
-					if !available {
-						detail = "Not available on this system."
-					}
-					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-						layout.Rigid(heading(a.theme, unit.Sp(14), methodName(variant.Kind), chooseColor(available, colors.bright, colors.subtle)).Layout),
-						layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
-						layout.Rigid(label(a.theme, unit.Sp(12), detail, colors.subtle).Layout),
-					)
+			return a.hoverLift(gtx, key, click, func(gtx layout.Context) layout.Dimensions {
+				return cutPanel(gtx, bg, border, 8, func(gtx layout.Context) layout.Dimensions {
+					return layout.UniformInset(unit.Dp(13)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+						detail := methodDescription(variant.Kind)
+						if !available {
+							detail = "Not available on this system."
+						}
+						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+							layout.Rigid(heading(a.theme, unit.Sp(14), methodName(variant.Kind), chooseColor(available, colors.bright, colors.subtle)).Layout),
+							layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
+							layout.Rigid(label(a.theme, unit.Sp(12), detail, colors.subtle).Layout),
+						)
+					})
 				})
 			})
 		})

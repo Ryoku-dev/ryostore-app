@@ -77,7 +77,28 @@ func loadLithicPalette() palette {
 		p.strong = withAlpha(p.bright, 86)
 	}
 	wallpaperPreview = p
+	syncSharedTheme(p)
 	return p
+}
+
+func syncSharedTheme(p palette) {
+	sharedTheme.R.Ground = p.bg
+	sharedTheme.R.Stone1 = p.bg
+	sharedTheme.R.Stone2 = p.bg
+	sharedTheme.R.Stone3 = p.surface2
+	sharedTheme.R.Stone4 = p.raised
+	sharedTheme.R.Slab = p.surface
+	sharedTheme.R.Vein = p.line
+	sharedTheme.R.Edge = p.strong
+	sharedTheme.R.Fg = p.bright
+	sharedTheme.R.Fg2 = p.subtle
+	sharedTheme.R.Fg3 = p.dim
+	sharedTheme.R.Sel = p.accent
+	sharedTheme.R.OnSel = p.accentInk
+	sharedTheme.R.Gold = p.gold
+	sharedTheme.R.Jade = p.ok
+	sharedTheme.R.Jasper = p.bad
+	sharedTheme.R.Dark = relativeLuminance(p.bg) < 0.45
 }
 
 func (a *App) motionReduced() bool {
@@ -98,8 +119,9 @@ func artClip(gtx layout.Context, size image.Point) clip.Op {
 func marketPalette(pref state.Appearance) palette {
 	p := loadLithicPalette()
 	if pref.Mode != "" || pref.Accent != "" || pref.Surface != "" {
-		return applyAppearance(p, pref)
+		p = applyAppearance(p, pref)
 	}
+	syncSharedTheme(p)
 	return p
 }
 

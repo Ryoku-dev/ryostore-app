@@ -321,6 +321,19 @@ func jpLabel(th *material.Theme, size unit.Sp, text string, c color.NRGBA) mater
 	return style
 }
 
+func monoLabel(th *material.Theme, size unit.Sp, text string, c color.NRGBA) material.LabelStyle {
+	style := label(th, size, text, c)
+	style.Font = sharedTheme.T.Mono.Face
+	style.Font.Weight = font.Normal
+	return style
+}
+
+func monoMediumLabel(th *material.Theme, size unit.Sp, text string, c color.NRGBA) material.LabelStyle {
+	style := monoLabel(th, size, text, c)
+	style.Font.Weight = font.SemiBold
+	return style
+}
+
 func button(th *material.Theme, click *widget.Clickable, text string, primary bool) marketButton {
 	return marketButton{theme: th, click: click, text: text, primary: primary, Inset: layout.Inset{Top: 10, Bottom: 10, Left: 18, Right: 18}}
 }

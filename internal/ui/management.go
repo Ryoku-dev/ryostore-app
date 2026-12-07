@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 func (a *App) management(gtx layout.Context, updatesOnly bool) layout.Dimensions {
@@ -46,7 +47,11 @@ func (a *App) management(gtx layout.Context, updatesOnly bool) layout.Dimensions
 			})
 		}),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return a.list.Layout(gtx, len(unique), func(gtx layout.Context, index int) layout.Dimensions { return a.managementRow(gtx, unique[index]) })
+			return a.list.Layout(gtx, len(unique), func(gtx layout.Context, index int) layout.Dimensions {
+				return a.staggerReveal(gtx, a.motionStart, index, 0, 14, 260*time.Millisecond, 32*time.Millisecond, func(gtx layout.Context) layout.Dimensions {
+					return a.managementRow(gtx, unique[index])
+				})
+			})
 		}),
 	)
 }

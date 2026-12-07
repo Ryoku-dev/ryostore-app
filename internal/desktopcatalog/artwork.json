@@ -45,16 +45,25 @@
   "oxta": {
     "desktop": [
       "media/oxta/desktop-dark.png",
-      "media/oxta/desktop-light.png"
+      "media/oxta/desktop-light.png",
+      "media/oxta/notification-center.webp",
+      "media/oxta/lockscreen.webp"
     ],
     "bar": [
       "media/oxta/desktop-dark.png",
       "media/oxta/desktop-light.png"
+    ],
+    "lockscreen/oxta-lockscreen": [
+      "media/oxta/lockscreen.webp"
+    ],
+    "sidebar/oxta-widgets": [
+      "media/oxta/notification-center.webp"
     ]
   },
   "chroma": {
     "desktop": [
-      "media/chroma/desktop-profile.png"
+      "media/chroma/desktop-profile.png",
+      "media/chroma/launcher.webp"
     ],
     "bar": [
       "media/chroma/desktop-profile.png"
@@ -64,7 +73,8 @@
     "desktop": [
       "media/gokko/desktop-widgets.png",
       "media/gokko/settings-menu-bar.png",
-      "media/gokko/control-center.png"
+      "media/gokko/control-center.png",
+      "media/gokko/wallpaper-picker.webp"
     ],
     "bar": [
       "media/gokko/desktop-widgets.png",
@@ -75,6 +85,9 @@
     ],
     "sidebar/gokko-control-center": [
       "media/gokko/control-center.png"
+    ],
+    "wallpaperPicker/gokko-wallpapers": [
+      "media/gokko/wallpaper-picker.webp"
     ]
   },
   "orbit": {
@@ -106,6 +119,98 @@
     "bar": [
       "media/sukunabikona/desktop-bar.png",
       "media/sukunabikona/sidebar.png"
+    ]
+  },
+  "caelestia": {
+    "desktop": [
+      "media/caelestia/bar-bluetooth.webp",
+      "media/caelestia/performance.webp",
+      "media/caelestia/session.webp",
+      "media/caelestia/settings.webp"
+    ]
+  },
+  "dynamic-island": {
+    "desktop": [
+      "media/dynamic-island/desktop.webp",
+      "media/dynamic-island/controls.webp",
+      "media/dynamic-island/launcher.webp"
+    ],
+    "bar": [
+      "media/dynamic-island/desktop.webp",
+      "media/dynamic-island/controls.webp"
+    ],
+    "launcher/dynamic-island": [
+      "media/dynamic-island/launcher.webp"
+    ]
+  },
+  "end-4-pc": {
+    "desktop": [
+      "media/end-4-pc/desktop.webp",
+      "media/end-4-pc/workspace-overview.webp",
+      "media/end-4-pc/calendar-widgets.webp"
+    ],
+    "bar": [
+      "media/end-4-pc/desktop.webp"
+    ],
+    "desktopWidgets/end-4-pc": [
+      "media/end-4-pc/calendar-widgets.webp",
+      "media/end-4-pc/desktop.webp"
+    ],
+    "overview/end-4-pc-overview": [
+      "media/end-4-pc/workspace-overview.webp"
+    ]
+  },
+  "hakuspace": {
+    "desktop": [
+      "media/hakuspace/hikai-1.webp",
+      "media/hakuspace/hikai-2.webp"
+    ],
+    "bar": [
+      "media/hakuspace/hikai-1.webp",
+      "media/hakuspace/hikai-2.webp"
+    ]
+  },
+  "minflair": {
+    "desktop": [
+      "media/minflair/convex.webp",
+      "media/minflair/island.webp",
+      "media/minflair/gaming.webp",
+      "media/minflair/settings.webp",
+      "media/minflair/pomodoro.webp"
+    ],
+    "bar": [
+      "media/minflair/convex.webp",
+      "media/minflair/island.webp",
+      "media/minflair/gaming.webp"
+    ],
+    "settings/minflair-settings": [
+      "media/minflair/settings.webp"
+    ]
+  },
+  "tansu": {
+    "desktop": [
+      "media/tansu/wallpaper-picker.webp",
+      "media/tansu/phone-widgets.webp",
+      "media/tansu/battery-panel.webp",
+      "media/tansu/lock-screen.webp",
+      "media/tansu/phone-dark.webp"
+    ],
+    "bar": [
+      "media/tansu/wallpaper-picker.webp",
+      "media/tansu/phone-widgets.webp"
+    ],
+    "desktopWidgets/tansu-widgets": [
+      "media/tansu/phone-widgets.webp"
+    ],
+    "launcher/tansu-phone": [
+      "media/tansu/phone-widgets.webp",
+      "media/tansu/phone-dark.webp"
+    ],
+    "lockscreen/tansu-lock": [
+      "media/tansu/lock-screen.webp"
+    ],
+    "wallpaperPicker/tansu-wallpapers": [
+      "media/tansu/wallpaper-picker.webp"
     ]
   }
 }

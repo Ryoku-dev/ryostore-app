@@ -1,6 +1,7 @@
 {
   lib,
   appsFlakeRef ? "",
+  hyperionEdition ? false,
   buildGoModule,
   makeWrapper,
   pkg-config,
@@ -84,6 +85,7 @@ buildGoModule rec {
   postFixup = ''
     wrapProgram "$out/bin/ryomarket" \
       --set RYOMARKET_APPS_FLAKE "${appsFlakeRef}" \
+      --set RYOMARKET_EDITION "${if hyperionEdition then "hyperion" else "default"}" \
       --set RYOSTORE_CONTENT_ROOT "$content/share/ryostore" \
       --set RYOSTORE_CONTENT_HELPER "$out/bin/ryostore-content" \
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath [
@@ -100,7 +102,7 @@ buildGoModule rec {
 
   meta = {
     description = "Ryoku-native application marketplace";
-    homepage = "https://github.com/aethctl/ryomarket";
+    homepage = "https://github.com/Ryoku-dev/ryostore-attempt-3";
     license = lib.licenses.gpl3Only;
     platforms = lib.platforms.linux;
     mainProgram = "ryomarket";

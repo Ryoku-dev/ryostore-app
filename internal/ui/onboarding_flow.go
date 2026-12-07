@@ -1,7 +1,12 @@
 package ui
 
 import (
+	"gioui.org/io/clipboard"
 	"image"
+	"io"
+	"os"
+	"strings"
+	"time"
 
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -43,11 +48,7 @@ func (a *App) setupChoice(yes bool) {
 			a.finishSetup()
 			return
 		}
-		if catalog.NixAvailable() {
-			a.setupNix.Value = true
-			a.finishSetup()
-			return
-		}
+
 		a.startNixBootstrap()
 	}
 	if a.win != nil {
@@ -58,9 +59,18 @@ func (a *App) setupChoice(yes bool) {
 func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 	titles := []string{"Ricing?", "Scared of the Terminal?", "Unlock Nix packages."}
 	descriptions := []string{"Would you like to browse and install subshells, bars, themes, preset rices, fastfetches and more?", "Would you like to install third party applications from verified + trusted repositories?", "Install the Nix package manager alongside your current distribution to access tens of thousands of Nixpkgs packages and flakes. Flatpak remains available."}
-	yes := []string{"Enable customisation", "Enable applications", "Install Nix"}
+	yes := []string{"Enable customisation", "Enable applications", "Check installation"}
 	no := []string{"Not now", "Not now", "Use Flatpak only"}
 	step := min(max(a.welcomeStep, 0), 2)
+	if step == 2 && !a.bootstrapBusy && a.win != nil {
+		if !gtx.Now.Before(a.nixCheckAt) {
+			a.nixCheckAt = gtx.Now.Add(5 * time.Second)
+			if os.Getenv("RYOMARKET_PREVIEW") != "1" && catalog.DiscoverNix() {
+				a.startNixBootstrap()
+			}
+		}
+		gtx.Execute(op.InvalidateCmd{At: a.nixCheckAt})
+	}
 	return layout.UniformInset(32).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.brand(gtx, false) }),
@@ -88,10 +98,30 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 								layout.Rigid(heading(a.theme, 34, titles[step], colors.bright).Layout),
 								layout.Rigid(layout.Spacer{Height: 12}.Layout),
 								layout.Rigid(label(a.theme, 16, descriptions[step], colors.subtle).Layout),
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+									if step != 2 {
+										return layout.Dimensions{}
+									}
+									return layout.Inset{Top: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+										return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+											layout.Rigid(label(a.theme, 13, "Run this in your terminal as your normal user. Approve sudo when asked.", colors.subtle).Layout),
+											layout.Rigid(layout.Spacer{Height: 8}.Layout),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												return boxed(gtx, colors.bg, mediaBorder(), 10, label(a.theme, 13, nixInstallCommand, colors.bright).Layout)
+											}),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												if a.nixCopy.Clicked(gtx) {
+													gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(nixInstallCommand))})
+												}
+												return button(a.theme, &a.nixCopy, "Copy command", false).Layout(gtx)
+											}),
+										)
+									})
+								}),
 								layout.Rigid(layout.Spacer{Height: 24}.Layout),
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 									if a.bootstrapBusy {
-										return label(a.theme, 14, "Installing Nix. The installer may require administrator authentication.", colors.accent).Layout(gtx)
+										return label(a.theme, 14, "Checking the Nix installation…", colors.accent).Layout(gtx)
 									}
 									if a.setupYes.Clicked(gtx) {
 										a.setupChoice(true)

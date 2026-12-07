@@ -64,6 +64,25 @@ func NativeApplications(ctx context.Context, distro model.Distro) ([]model.Appli
 	return repoPackagesToApps(packages, distro), nil
 }
 
+func DiscoverNix() bool {
+	if NixAvailable() {
+		return true
+	}
+	home, _ := os.UserHomeDir()
+	return discoverNixIn([]string{filepath.Join(home, ".nix-profile", "bin"), "/nix/var/nix/profiles/default/bin", "/run/current-system/sw/bin"})
+}
+
+func discoverNixIn(dirs []string) bool {
+	for _, dir := range dirs {
+		if info, err := os.Stat(filepath.Join(dir, "nix")); err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0111 != 0 {
+			if os.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH")) == nil {
+				return NixAvailable()
+			}
+		}
+	}
+	return false
+}
+
 func NixAvailable() bool {
 	_, err := exec.LookPath("nix")
 	return err == nil

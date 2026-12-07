@@ -7,6 +7,10 @@ import (
 )
 
 func RyokuApplications() []model.Application {
+	if os.Getenv("RYOMARKET_EDITION") == "hyperion" {
+		return hyperionApplications()
+	}
+
 	entries := []struct{ id, name, summary, description, homepage string }{
 		{"ryotunes", "Ryotunes", "Your music, at home in Ryoku.", "Bring your local library and Spotify listening together, settle into Focus Mode, and shape your sound with the built-in equaliser.", "https://github.com/Ryoku-dev/RyotunesNix"},
 		{"ryomanager", "RyoManager", "See what your system is doing.", "Monitor running processes and resource usage, find demanding applications, and keep an eye on your machine through a task manager designed for Ryoku.", "https://github.com/aethctl/ryomanager"},
@@ -45,6 +49,28 @@ func RyokuApplications() []model.Application {
 			}}
 		}
 		apps = append(apps, app)
+	}
+	return apps
+}
+
+func hyperionApplications() []model.Application {
+	ref := os.Getenv("RYOMARKET_APPS_FLAKE")
+	entries := []struct{ id, name, summary, description string }{
+		{"ryotunes", "Ryotunes", "Your music, at home in Ryoku.", "Listen to local music and streaming services with Hyperion's native music player."},
+		{"ryomanager", "RyoManager", "See what your system is doing.", "Monitor processes and system resources."},
+		{"ryoport", "Ryoport", "Your virtual machines and remote hosts, together.", "Manage VMs and remote SSH connections. Local virtual machines require KVM access."},
+		{"waifu2x-ncnn-vulkan", "waifu2x", "Sharper screenshots and wallpapers.", "GPU image upscaling for Ryoshot and Ryowalls."},
+		{"qmk-hid", "QMK HID", "Talk to your QMK keyboard.", "Manage supported keyboard lighting and layers."},
+	}
+	apps := make([]model.Application, 0, len(entries))
+	for _, e := range entries {
+		item := model.Application{ID: "ryoku:" + e.id, Name: e.name, Summary: e.summary, Description: e.description, Developer: "Ryoku", Homepage: "https://github.com/Ryoku-dev/Ryoku-on-NixOS/tree/feature/hyperion-v2-nixos", Categories: []string{"Ryoku"}, Ecosystem: &model.EcosystemInfo{Status: "Upcoming", Reason: "Hyperion NixOS packages require the packaged store on x86_64.", PackageOutput: "packages.x86_64-linux." + e.id}}
+		if ref != "" && runtime.GOARCH == "amd64" {
+			item.Ecosystem.Status = "Available"
+			item.Ecosystem.Reason = "Install independently from the Hyperion NixOS package set."
+			item.Variants = map[model.Distro][]model.Variant{model.DistroNixOS: {{Kind: model.ProviderNixProfile, Package: e.id, FlakeRef: ref, ProfileName: e.id, Label: "Hyperion v2", Official: true, Recommended: true}}}
+		}
+		apps = append(apps, item)
 	}
 	return apps
 }

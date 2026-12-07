@@ -7,6 +7,9 @@ prefix="${PREFIX:-$HOME/.local}"
 cd "$repo_dir"
 make build
 
+install -d "$prefix/share/ryostore"
+cp -R content/. "$prefix/share/ryostore/"
+install -Dm755 build/ryostore-content "$prefix/bin/ryostore-content"
 install -Dm755 build/ryomarket "$prefix/bin/ryomarket"
 install -Dm755 build/ryomarket-portable "$prefix/bin/ryomarket-portable"
 install -Dm644 packaging/dev.ryoku.Ryomarket.desktop "$prefix/share/applications/dev.ryoku.Ryomarket.desktop"

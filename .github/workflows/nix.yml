@@ -1,7 +1,7 @@
 name: Nix package
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**', 'fix/**']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -21,6 +21,11 @@ jobs:
         run: nix develop -c go vet ./...
       - name: Test managed installer ownership and rollback
         run: nix develop -c python3 scripts/test-flake-installer.py
+      - name: Test bundled content installation and GUI installer bridge
+        run: |
+          nix develop -c go build -o "$RUNNER_TEMP/ryostore-content" ./cmd/ryostore-content
+          nix develop -c python3 tools/test-content.py "$RUNNER_TEMP/ryostore-content"
+          RYOSTORE_TEST_HELPER="$RUNNER_TEMP/ryostore-content" nix develop -c go test ./internal/desktopcatalog -run '^TestBundledInstallIntegration$' -count=1 -v
       - name: Build and inspect desktop package
         run: nix build .#checks.x86_64-linux.package-layout
 

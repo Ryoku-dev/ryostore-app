@@ -23,11 +23,12 @@ import (
 var navigationIcons = func() map[string]*widget.Icon {
 	out := map[string]*widget.Icon{}
 	for name, data := range map[string][]byte{
-		viewDiscover: icons.ActionExplore, viewBrowse: icons.ActionViewModule,
+		viewDiscover: icons.ActionExplore, viewBrowse: icons.ActionViewModule, viewCreators: icons.SocialPeople,
 		"tree-folder": icons.FileFolder, "tree-folder-open": icons.FileFolderOpen, "tree-down": icons.NavigationExpandMore,
 		"promo-play": icons.AVPlayArrow, "promo-pause": icons.AVPause,
 		"group:custom": icons.FileFolderOpen, "group:software": icons.FileFolderOpen, "group:library": icons.FileFolderOpen,
 		desktopPrefix + "subshells": icons.HardwareDesktopWindows, desktopPrefix + "bar": icons.ActionViewDay, desktopPrefix + "colorscheme": icons.ImagePalette, desktopPrefix + "launcher": icons.NavigationApps, desktopPrefix + "desktopWidgets": icons.ActionDashboard, desktopPrefix + "dock": icons.HardwareDock, "software:apps": icons.ActionExtension, "software:flatpak": icons.FileCloudDownload, "more-components": icons.NavigationExpandMore,
+		desktopPrefix + "fastfetch":       icons.HardwareComputer,
 		desktopPrefix + "all":             icons.ActionViewModule,
 		desktopPrefix + "settings":        icons.ActionSettings,
 		desktopPrefix + "notification":    icons.SocialNotifications,

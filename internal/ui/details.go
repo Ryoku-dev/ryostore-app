@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"gioui.org/f32"
-	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -18,7 +17,6 @@ import (
 	"gioui.org/widget/material"
 
 	"github.com/Ryoku-dev/ryomarket/internal/model"
-	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
@@ -126,100 +124,25 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 	similar := a.similarApplications(item)
 	indices := a.screenshotIndices(item.ID)
 
-	topBar := func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return marketButton{theme: a.theme, click: &a.backButton, text: "← Back", Inset: layout.Inset{Top: 6, Bottom: 6, Left: 12, Right: 12}}.Layout(gtx)
-			}),
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{} }),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return statusBadge(gtx, a.theme, strings.ToUpper(catLabel), colors.subtle, colors.surface2)
-			}),
-			layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return statusBadge(gtx, a.theme, sourceLabel, colors.accent, blendColor(colors.surface2, colors.accent, 0.14))
-			}),
-		)
-	}
-
+	a.loadLocalPreview(item.ID)
+	indices = a.screenshotIndices(item.ID)
 	heroCard := func(gtx layout.Context) layout.Dimensions {
-		return a.staggerReveal(gtx, a.appDetailMotionStart, 0, 0, 14, 280*time.Millisecond, 45*time.Millisecond, func(gtx layout.Context) layout.Dimensions {
-			return cutPanel(gtx, colors.surface, colors.line, 8, func(gtx layout.Context) layout.Dimensions {
-				dims := layout.UniformInset(unit.Dp(18)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							return cutPanel(gtx, blendColor(colors.surface2, colors.accent, 0.08), colors.line, 8, func(gtx layout.Context) layout.Dimensions {
-								side := gtx.Dp(78)
-								gtx.Constraints = layout.Exact(image.Pt(side, side))
-								return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-									return a.applicationIcon(gtx, item, 62)
-								})
-							})
-						}),
-						layout.Rigid(layout.Spacer{Width: unit.Dp(18)}.Layout),
-						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-										layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-											l := heading(a.theme, unit.Sp(26), display.Name, colors.bright)
-											l.MaxLines = 1
-											return l.Layout(gtx)
-										}),
-										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-											if !installed {
-												return layout.Dimensions{}
-											}
-											return layout.Inset{Left: unit.Dp(10)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-												return statusBadge(gtx, a.theme, "Installed", colors.ok, blendColor(colors.surface2, colors.ok, 0.14))
-											})
-										}),
-									)
-								}),
-								layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									dev := display.Developer
-									if dev == "" {
-										dev = "Independent"
-									}
-									metaLine := dev
-									if hasVariant && activeVariant.Version != "" {
-										metaLine += " · v" + activeVariant.Version
-									}
-									return monoLabel(a.theme, unit.Sp(11), metaLine, colors.subtle).Layout(gtx)
-								}),
-								layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									if strings.TrimSpace(display.Summary) == "" {
-										return layout.Dimensions{}
-									}
-									l := label(a.theme, unit.Sp(13), display.Summary, colors.cream)
-									l.MaxLines = 2
-									return l.Layout(gtx)
-								}),
-							)
-						}),
-					)
-				})
-				tickP := float32(1)
-				if !a.motionReduced() && !a.appDetailMotionStart.IsZero() {
-					elapsed := float32(gtx.Now.Sub(a.appDetailMotionStart)) / float32(340*time.Millisecond)
-					if elapsed < 1 {
-						tickP = anim.EaseChisel(max(0, elapsed))
-						gtx.Execute(op.InvalidateCmd{})
-					}
-				}
-				drawAnimatedCornerTicks(gtx, dims.Size, colors.strong, tickP)
-				return dims
-			})
-		})
-	}
-
-	galleryBlock := func(gtx layout.Context) layout.Dimensions {
-		if len(indices) == 0 {
-			return layout.Dimensions{}
+		dev := display.Developer
+		version := ""
+		if hasVariant && activeVariant.Version != "" {
+			version = "v" + activeVariant.Version
 		}
-		return a.detailGallery(gtx, item)
+
+		return a.listingHero(gtx, item.ID, display.Name, dev, version, len(indices), func(gtx layout.Context, index int, fit widget.Fit) layout.Dimensions {
+			if index < len(indices) {
+				if shot, ok := a.screenshot(item.ID, indices[index]); ok {
+					return widget.Image{Src: shot, Fit: fit, Position: layout.Center}.Layout(gtx)
+				}
+			}
+			return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return a.applicationIcon(gtx, item, 124)
+			})
+		}, func(gtx layout.Context) layout.Dimensions { return a.heroControl(gtx, &a.backButton, "← Back") })
 	}
 
 	aboutBlock := func(gtx layout.Context) layout.Dimensions {
@@ -345,70 +268,26 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 		})
 	}
 
-	if gtx.Constraints.Max.X >= gtx.Dp(unit.Dp(860)) {
-		railW := min(gtx.Dp(350), max(gtx.Dp(290), gtx.Constraints.Max.X*33/100))
-		gap := gtx.Dp(20)
-		primaryW := max(1, gtx.Constraints.Max.X-railW-gap)
-		primaryGTX := gtx
-		primaryGTX.Constraints.Max.X = primaryW
-
-		leftRows := []layout.Widget{
-			topBar,
-			heroCard,
-		}
-		if len(indices) > 0 {
-			leftRows = append(leftRows, galleryBlock)
-		}
-		if strings.TrimSpace(display.Description) != "" && strings.TrimSpace(display.Description) != strings.TrimSpace(display.Summary) {
-			leftRows = append(leftRows, aboutBlock)
-		}
-		if len(similar) > 0 {
-			leftRows = append(leftRows, similarBlock(primaryGTX))
-		}
-
-		rightRows := []layout.Widget{
-			func(gtx layout.Context) layout.Dimensions {
-				return a.staggerReveal(gtx, a.appDetailMotionStart, 1, 18, 0, 280*time.Millisecond, 45*time.Millisecond, actionCard)
-			},
-			func(gtx layout.Context) layout.Dimensions {
-				return a.staggerReveal(gtx, a.appDetailMotionStart, 2, 18, 0, 280*time.Millisecond, 45*time.Millisecond, func(gtx layout.Context) layout.Dimensions {
-					return a.installationPanel(gtx, item, selected)
-				})
-			},
-			func(gtx layout.Context) layout.Dimensions {
-				return a.staggerReveal(gtx, a.appDetailMotionStart, 3, 18, 0, 280*time.Millisecond, 45*time.Millisecond, specsCard)
-			},
-		}
-
-		return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return a.detailList.Layout(gtx, len(leftRows), func(gtx layout.Context, i int) layout.Dimensions {
-					return layout.Inset{Bottom: unit.Dp(16)}.Layout(gtx, leftRows[i])
-				})
-			}),
-			layout.Rigid(layout.Spacer{Width: unit.Dp(20)}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				gtx.Constraints.Min.X = railW
-				gtx.Constraints.Max.X = railW
-				return a.appRailList.Layout(gtx, len(rightRows), func(gtx layout.Context, i int) layout.Dimensions {
-					return layout.Inset{Bottom: unit.Dp(14)}.Layout(gtx, rightRows[i])
-				})
-			}),
-		)
-	}
-
-	// Narrow stacked layout
-	rows := []layout.Widget{
-		topBar,
-		heroCard,
-		actionCard,
-	}
-	if len(indices) > 0 {
-		rows = append(rows, galleryBlock)
+	rows := []layout.Widget{heroCard}
+	if strings.TrimSpace(display.Summary) != "" {
+		rows = append(rows, label(a.theme, 14, display.Summary, colors.bright).Layout)
 	}
 	rows = append(rows, func(gtx layout.Context) layout.Dimensions {
-		return a.installationPanel(gtx, item, selected)
+		if gtx.Constraints.Max.X < gtx.Dp(720) {
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(actionCard),
+				layout.Rigid(layout.Spacer{Height: 12}.Layout),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.installationPanel(gtx, item, selected) }),
+			)
+		}
+		return layout.Flex{}.Layout(gtx,
+			layout.Flexed(0.56, actionCard),
+			layout.Rigid(layout.Spacer{Width: 14}.Layout),
+			layout.Flexed(0.44, func(gtx layout.Context) layout.Dimensions { return a.installationPanel(gtx, item, selected) }),
+		)
 	})
+	rows = append(rows, specsCard)
+
 	if strings.TrimSpace(display.Description) != "" && strings.TrimSpace(display.Description) != strings.TrimSpace(display.Summary) {
 		rows = append(rows, aboutBlock)
 	}
@@ -416,7 +295,10 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 		rows = append(rows, similarBlock(gtx))
 	}
 	return a.detailList.Layout(gtx, len(rows), func(gtx layout.Context, i int) layout.Dimensions {
-		return layout.Inset{Bottom: unit.Dp(14)}.Layout(gtx, rows[i])
+		if i == 0 {
+			return layout.Inset{Bottom: 14}.Layout(gtx, rows[i])
+		}
+		return layout.Inset{Left: 22, Right: 22, Bottom: 14}.Layout(gtx, rows[i])
 	})
 }
 
@@ -457,109 +339,6 @@ func (a *App) similarAppCard(gtx layout.Context, item model.Application) layout.
 			})
 		})
 	})
-}
-
-func (a *App) detailGallery(gtx layout.Context, item model.Application) layout.Dimensions {
-	indices := a.screenshotIndices(item.ID)
-	count := len(indices)
-	if count == 0 {
-		return layout.Dimensions{}
-	}
-	a.galleryIndex = min(a.galleryIndex, count-1)
-	if count > 1 {
-		if a.galleryPrevious.Clicked(gtx) {
-			a.setGalleryIndex(a.galleryIndex-1, count, gtx.Now)
-		}
-		if a.galleryNext.Clicked(gtx) {
-			a.setGalleryIndex(a.galleryIndex+1, count, gtx.Now)
-		}
-	}
-
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			dims, _ := a.apertureReveal(gtx, a.appDetailMotionStart, func(gtx layout.Context) layout.Dimensions {
-				height := unit.Dp(min(400, float32(gtx.Constraints.Max.X)/max(gtx.Metric.PxPerDp, 1)*0.58))
-				size := image.Pt(gtx.Constraints.Max.X, gtx.Dp(height))
-				if size.X <= 0 || size.Y <= 0 {
-					return layout.Dimensions{}
-				}
-				gtx.Constraints = layout.Exact(size)
-				return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
-					fromIdx := min(a.galleryFrom, count-1)
-					a.gallerySlide(gtx,
-						func(gtx layout.Context) layout.Dimensions { return a.previewImage(gtx, item, indices[fromIdx]) },
-						func(gtx layout.Context) layout.Dimensions { return a.previewImage(gtx, item, indices[a.galleryIndex]) },
-					)
-					if count > 1 {
-						side := gtx.Dp(34)
-						for i, click := range []*widget.Clickable{&a.galleryPrevious, &a.galleryNext} {
-							x := gtx.Dp(10)
-							iconID, name := "collapse", "Previous screenshot"
-							if i == 1 {
-								x = size.X - side - gtx.Dp(10)
-								iconID, name = "expand", "Next screenshot"
-							}
-							off := op.Offset(image.Pt(x, (size.Y-side)/2)).Push(gtx.Ops)
-							ctx := gtx
-							ctx.Constraints = layout.Exact(image.Pt(side, side))
-							click.Layout(ctx, func(gtx layout.Context) layout.Dimensions {
-								semantic.LabelOp(name).Add(gtx.Ops)
-								bg := withAlpha(colors.bg, 150)
-								fg := colors.bright
-								if click.Hovered() || gtx.Focused(click) {
-									bg = withAlpha(colors.bg, 220)
-									fg = colors.accent
-								}
-								kit.Fill(gtx, sharedTheme, image.Rectangle{Max: gtx.Constraints.Min}, gtx.Dp(6), bg)
-								return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-									gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(20), gtx.Dp(20)))
-									return navigationIcons[iconID].Layout(gtx, fg)
-								})
-							})
-							off.Pop()
-						}
-					}
-					drawCornerTicks(gtx, size, colors.strong)
-					return layout.Dimensions{Size: size}
-				})
-			})
-			return dims
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			if count < 2 {
-				return layout.Dimensions{}
-			}
-			var thumbs []layout.FlexChild
-			for i := 0; i < count; i++ {
-				i := i
-				thumbs = append(thumbs, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					click := a.galleryThumbButton(item.ID, i)
-					if click.Clicked(gtx) {
-						a.setGalleryIndex(i, count, gtx.Now)
-					}
-					active := i == a.galleryIndex
-					border := colors.line
-					if active {
-						border = colors.accent
-					} else if click.Hovered() || gtx.Focused(click) {
-						border = colors.strong
-					}
-					return layout.Inset{Right: unit.Dp(8)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-						return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-							thumbSize := image.Pt(gtx.Dp(88), gtx.Dp(52))
-							gtx.Constraints = layout.Exact(thumbSize)
-							return mediaSurface(gtx, colors.surface2, border, func(gtx layout.Context) layout.Dimensions {
-								return a.previewImage(gtx, item, indices[i])
-							})
-						})
-					})
-				}))
-			}
-			return layout.Inset{Top: unit.Dp(10)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Alignment: layout.Middle}.Layout(gtx, thumbs...)
-			})
-		}),
-	)
 }
 
 func (a *App) applicationAbout(gtx layout.Context, item model.Application) layout.Dimensions {

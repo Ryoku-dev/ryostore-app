@@ -43,7 +43,7 @@ func ReadReceipts(root string) ([]Receipt, []string) {
 		}
 	}
 	for source, dir := range roots {
-		for _, category := range []string{"subshells", "barstyles"} {
+		for _, category := range []string{"subshells", "barstyles", "fastfetch"} {
 			files, err := os.ReadDir(filepath.Join(dir, category))
 			if err != nil && !os.IsNotExist(err) {
 				problems = append(problems, err.Error())
@@ -91,7 +91,7 @@ func ReadReceipts(root string) ([]Receipt, []string) {
 }
 
 func (r Receipt) Holds(e Entry) bool {
-	if r.ID != e.Release.ID {
+	if r.ID != e.Release.ID || (r.Category == "fastfetch") != (e.Category == "fastfetch") {
 		return false
 	}
 	if e.Part == "" {

@@ -17,6 +17,7 @@ for program in ryomarket ryomarket-portable ryomarket-nix ryostore-content; do
 done
 cp -a content/. "$stage/share/ryostore/"
 cmp internal/desktopcatalog/registry.json "$stage/share/ryostore/subshells/registry.json"
+cmp internal/desktopcatalog/fastfetch.json "$stage/share/ryostore/fastfetch/registry.json"
 python3 tools/test-content.py "$stage/bin/ryostore-content" "$stage/share/ryostore"
 install -Dm644 LICENSE "$stage/share/licenses/ryomarket/LICENSE"
 install -Dm644 cmd/ryostore-content/LICENSE "$stage/share/licenses/ryomarket/Content-engine-LICENSE"

@@ -13,6 +13,9 @@ import (
 //go:embed registry.json
 var registry []byte
 
+//go:embed fastfetch.json
+var fastfetchRegistry []byte
+
 //go:embed artwork.json
 var artworkRegistry []byte
 
@@ -58,7 +61,7 @@ type Category struct{ ID, Label string }
 var Categories = []Category{
 	{"subshells", "Subshells"}, {"bar", "Bars"}, {"colorscheme", "Colour themes"},
 	{"launcher", "App launchers"}, {"desktopWidgets", "Widgets"}, {"dock", "Docks"},
-	{"settings", "Settings panels"}, {"notification", "Notifications"},
+	{"fastfetch", "Fastfetch"}, {"settings", "Settings panels"}, {"notification", "Notifications"},
 	{"preset", "Presets"}, {"lockscreen", "Lock screens"}, {"wallpaperPicker", "Wallpaper pickers"},
 	{"sidebar", "Sidebars"}, {"osd", "On-screen displays"}, {"powerMenu", "Power menus"},
 	{"clipboard", "Clipboard panels"}, {"recording", "Recording panels"}, {"overview", "Overviews"},
@@ -118,6 +121,27 @@ func Load() ([]Entry, error) {
 			return nil, fmt.Errorf("artwork for unknown collection %q", id)
 		}
 	}
+	fastfetch, err := ParseFastfetch(fastfetchRegistry)
+	if err != nil {
+		return nil, err
+	}
+	return append(entries, fastfetch...), nil
+}
+
+func ParseFastfetch(data []byte) ([]Entry, error) {
+	var doc struct{ Fastfetch []Release }
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	var entries []Entry
+	for _, r := range doc.Fastfetch {
+		if !validPath(r.ID) || strings.Contains(r.ID, "/") || r.Name == "" || r.Version == "" || r.Path != "fastfetch/"+r.ID || !validPath(r.Manifest) || !digest(r.ManifestSHA) || seen[r.ID] || len(r.Parts) > 0 {
+			return nil, fmt.Errorf("invalid fastfetch release %q", r.ID)
+		}
+		seen[r.ID] = true
+		entries = append(entries, Entry{Release: r, Category: "fastfetch", Name: r.Name})
+	}
 	return entries, nil
 }
 
@@ -164,7 +188,26 @@ func Parse(data []byte) ([]Entry, error) {
 	return entries, nil
 }
 
-func (e Entry) ID() string { return e.Release.ID + ":" + e.Part }
+func (e Entry) ProductCategory() string {
+	if e.Category == "fastfetch" {
+		return "fastfetch"
+	}
+	return "subshells"
+}
+
+func (e Entry) CreditID() string {
+	if e.Category == "fastfetch" {
+		return "fastfetch:" + e.Release.ID
+	}
+	return "desktop:" + e.Release.ID
+}
+
+func (e Entry) ID() string {
+	if e.Category == "fastfetch" {
+		return "fastfetch:" + e.Release.ID
+	}
+	return e.Release.ID + ":" + e.Part
+}
 
 func (e Entry) Artwork() []string {
 	if e.Release.ArtworkByPart != nil {

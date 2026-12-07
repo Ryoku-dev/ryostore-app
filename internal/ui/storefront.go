@@ -94,12 +94,17 @@ func (a *App) editorialStorefront(gtx layout.Context) layout.Dimensions {
 			},
 		})
 	}
+	if len(a.officialShowcaseApps()) > 0 {
+		blocks = append(blocks, discoverBlock{build: func(mark string) layout.Widget {
+			return func(gtx layout.Context) layout.Dimensions { return a.officialShowcase(gtx, mark) }
+		}})
+	}
 	for _, spec := range []struct {
 		title string
 		ids   []string
 		flat  bool
 	}{
-		{"Hyperion apps", []string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryoport", "ryoku:waifu2x-ncnn-vulkan", "ryoku:qmk-hid"}, false},
+
 		{"Creative tools", []string{"krita", "inkscape", "kdenlive", "obs-studio", "audacity", "io.github.mifi.losslesscut"}, false},
 		{"Gaming", []string{"com.valvesoftware.Steam", "net.lutris.Lutris", "com.heroicgameslauncher.hgl", "com.usebottles.bottles", "org.prismlauncher.PrismLauncher", "godot"}, true},
 		{"Everyday software", []string{"firefox", "libreoffice", "md.obsidian.Obsidian", "thunderbird", "com.vscodium.codium", "dev.zed.Zed"}, false},
@@ -327,7 +332,7 @@ func (a *App) discoveryTile(gtx layout.Context, item model.Application, flat boo
 	if click.Hovered() || gtx.Focused(click) {
 		bg = blendColor(bg, colors.accent, 0.07)
 	}
-	gtx.Constraints.Min.Y = gtx.Dp(unit.Dp(92))
+	gtx.Constraints.Min.Y = gtx.Dp(unit.Dp(102))
 	gtx.Constraints.Max.Y = gtx.Constraints.Min.Y
 	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		semantic.LabelOp(item.Name + ", " + item.Summary).Add(gtx.Ops)
@@ -392,6 +397,9 @@ func (a *App) navigate(view string) {
 	a.category = "All"
 	a.selectedID = ""
 	a.desktopSelected = ""
+	a.creatorSelected = ""
+	a.creatorName = ""
+	a.creatorList.Position = layout.Position{}
 	a.desktopList.Position = layout.Position{}
 	a.desktopDetailList.Position = layout.Position{}
 	a.pending = nil

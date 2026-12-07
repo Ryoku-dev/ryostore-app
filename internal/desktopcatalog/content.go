@@ -76,6 +76,9 @@ func ArtworkPath(rel string) (string, error) {
 }
 
 func InstallParts(e Entry) ([]string, error) {
+	if e.Category == "fastfetch" {
+		return nil, nil
+	}
 	if e.Part != "" {
 		if _, ok := e.Release.Parts[e.Part]; !ok {
 			return nil, fmt.Errorf("unknown component")
@@ -127,7 +130,15 @@ func Install(ctx context.Context, e Entry) error {
 	if !filepath.IsAbs(helper) {
 		return fmt.Errorf("invalid content installer path")
 	}
-	args := []string{"install", root, e.Release.ID, e.Release.Version, e.Release.ManifestSHA}
+	command := "install"
+	if e.Category == "fastfetch" {
+		command = "install-fastfetch"
+		data, err := os.ReadFile(filepath.Join(root, "fastfetch", "registry.json"))
+		if err != nil || !bytes.Equal(data, fastfetchRegistry) {
+			return fmt.Errorf("Fastfetch catalogue and content versions differ")
+		}
+	}
+	args := []string{command, root, e.Release.ID, e.Release.Version, e.Release.ManifestSHA}
 	args = append(args, parts...)
 	cmd := exec.CommandContext(ctx, helper, args...)
 	var out limitedOutput

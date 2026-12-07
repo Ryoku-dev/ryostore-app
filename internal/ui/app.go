@@ -111,6 +111,9 @@ type App struct {
 	navSelection                                   railSelection
 	desktopEntries                                 []desktopcatalog.Entry
 	desktopSelected                                string
+	creatorSelected                                string
+	creatorName                                    string
+	creatorList                                    layout.List
 	desktopList                                    layout.List
 	desktopDetailList                              layout.List
 	detailMotionStart                              time.Time
@@ -330,6 +333,7 @@ func Run() error {
 		imageFailedAt:     map[string]time.Time{},
 		desktopEntries:    desktopEntries,
 		desktopList:       layout.List{Axis: layout.Vertical},
+		creatorList:       layout.List{Axis: layout.Vertical},
 		desktopDetailList: layout.List{Axis: layout.Vertical},
 		appRailList:       layout.List{Axis: layout.Vertical},
 		desktopButtons:    map[string]*widget.Clickable{},
@@ -620,7 +624,13 @@ func (a *App) layout(gtx layout.Context) layout.Dimensions {
 
 func (a *App) searchBox(gtx layout.Context) layout.Dimensions {
 	hint := "Search applications"
-	if isDesktopView(a.view) || !a.softwareEnabled() {
+	if a.view == viewCreators {
+		hint = "Search creators"
+		if a.creatorSelected != "" {
+			hint = "Search submissions"
+		}
+	}
+	if a.view != viewCreators && (isDesktopView(a.view) || !a.softwareEnabled()) {
 		hint = "Search customisation"
 	}
 	a.searchFocusMotion.Duration = 180 * time.Millisecond
@@ -665,7 +675,7 @@ func (a *App) searchBox(gtx layout.Context) layout.Dimensions {
 }
 
 func (a *App) framedSheet(gtx layout.Context) layout.Dimensions {
-	if a.query.Text() != a.lastQuery && strings.TrimSpace(a.query.Text()) != "" && a.view != viewBrowse && !isDesktopView(a.view) {
+	if a.query.Text() != a.lastQuery && strings.TrimSpace(a.query.Text()) != "" && a.view != viewBrowse && a.view != viewCreators && !isDesktopView(a.view) {
 		if a.softwareEnabled() {
 			a.view = viewBrowse
 		} else {
@@ -703,7 +713,11 @@ func (a *App) framedSheet(gtx layout.Context) layout.Dimensions {
 		}
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return layout.Inset{Top: 20, Left: inset, Right: inset, Bottom: 12}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				padding := layout.Inset{Top: 20, Left: inset, Right: inset, Bottom: 12}
+				if a.selectedID != "" || a.desktopSelected != "" {
+					padding = layout.Inset{Bottom: 12}
+				}
+				return padding.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 					return a.navigationMotion(gtx, func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 							layout.Rigid(a.header),
@@ -728,6 +742,9 @@ func (a *App) header(gtx layout.Context) layout.Dimensions {
 		return layout.Dimensions{}
 	}
 	title := "Discover"
+	if a.view == viewCreators {
+		title = "Creators"
+	}
 	if isDesktopView(a.view) {
 		title = desktopViewLabel(a.view)
 	}
@@ -829,7 +846,7 @@ func (a *App) body(gtx layout.Context) layout.Dimensions {
 	if a.view == "desktop:installed" {
 		return a.desktopInstalled(gtx)
 	}
-	if isDesktopView(a.view) {
+	if isDesktopView(a.view) || (a.view == viewCreators && a.desktopSelected != "") {
 		return a.desktopPage(gtx)
 	}
 	if a.selectedID != "" {
@@ -839,6 +856,8 @@ func (a *App) body(gtx layout.Context) layout.Dimensions {
 		a.selectedID = ""
 	}
 	switch a.view {
+	case viewCreators:
+		return a.creatorPage(gtx)
 	case viewPreferences:
 		return a.preferences(gtx)
 	case viewInstalled:

@@ -47,6 +47,22 @@ class ModularContract(unittest.TestCase):
             self.assertIn(choice, options)
         self.assertIn("iris.surround.musicCustomColour", options)
 
+    def test_wave_and_frame_are_independently_hosted(self):
+        host = (ITEM / "qml/inir/modules/iris/critical/ShellIrisCriticalPanels.qml").read_text()
+        frame = (ITEM / "qml/inir/modules/iris/frame/IrisFrame.qml").read_text()
+        self.assertIn('mode === "widget" || mode === "both"', host)
+        self.assertIn('["frame", "both"].includes', frame)
+        self.assertIn("mask: Region {}", host)
+        self.assertIn("WlrKeyboardFocus.None", host)
+        self.assertIn("OrganicEdgeWidget {", host)
+
+    def test_original_widget_can_render_material_body(self):
+        provider = (ITEM / "qml/components/desktopWidgets/inir/IrisFaceProvider.qml").read_text()
+        widget = (ITEM / "qml/components/desktopWidgets/inir/Widget.qml").read_text()
+        self.assertIn("!prov.ryokuStyle", provider)
+        self.assertIn("!prov.widget.irisFaced", provider)
+        self.assertIn("!adapter.renderMaterial", widget)
+
     def test_contribution_ids_stay_compatible(self):
         provides = tomllib.loads((ITEM / 'item.toml').read_text())['provides']
         self.assertEqual([x['id'] for x in provides['dock']], ['shima'])

@@ -11,6 +11,7 @@ import inir.modules.iris.control
 import inir.modules.iris.background
 import inir.modules.iris.frame
 import inir.modules.background.widgets
+import "../../background/widgets/OrganicEdgeConfig.js" as EdgeConfig
 import shell.services as Ryoku
 
 QtObject {
@@ -31,6 +32,7 @@ QtObject {
         if (spec.nightLight === "on") return Nightlight.active
         if (spec.nightLight === "warmth") return Nightlight.temperature
         if (spec.nightLight === "schedule") return Nightlight.scheduled
+        if (spec.wavePresets) return spec.wavePresets.find(entry => Object.keys(entry.values).every(key => root.same(Config.getNestedValue(EdgeConfig.path+"."+key, EdgeConfig.defaults[key]), entry.values[key])))?.name ?? ""
         if (spec.widgetDesign) return DesktopWidgetDesign.current
         if (spec.storePreset) return root.appliedColourTheme
         if (spec.kind === "icon") return IrisPieces.chosenGlyph(String(spec.piece ?? ""))
@@ -49,6 +51,13 @@ QtObject {
         if (spec.nightLight === "on") Nightlight.setActive(Boolean(next))
         else if (spec.nightLight === "warmth") Nightlight.setTemperature(Math.round(Number(next)))
         else if (spec.nightLight === "schedule") Nightlight.setScheduled(Boolean(next))
+        else if (spec.wavePresets) {
+            const preset = spec.wavePresets.find(entry => entry.name === String(next))
+            if (!preset) return
+            const updates = ({})
+            for (const key of Object.keys(preset.values)) updates[EdgeConfig.path+"."+key] = preset.values[key]
+            Config.setNestedValues(updates)
+        }
         else if (spec.widgetDesign) DesktopWidgetDesign.apply(String(next))
         else if (spec.storePreset) Quickshell.execDetached(["ryoku-shell", "shells", "apply", "iris", String(next)])
         else if (spec.kind === "icon") IrisPieces.setGlyph(String(spec.piece ?? ""), String(next ?? ""))
@@ -222,6 +231,39 @@ QtObject {
             },
             get swatch() { return of(theme.roles.mPrimary, IrisStyle.identity.gray) } }
     })
+    function waveEnabled(): bool {
+        return Boolean(Config.options?.background?.edgeWidgets?.organic?.enable)
+            && ["widget", "both"].includes(String(Config.options?.iris?.surround?.music ?? "frame"))
+    }
+    function frameEnabled(): bool {
+        return Boolean(Config.options?.background?.edgeWidgets?.organic?.enable)
+            && Boolean(Config.options?.iris?.surround?.enable)
+            && ["frame", "both"].includes(String(Config.options?.iris?.surround?.music ?? "frame"))
+    }
+
+    function waveRange(group, spec): var {
+        return {section: "frameMusic", group: group, label: spec.label,
+            path: EdgeConfig.path + "." + spec.key, kind: "range",
+            min: spec.min, max: spec.max, step: spec.step, unit: " " + spec.unit,
+            fallback: EdgeConfig.defaults[spec.key], showIf: () => root.waveEnabled()}
+    }
+    function waveChoice(group, label, key, choices): var {
+        return {section: "frameMusic", group: group, label: label,
+            path: EdgeConfig.path + "." + key, kind: "choice",
+            fallback: EdgeConfig.defaults[key], choices: choices,
+            showIf: () => root.waveEnabled()}
+    }
+    function choicesFor(values): var {
+        return values.map(value => ({label: value.name, value: value.value}))
+    }
+    readonly property var waveTuningRows: [].concat(
+        ["primaryColor", "secondaryColor", "tertiaryColor"].map((key, index) => ({section:"frameMusic", group:"Wave colours", label:["Primary colour","Secondary colour","Tertiary colour"][index], path:EdgeConfig.path+"."+key, kind:"text", fallback:EdgeConfig.defaults[key], placeholder:EdgeConfig.defaults[key], showIf: () => root.waveEnabled() && String(Config.getNestedValue(EdgeConfig.path+".palette","theme")) === "custom"})),
+        EdgeConfig.geometry.map(spec => root.waveRange("Wave geometry", spec)),
+        EdgeConfig.materialBody.concat(EdgeConfig.materialLight).map(spec => root.waveRange("Wave material", spec)),
+        EdgeConfig.colorTuning.map(spec => root.waveRange("Wave colours", spec)),
+        EdgeConfig.motion.concat(EdgeConfig.idle).map(spec => root.waveRange("Wave motion", spec)),
+        EdgeConfig.audioDynamics.concat(EdgeConfig.audioTone).map(spec => root.waveRange("Wave response", spec))
+    )
     readonly property var studioRows: [
         { target: "material", group: "Colour theme", label: "Colour theme", description: "The palette your shell and apps wear: its colours and light or dark across the desktop.", storePreset: true, kind: "choice", tiles: true, choices: root.colourThemeChoices, keywords: ["palette", "catppuccin", "nord", "gruvbox", "dracula", "rose pine", "tokyo night", "everforest", "kanagawa", "theme", "apps", "terminal", "colours", "colors", "tema", "paleta", "ink"] },
         { target: "material", group: "Look", label: "Look", description: "Ryoku's paper-and-ink language, or the original look Shima is based on (iNiR, by snowarch). Colour, material and glass live on the original look only.", path: "iris.appearance.frontend", kind: "choice", fallback: "ryoku", choices: [{label:"Ryoku",value:"ryoku"},{label:"Original",value:"inir"}] },
@@ -288,16 +330,33 @@ QtObject {
         { target: "material", group: "Frame", label: "Close the shell around the screen", description: "One black band on every edge, with the screen's corners turned inward. Windows and the Island sit inside it.", path: "iris.surround.enable", kind: "switch", fallback: true },
         { target: "material", group: "Frame", label: "Frame width", path: "iris.surround.thickness", visibleWhen: "iris.surround.enable", kind: "range", fallback: 10, min: 4, max: 28, unit: " px" },
         { target: "material", group: "Frame", label: "Screen corners", description: "How round the frame turns inward at the corners of the screen.", path: "iris.surround.radius", visibleWhen: "iris.surround.enable", kind: "range", fallback: 22, min: 0, max: 44, unit: " px" },
-        { section: "frameMusic", group: "On the edges", label: "Music on the edges", description: "Let music swell the Shima frame itself. The frame is enabled under Appearance.", path: "background.edgeWidgets.organic.enable", kind: "switch", fallback: false, keywords: ["music", "frame", "visualizer", "cava"] },
-        { section: "frameMusic", group: "Frame response", label: "Edges", description: "Which sides of the frame move with the music.", path: "iris.surround.musicEdges", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => Boolean(Config.options?.iris?.surround?.enable), kind: "choice", fallback: "sides", choices: [{label:"Left and right",value:"sides"},{label:"Top and bottom",value:"horizontal"},{label:"All four",value:"all"}] },
-        { section: "frameMusic", group: "Frame response", label: "Strength", description: "How far the frame swells into the screen. The default is more visible than before.", path: "iris.surround.musicStrength", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => Boolean(Config.options?.iris?.surround?.enable), kind: "range", fallback: 160, min: 50, max: 300, step: 10, unit: " %" },
-        { section: "frameMusic", group: "Frame response", label: "Sensitivity", description: "How strongly quiet passages move the frame.", path: "iris.surround.musicSensitivity", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => Boolean(Config.options?.iris?.surround?.enable), kind: "range", fallback: 140, min: 50, max: 250, step: 10, unit: " %" },
-        { section: "frameMusic", group: "Frame response", label: "Travel speed", description: "How quickly the swell flows along the edge.", path: "iris.surround.musicSpeed", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => Boolean(Config.options?.iris?.surround?.enable), kind: "range", fallback: 100, min: 40, max: 200, step: 10, unit: " %" },
-        { section: "frameMusic", group: "Finish", label: "Appearance", description: "Sculpted is pure shape. Etched catches a fine line on the inner edge. Satin lets light fall softly across the band.", path: "iris.surround.musicAppearance", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => Boolean(Config.options?.iris?.surround?.enable), kind: "choice", fallback: "etched", choices: [{label:"Sculpted",value:"sculpted"},{label:"Etched",value:"etched"},{label:"Satin",value:"satin"}] },
-        { section: "frameMusic", group: "Finish", label: "Light colour", description: "Pearl follows Shima ink; the other choices follow your theme and wallpaper.", path: "iris.surround.musicColour", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => Boolean(Config.options?.iris?.surround?.enable) && String(Config.options?.iris?.surround?.musicAppearance ?? "etched") !== "sculpted", kind: "choice", fallback: "pearl", choices: [{label:"Pearl",value:"pearl",get swatch() { return IrisStyle.text }},{label:"Accent",value:"accent",get swatch() { return IrisStyle.accent }},{label:"Highlight",value:"highlight",get swatch() { return IrisStyle.secondaryAccent }},{label:"Wallpaper",value:"wallpaper",get swatch() { return IrisStyle.wallpaperLight }},{label:"Matugen",value:"theme",get swatch() { return CavaTheme.themeColors[0] }},{label:"Cava",value:"cava",get swatch() { return CavaTheme.cavaColors[Math.floor(CavaTheme.cavaColors.length / 2)] }},{label:"Custom",value:"custom"}] },
-        { section: "frameMusic", group: "Finish", label: "Custom frame colour", path: "iris.surround.musicCustomColour", kind: "text", fallback: "#e6e1da", placeholder: "#e6e1da", visibleWhen: "iris.surround.musicColour=custom", showIf: () => Boolean(Config.options?.background?.edgeWidgets?.organic?.enable) && Boolean(Config.options?.iris?.surround?.enable) },
-        { section: "frameMusic", group: "Finish", label: "Light", description: "How much of the chosen colour rests on the moving frame.", path: "iris.surround.musicLight", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => Boolean(Config.options?.iris?.surround?.enable) && String(Config.options?.iris?.surround?.musicAppearance ?? "etched") !== "sculpted", kind: "range", fallback: 35, min: 0, max: 100, step: 5, unit: " %", zeroLabel: "Off" },
-        { section: "frameMusic", group: "Finish", label: "Light width", description: "A hairline for Etched, or a wider falloff for Satin.", path: "iris.surround.musicLightWidth", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => Boolean(Config.options?.iris?.surround?.enable) && String(Config.options?.iris?.surround?.musicAppearance ?? "etched") !== "sculpted", kind: "range", fallback: 5, min: 1, max: 18, unit: " px" },
+        { section: "frameMusic", group: "On the edges", label: "Music on the edges", description: "Animate the Organic Edge wave, the Shima frame, or both.", path: "background.edgeWidgets.organic.enable", kind: "switch", fallback: false, keywords: ["music", "frame", "visualizer", "cava"] },
+        { section: "frameMusic", group: "On the edges", label: "Music drives", path: "iris.surround.music", kind: "choice", fallback: "frame", visibleWhen: "background.edgeWidgets.organic.enable", choices: [{label:"The wave",value:"widget"},{label:"The frame",value:"frame"},{label:"Both",value:"both"}] },
+        {section:"frameMusic", group:"Wave presets", label:"Scene", path:EdgeConfig.path+".style", kind:"choice", fallback:"", wavePresets:EdgeConfig.presets, choices:EdgeConfig.presets.map(p => ({label:p.name,value:p.name})), showIf: () => root.waveEnabled()},
+        {section:"frameMusic", group:"Wave presets", label:"Composition", path:EdgeConfig.path+".edges", kind:"choice", fallback:"", wavePresets:EdgeConfig.compositionPresets, choices:EdgeConfig.compositionPresets.map(p => ({label:p.name,value:p.name})), showIf: () => root.waveEnabled()},
+        {section:"frameMusic", group:"Wave presets", label:"Material preset", path:EdgeConfig.path+".style", kind:"choice", fallback:"", wavePresets:EdgeConfig.materialPresets, choices:EdgeConfig.materialPresets.map(p => ({label:p.name,value:p.name})), showIf: () => root.waveEnabled()},
+        {section:"frameMusic", group:"Wave presets", label:"Response preset", path:EdgeConfig.path+".sensitivity", kind:"choice", fallback:"", wavePresets:EdgeConfig.responsePresets, choices:EdgeConfig.responsePresets.map(p => ({label:p.name,value:p.name})), showIf: () => root.waveEnabled()},
+        { section: "frameMusic", group: "Wave geometry", label: "Wave edges", path: EdgeConfig.path + ".edges", kind: "pieces", fallback: ["bottom"], choices: [{label:"Top",value:"top"},{label:"Right",value:"right"},{label:"Bottom",value:"bottom"},{label:"Left",value:"left"}], showIf: () => root.waveEnabled() },
+        root.waveChoice("Wave geometry", "Corners", "joinMode", [{label:"Connected",value:"auto"},{label:"Separate",value:"separate"}]),
+        root.waveChoice("Wave material", "Material", "style", [{label:"Silk",value:"silk"},{label:"Aurora",value:"aurora"},{label:"Contour",value:"contour"},{label:"Liquid",value:"liquid"}]),
+        root.waveChoice("Wave material", "Shape", "shape", root.choicesFor(EdgeConfig.shapes)),
+        root.waveChoice("Wave material", "Effect", "effectMode", root.choicesFor(EdgeConfig.effects)),
+        root.waveChoice("Wave colours", "Palette source", "palette", root.choicesFor(EdgeConfig.palettes)),
+        root.waveChoice("Wave colours", "Colour movement", "colorMode", root.choicesFor(EdgeConfig.colorModes)),
+        root.waveChoice("Wave motion", "Flow direction", "flowDirection", [{label:"Clockwise",value:"clockwise"},{label:"Counterclockwise",value:"counterclockwise"}]),
+        root.waveChoice("Wave motion", "When silent", "idleMode", [{label:"Ambient",value:"ambient"},{label:"Still",value:"still"},{label:"Hidden",value:"hidden"}]),
+        root.waveChoice("Wave response", "Frequency profile", "frequencyProfile", ["flat","bass","warm","vocal","treble","smile"].map(value => ({label:value,value:value}))),
+        {section:"frameMusic",group:"Wave response",label:"Audio reactive",path:EdgeConfig.path+".audioReactive",kind:"switch",fallback:true,showIf: () => root.waveEnabled()},
+        {section:"frameMusic",group:"Wave geometry",label:"Respect panels",path:EdgeConfig.path+".respectPanels",kind:"switch",fallback:false,showIf: () => root.waveEnabled()},
+        { section: "frameMusic", group: "Frame response", label: "Edges", description: "Which sides of the frame move with the music.", path: "iris.surround.musicEdges", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => root.frameEnabled(), kind: "choice", fallback: "sides", choices: [{label:"Left and right",value:"sides"},{label:"Top and bottom",value:"horizontal"},{label:"All four",value:"all"}] },
+        { section: "frameMusic", group: "Frame response", label: "Strength", description: "How far the frame swells into the screen. The default is more visible than before.", path: "iris.surround.musicStrength", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => root.frameEnabled(), kind: "range", fallback: 160, min: 50, max: 300, step: 10, unit: " %" },
+        { section: "frameMusic", group: "Frame response", label: "Sensitivity", description: "How strongly quiet passages move the frame.", path: "iris.surround.musicSensitivity", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => root.frameEnabled(), kind: "range", fallback: 140, min: 50, max: 250, step: 10, unit: " %" },
+        { section: "frameMusic", group: "Frame response", label: "Travel speed", description: "How quickly the swell flows along the edge.", path: "iris.surround.musicSpeed", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => root.frameEnabled(), kind: "range", fallback: 100, min: 40, max: 200, step: 10, unit: " %" },
+        { section: "frameMusic", group: "Finish", label: "Appearance", description: "Sculpted is pure shape. Etched catches a fine line on the inner edge. Satin lets light fall softly across the band.", path: "iris.surround.musicAppearance", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => root.frameEnabled(), kind: "choice", fallback: "etched", choices: [{label:"Sculpted",value:"sculpted"},{label:"Etched",value:"etched"},{label:"Satin",value:"satin"}] },
+        { section: "frameMusic", group: "Finish", label: "Light colour", description: "Pearl follows Shima ink; the other choices follow your theme and wallpaper.", path: "iris.surround.musicColour", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => root.frameEnabled() && String(Config.options?.iris?.surround?.musicAppearance ?? "etched") !== "sculpted", kind: "choice", fallback: "pearl", choices: [{label:"Pearl",value:"pearl",get swatch() { return IrisStyle.text }},{label:"Accent",value:"accent",get swatch() { return IrisStyle.accent }},{label:"Highlight",value:"highlight",get swatch() { return IrisStyle.secondaryAccent }},{label:"Wallpaper",value:"wallpaper",get swatch() { return IrisStyle.wallpaperLight }},{label:"Matugen",value:"theme",get swatch() { return CavaTheme.themeColors[0] }},{label:"Cava",value:"cava",get swatch() { return CavaTheme.cavaColors[Math.floor(CavaTheme.cavaColors.length / 2)] }},{label:"Custom",value:"custom"}] },
+        { section: "frameMusic", group: "Finish", label: "Custom frame colour", path: "iris.surround.musicCustomColour", kind: "text", fallback: "#e6e1da", placeholder: "#e6e1da", visibleWhen: "iris.surround.musicColour=custom", showIf: () => root.frameEnabled() },
+        { section: "frameMusic", group: "Finish", label: "Light", description: "How much of the chosen colour rests on the moving frame.", path: "iris.surround.musicLight", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => root.frameEnabled() && String(Config.options?.iris?.surround?.musicAppearance ?? "etched") !== "sculpted", kind: "range", fallback: 35, min: 0, max: 100, step: 5, unit: " %", zeroLabel: "Off" },
+        { section: "frameMusic", group: "Finish", label: "Light width", description: "A hairline for Etched, or a wider falloff for Satin.", path: "iris.surround.musicLightWidth", visibleWhen: "background.edgeWidgets.organic.enable", showIf: () => root.frameEnabled() && String(Config.options?.iris?.surround?.musicAppearance ?? "etched") !== "sculpted", kind: "range", fallback: 5, min: 1, max: 18, unit: " px" },
         { target: "colour", group: "Accent", label: "System accent", description: "Selection and controls across Shima. Activity colours keep their identity.", path: "iris.appearance.accent", kind: "choice", fallback: "blue", choices: [{label:"Blue",value:"blue",get swatch() { return IrisStyle.accents.blue }},{label:"Mint",value:"mint",get swatch() { return IrisStyle.accents.mint }},{label:"Rose",value:"rose",get swatch() { return IrisStyle.accents.rose }},{label:"Lilac",value:"lilac",get swatch() { return IrisStyle.accents.lilac }},{label:"Theme",value:"theme",get swatch() { return IrisStyle.themeAccent }},{label:"Wallpaper",value:"wallpaper"},{label:"Custom",value:"custom"}], ryokuChoices: [{label:"Ink",value:"ink",get swatch() { return IrisStyle.text }},{label:"Wallpaper",value:"wallpaper"},{label:"Custom",value:"custom"}] },
         { target: "colour", group: "Accent", label: "Accent hue", visibleWhen: "iris.appearance.accent=custom", path: "iris.appearance.theme.accentHue", kind: "hue", fallback: 212 },
         { target: "colour", group: "Highlight", label: "Highlight", description: "The glanced detail: timers, badges and activity rings.", path: "iris.appearance.highlight", kind: "choice", fallback: "orange", choices: [{label:"Orange",value:"orange",get swatch() { return IrisStyle.highlights.orange }},{label:"Yellow",value:"yellow",get swatch() { return IrisStyle.highlights.yellow }},{label:"Red",value:"red",get swatch() { return IrisStyle.highlights.red }},{label:"Pink",value:"pink",get swatch() { return IrisStyle.highlights.pink }},{label:"Green",value:"green",get swatch() { return IrisStyle.highlights.green }},{label:"Accent",value:"accent"},{label:"Theme",value:"theme",get swatch() { return IrisStyle.vividHighlight(Appearance.colors.colTertiary, IrisStyle.highlights.orange) }},{label:"Wallpaper",value:"wallpaper"},{label:"Custom",value:"custom"}], ryokuChoices: [{label:"Ink",value:"ink",get swatch() { return IrisStyle.text }},{label:"Wallpaper",value:"wallpaper"},{label:"Custom",value:"custom"}] },
@@ -471,7 +530,7 @@ QtObject {
         { target: "material", group: "Material per surface", label: "Menus", path: "iris.appearance.surfaces.menus.material", kind: "choice", fallback: "", choices: [{label:"Family",value:""},{label:"Solid",value:"solid",glyph:"crop_square"},{label:"Glass",value:"glass",glyph:"blur_on"}], keywords: ["glass", "solid", "blur", "material", "vidrio"] },
         { target: "material", group: "Material per surface", label: "Wallpaper gallery", path: "iris.appearance.surfaces.gallery.material", kind: "choice", fallback: "", choices: [{label:"Family",value:""},{label:"Solid",value:"solid",glyph:"crop_square"},{label:"Glass",value:"glass",glyph:"blur_on"}], keywords: ["glass", "solid", "blur", "material", "vidrio"] },
         { target: "material", group: "Material per surface", label: "Volume and song pill", path: "iris.appearance.surfaces.osd.material", kind: "choice", fallback: "", choices: [{label:"Family",value:""},{label:"Solid",value:"solid",glyph:"crop_square"},{label:"Glass",value:"glass",glyph:"blur_on"}], keywords: ["glass", "solid", "blur", "material", "vidrio"] }
-    ]
+    ].concat(root.waveTuningRows)
     // Every surface's corners in one place, beside the family's: each row is the surface's own (same path, same range),
     // listed here as well because "how round is it" is asked of the look, not of a surface.
     readonly property var cornerLabels: ({ island: "Island", cards: "Cards", controlCenter: "Control Center", panels: "Side panels", spotlight: "Spotlight",
@@ -756,7 +815,7 @@ QtObject {
         { id: "gaming", cluster: 3, title: "Gaming & Fullscreen", subtitle: "What Shima steps back from while you play", icon: "sports_esports", get tint() { return IrisStyle.identity.purple }, tip: "Game mode turns on by itself for fullscreen games." },
         { id: "player", cluster: 4, title: "Now Playing", subtitle: "Music in the Island and on the lock screen", icon: "music_note", get tint() { return IrisStyle.identity.pink }, tip: "Middle-click the Island to play or pause." },
         { id: "equalizer", cluster: 4, title: "Equalizer", subtitle: "Ten bands, presets and its live spectrum", icon: "equalizer", get tint() { return IrisStyle.identity.teal }, tip: "Open it from the player, a bubble or Control Center; these rows only change what the panel shows." },
-        { id: "frameMusic", cluster: 4, title: "Frame Music", subtitle: "Shape and response of the music-driven frame", icon: "graphic_eq", get tint() { return IrisStyle.identity.pink }, tip: "Switch Music on the edges on to make the screen contour move with your music." },
+        { id: "frameMusic", cluster: 4, title: "Frame Music", subtitle: "Shape, colour and response of both music visualisers", icon: "graphic_eq", get tint() { return IrisStyle.identity.pink }, tip: "Switch Music on the edges on to make the screen contour move with your music." },
         { id: "anime", cluster: 4, title: "Anime", subtitle: "Airing, Continue and the anime colour layer", icon: "live_tv", get tint() { return IrisStyle.identity.purple }, tip: "Airing tracks what is coming; Continue resumes what you were watching." },
         { id: "sources", cluster: 5, title: "Sources", subtitle: "Where the Island gets what it shows", icon: "cloud_sync", get tint() { return IrisStyle.identity.yellow }, tip: "A setting belongs here when a Shima surface puts its data on screen." },
             ]

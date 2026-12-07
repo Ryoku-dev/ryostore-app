@@ -2094,6 +2094,7 @@ AbstractWidget {
     //   ink/accent/size/scale/option overrides carry Ryoku's colour modes, size
     //                 control and per-face options without writing any iRiS config.
     property bool ryokuHosted: false
+    property bool ryokuRenderMaterial: false
     property bool ryokuStyle: false
     property real ryokuHostX: 0
     property real ryokuHostY: 0
@@ -2158,7 +2159,7 @@ AbstractWidget {
     readonly property bool irisFaced: root.widgetIris && root.irisFace !== null
     // A Ryoku slot renders a widget's irisFace itself and never shows the widget, so neither its own face copy
     // nor its Material body is built there; outside a slot the Material body loads only while no face is worn.
-    readonly property bool materialShown: !root.irisFaced && !(root.ryokuHosted && root.irisFace !== null)
+    readonly property bool materialShown: !root.irisFaced && (!(root.ryokuHosted && root.irisFace !== null) || root.ryokuRenderMaterial)
     readonly property var irisMaterials: ["glass", "clear", "solid", "tinted"]
     readonly property string irisMaterial: {
         const own = String(root._readConfigKey("iris.material") ?? "auto")

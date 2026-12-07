@@ -48,12 +48,14 @@ Item {
     readonly property int _screenH: adapter.screen ? adapter.screen.height : 1080
     readonly property string _outputName: adapter.screen ? adapter.screen.name : ""
 
+    readonly property bool renderMaterial: faceProv.item?.renderMaterial ?? false
+
     implicitWidth: adapter.kind === "canvas"
         ? (canvasLoader.item ? canvasLoader.item.implicitWidth : 240)
-        : (faceProv.item && faceProv.item.widget ? faceProv.item.widget.irisFaceWidth : 170)
+        : (faceProv.item && faceProv.item.widget ? (adapter.renderMaterial ? faceProv.item.widget.implicitWidth : faceProv.item.widget.irisFaceWidth) : 170)
     implicitHeight: adapter.kind === "canvas"
         ? (canvasLoader.item ? canvasLoader.item.implicitHeight : 160)
-        : (faceProv.item && faceProv.item.widget ? faceProv.item.widget.irisFaceHeight : 170)
+        : (faceProv.item && faceProv.item.widget ? (adapter.renderMaterial ? faceProv.item.widget.implicitHeight : faceProv.item.widget.irisFaceHeight) : 170)
 
     // Face path
     Loader {
@@ -78,7 +80,7 @@ Item {
     Loader {
         id: face
         anchors.fill: parent
-        active: Common.Directories.ready && adapter.kind === "face" && faceProv.item !== null && faceProv.item.widget !== null
+        active: Common.Directories.ready && adapter.kind === "face" && !adapter.renderMaterial && faceProv.item !== null && faceProv.item.widget !== null
         sourceComponent: (faceProv.item && faceProv.item.widget) ? faceProv.item.widget.irisFace : null
     }
     // The Ryoku skin hollows the face's own plate so the slot backing shows.

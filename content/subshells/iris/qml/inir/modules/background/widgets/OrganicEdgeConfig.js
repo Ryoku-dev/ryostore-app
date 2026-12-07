@@ -206,7 +206,7 @@ var presets = legacyPresets.concat(scenePresets.filter(p =>
 
 var palettes = [
     {name: "Adaptive", value: "adaptive"}, {name: "Wallpaper", value: "wallpaper"},
-    {name: "Album", value: "album"}, {name: "Theme", value: "theme"},
+    {name: "Album", value: "album"}, {name: "Matugen", value: "theme"}, {name: "Cava", value: "cava"},
     {name: "Vivid", value: "vivid"}, {name: "Iridescent", value: "iridescent"},
     {name: "Monochrome", value: "mono"}, {name: "Cool", value: "cool"},
     {name: "Warm", value: "warm"}, {name: "Custom", value: "custom"}

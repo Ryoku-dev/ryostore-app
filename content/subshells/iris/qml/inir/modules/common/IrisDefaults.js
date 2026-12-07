@@ -534,6 +534,8 @@ function config() {
    "enable": true,
    "thickness": 10,
    "radius": 22,
+   "music": "frame",
+   "musicCustomColour": "#e6e1da",
    "musicAppearance": "etched",
    "musicColour": "pearl",
    "musicEdges": "sides",

@@ -396,7 +396,7 @@ func (a *App) screenshotIndices(appID string) []int {
 
 func desktopArtworkID(e desktopcatalog.Entry) string {
 	sum := sha256.Sum256([]byte(strings.Join(e.Artwork(), "\x00")))
-	return "desktop:" + e.Release.ID + ":" + hexenc.EncodeToString(sum[:])
+	return e.CreditID() + ":" + hexenc.EncodeToString(sum[:])
 }
 
 func (a *App) loadDesktopArtwork(id string, index int, rel string) {

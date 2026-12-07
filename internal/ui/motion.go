@@ -44,13 +44,16 @@ func (a *App) hoverLift(gtx layout.Context, id string, click *widget.Clickable, 
 	if click == nil || a.motionReduced() {
 		return content(gtx)
 	}
-	p := a.hoverProgress(gtx, id, click.Hovered() || gtx.Focused(click))
-	if p <= 0.001 {
-		return content(gtx)
+	liftDP := unit.Dp(3)
+	if a.view == viewDiscover {
+		liftDP = 10
 	}
-	lift := int(float32(gtx.Dp(3))*p + 0.5)
-	defer op.Offset(image.Pt(0, -lift)).Push(gtx.Ops).Pop()
-	return content(gtx)
+	p := a.hoverProgress(gtx, id, click.Hovered() || gtx.Focused(click))
+	lift := int(float32(gtx.Dp(liftDP))*p + 0.5)
+	return layout.Inset{Top: liftDP}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		defer op.Offset(image.Pt(0, -lift)).Push(gtx.Ops).Pop()
+		return content(gtx)
+	})
 }
 
 func (a *App) setGalleryIndex(next, count int, now time.Time) {

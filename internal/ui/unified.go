@@ -140,25 +140,14 @@ func (a *App) marketNavGroups() []navGroupSpec {
 			children: children,
 		})
 	}
-	if choices.Customisations {
-		children := []marketNavNode{{nav: marketNav{id: desktopPrefix + "all", title: "Browse all", depth: 1}}}
-		for _, c := range desktopcatalog.Categories[:6] {
-			children = append(children, marketNavNode{nav: marketNav{id: desktopPrefix + c.ID, title: c.Label, depth: 1}})
-		}
-		var moreChildren []marketNav
-		for _, c := range desktopcatalog.Categories[6:] {
-			moreChildren = append(moreChildren, marketNav{id: desktopPrefix + c.ID, title: c.Label, depth: 2})
-		}
-		children = append(children, marketNavNode{
-			nav:      marketNav{id: "more-components", title: "More components", heading: true, depth: 1, expanded: a.moreDesktopCategories},
-			children: moreChildren,
-		})
-		addGroup("group:custom", "Customisation", children)
-	}
 	if a.softwareEnabled() {
-		children := []marketNavNode{{nav: marketNav{id: viewBrowse, title: "Browse all", depth: 1}}}
+		var children []marketNavNode
 		if choices.Apps {
 			children = append(children, marketNavNode{nav: marketNav{id: "software:apps", title: "Ryoku apps", source: "nix-flake", depth: 1}})
+		}
+		children = append(children, marketNavNode{nav: marketNav{id: viewBrowse, title: "Browse all", depth: 1}})
+		if choices.Apps && !choices.Customisations {
+			children = append(children, marketNavNode{nav: marketNav{id: viewCreators, title: "Filter by creator", depth: 1}})
 		}
 		if choices.Nix {
 			children = append(children, marketNavNode{nav: marketNav{id: "software:nix", title: "Nixpkgs", source: "nix-profile", depth: 1}})
@@ -167,6 +156,21 @@ func (a *App) marketNavGroups() []navGroupSpec {
 			children = append(children, marketNavNode{nav: marketNav{id: "software:flatpak", title: "Flatpak", source: "flatpak", depth: 1}})
 		}
 		addGroup("group:software", "Software", children)
+	}
+	if choices.Customisations {
+		children := []marketNavNode{{nav: marketNav{id: desktopPrefix + "all", title: "Browse all", depth: 1}}, {nav: marketNav{id: viewCreators, title: "Filter by creator", depth: 1}}}
+		for _, c := range desktopcatalog.Categories[:7] {
+			children = append(children, marketNavNode{nav: marketNav{id: desktopPrefix + c.ID, title: c.Label, depth: 1}})
+		}
+		var moreChildren []marketNav
+		for _, c := range desktopcatalog.Categories[7:] {
+			moreChildren = append(moreChildren, marketNav{id: desktopPrefix + c.ID, title: c.Label, depth: 2})
+		}
+		children = append(children, marketNavNode{
+			nav:      marketNav{id: "more-components", title: "More components", heading: true, depth: 1, expanded: a.moreDesktopCategories},
+			children: moreChildren,
+		})
+		addGroup("group:custom", "Customisation", children)
 	}
 	var library []marketNavNode
 	if a.softwareEnabled() || len(a.installedApps) > 0 {
@@ -396,13 +400,13 @@ func (a *App) navRowHoverLean(gtx layout.Context, id string, lit bool) int {
 func (a *App) navGroupHoldsSelection(groupID string) bool {
 	switch groupID {
 	case "group:custom":
-		return isDesktopView(a.view) && a.view != "desktop:installed"
+		return a.view == viewCreators || (isDesktopView(a.view) && a.view != "desktop:installed")
 	case "group:software":
 		return a.view == viewBrowse || a.selectedID != ""
 	case "group:library":
 		return a.view == viewInstalled || a.view == viewUpdates || a.view == "desktop:installed"
 	case "more-components":
-		for _, c := range desktopcatalog.Categories[6:] {
+		for _, c := range desktopcatalog.Categories[7:] {
 			if a.view == desktopPrefix+c.ID {
 				return true
 			}
@@ -416,18 +420,18 @@ func (a *App) navRowDecoration(row marketNav) (numeral, gloss, trailing string, 
 	case viewDiscover:
 		numeral = "00"
 	case "group:custom":
-		numeral = "01"
-		holds = a.navGroupHoldsSelection("group:custom")
-		trailing = fmt.Sprintf("%d", len(desktopcatalog.Categories)+1)
-	case "group:software":
 		numeral = "02"
+		holds = a.navGroupHoldsSelection("group:custom")
+		trailing = fmt.Sprintf("%d", len(desktopcatalog.Categories)+2)
+	case "group:software":
+		numeral = "01"
 		holds = a.navGroupHoldsSelection("group:software")
 	case "group:library":
 		numeral = "03"
 		holds = a.navGroupHoldsSelection("group:library")
 	case "more-components":
 		holds = a.navGroupHoldsSelection("more-components")
-		trailing = fmt.Sprintf("%d", len(desktopcatalog.Categories[6:]))
+		trailing = fmt.Sprintf("%d", len(desktopcatalog.Categories[7:]))
 	case viewInstalled:
 		if len(a.installedApps) > 0 {
 			trailing = fmt.Sprintf("%d", len(a.installedApps))
@@ -683,12 +687,14 @@ func (a *App) desktopArtwork(gtx layout.Context, e desktopcatalog.Entry, height 
 }
 
 func (a *App) openDesktopEntry(e desktopcatalog.Entry, now time.Time) {
-	if !isDesktopView(a.view) || a.view == "desktop:installed" {
+	if a.view != viewCreators && (!isDesktopView(a.view) || a.view == "desktop:installed") {
 		a.navigate(desktopPrefix + e.Category)
 	}
 	a.desktopSelected = e.ID()
 	a.desktopDetailList.Position = layout.Position{}
 	a.galleryIndex = 0
+	a.galleryFrom = 0
+	a.galleryMotionStart = time.Time{}
 	a.desktopMessage = ""
 	a.desktopMessageBad = false
 	a.detailMotionStart = now
@@ -710,31 +716,31 @@ func (a *App) desktopTile(gtx layout.Context, e desktopcatalog.Entry) layout.Dim
 	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return a.hoverLift(gtx, "tile:"+e.ID(), click, func(gtx layout.Context) layout.Dimensions {
 			return mediaSurface(gtx, colors.surface, border, func(gtx layout.Context) layout.Dimensions {
-			info := e.Release.Version
-			if e.Part != "" {
-				info = e.Release.Name + " · " + info
-			} else if e.Release.Metadata.ComponentsOnly {
-				info += " · Component collection"
-			}
-			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return a.desktopArtwork(gtx, e, unit.Dp(float32(gtx.Constraints.Max.X)/max(gtx.Metric.PxPerDp, 1)*0.5625), 0)
-				}),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return layout.UniformInset(12).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-						return layout.Flex{Axis: layout.Vertical}.Layout(gtx, layout.Rigid(heading(a.theme, 16, e.Name, colors.bright).Layout), layout.Rigid(layout.Spacer{Height: 4}.Layout), layout.Rigid(label(a.theme, 11, info, colors.subtle).Layout))
-					})
-				}),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					for _, r := range a.desktopReceipts {
-						if r.Holds(e) {
-							return layout.Inset{Left: 12, Right: 12, Bottom: 12}.Layout(gtx, label(a.theme, 11, r.Label(), colors.subtle).Layout)
+				info := e.Release.Version
+				if e.Part != "" {
+					info = e.Release.Name + " · " + info
+				} else if e.Release.Metadata.ComponentsOnly {
+					info += " · Component collection"
+				}
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return a.desktopArtwork(gtx, e, unit.Dp(float32(gtx.Constraints.Max.X)/max(gtx.Metric.PxPerDp, 1)*0.5625), 0)
+					}),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return layout.UniformInset(12).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+							return layout.Flex{Axis: layout.Vertical}.Layout(gtx, layout.Rigid(heading(a.theme, 16, e.Name, colors.bright).Layout), layout.Rigid(layout.Spacer{Height: 4}.Layout), layout.Rigid(label(a.theme, 11, info, colors.subtle).Layout))
+						})
+					}),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						for _, r := range a.desktopReceipts {
+							if r.Holds(e) {
+								return layout.Inset{Left: 12, Right: 12, Bottom: 12}.Layout(gtx, label(a.theme, 11, r.Label(), colors.subtle).Layout)
+							}
 						}
-					}
-					return layout.Dimensions{}
-				}),
-			)
-		})
+						return layout.Dimensions{}
+					}),
+				)
+			})
 		})
 	})
 }
@@ -770,91 +776,22 @@ func (a *App) desktopEntryInstalled(e desktopcatalog.Entry) bool {
 	return false
 }
 
-func (a *App) desktopStageArtwork(gtx layout.Context, e desktopcatalog.Entry, index int, tickProgress float32) layout.Dimensions {
-	width := gtx.Constraints.Max.X
-	height := min(gtx.Dp(460), max(gtx.Dp(220), width*9/16))
-	size := image.Pt(width, min(height, gtx.Constraints.Max.Y))
-	if size.X <= 0 || size.Y <= 0 {
-		return layout.Dimensions{}
-	}
-	gtx.Constraints = layout.Exact(size)
+func (a *App) desktopStageArtwork(gtx layout.Context, e desktopcatalog.Entry, controls ...layout.Widget) layout.Dimensions {
 	urls := e.Artwork()
 	id := desktopArtworkID(e)
-	if index < len(urls) && a.win != nil {
-		a.loadDesktopArtwork(id, index, urls[index])
+	author := e.Release.Author
+	if author == "" {
+		author = ""
 	}
-	return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
-		drawSlide := func(slideIdx int) layout.Widget {
-			return func(gtx layout.Context) layout.Dimensions {
-				if slideIdx >= 0 && slideIdx < len(urls) && a.win != nil {
-					a.loadDesktopArtwork(id, slideIdx, urls[slideIdx])
-				}
-				if art, ok := a.screenshot(id, slideIdx); ok && len(urls) > slideIdx {
-					return widget.Image{Src: art, Fit: widget.Contain, Position: layout.Center}.Layout(gtx)
-				}
-				fill(gtx, colors.surface2)
-				return layout.Center.Layout(gtx, heading(a.theme, 18, e.Release.Name, colors.subtle).Layout)
-			}
+	return a.listingHero(gtx, id, e.Name, author, "v"+e.Release.Version, len(urls), func(gtx layout.Context, index int, fit widget.Fit) layout.Dimensions {
+		if index >= 0 && index < len(urls) && a.win != nil {
+			a.loadDesktopArtwork(id, index, urls[index])
 		}
-		fromIdx := min(a.galleryFrom, max(0, len(urls)-1))
-		a.gallerySlide(gtx, drawSlide(fromIdx), drawSlide(index))
-		if len(urls) > 1 {
-			side := gtx.Dp(34)
-			for i, click := range []*widget.Clickable{&a.galleryPrevious, &a.galleryNext} {
-				x := gtx.Dp(10)
-				iconID, name := "collapse", "Previous image"
-				if i == 1 {
-					x = size.X - side - gtx.Dp(10)
-					iconID, name = "expand", "Next image"
-				}
-				off := op.Offset(image.Pt(x, (size.Y-side)/2)).Push(gtx.Ops)
-				ctx := gtx
-				ctx.Constraints = layout.Exact(image.Pt(side, side))
-				click.Layout(ctx, func(gtx layout.Context) layout.Dimensions {
-					semantic.LabelOp(name).Add(gtx.Ops)
-					bg := withAlpha(colors.bg, 150)
-					fg := colors.bright
-					if click.Hovered() || gtx.Focused(click) {
-						bg = withAlpha(colors.bg, 220)
-						fg = colors.accent
-					}
-					kit.Fill(gtx, sharedTheme, image.Rectangle{Max: gtx.Constraints.Min}, gtx.Dp(6), bg)
-					return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-						gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(20), gtx.Dp(20)))
-						return navigationIcons[iconID].Layout(gtx, fg)
-					})
-				})
-				off.Pop()
-			}
-			// Bottom slide pip indicators
-			pipGap := gtx.Dp(6)
-			totalW := 0
-			for i := range urls {
-				if i == index {
-					totalW += gtx.Dp(20)
-				} else {
-					totalW += gtx.Dp(6)
-				}
-				if i < len(urls)-1 {
-					totalW += pipGap
-				}
-			}
-			px := (size.X - totalW) / 2
-			py := size.Y - gtx.Dp(16)
-			for i := range urls {
-				pw := gtx.Dp(6)
-				ink := withAlpha(colors.bright, 140)
-				if i == index {
-					pw = gtx.Dp(20)
-					ink = colors.accent
-				}
-				kit.FillCut(gtx.Ops, image.Rect(px, py, px+pw, py+gtx.Dp(4)), 2, ink)
-				px += pw + pipGap
-			}
+		if art, ok := a.screenshot(id, index); ok && index < len(urls) {
+			return widget.Image{Src: art, Fit: fit, Position: layout.Center}.Layout(gtx)
 		}
-		drawAnimatedCornerTicks(gtx, size, colors.strong, tickProgress)
-		return layout.Dimensions{Size: size}
-	})
+		return layout.Dimensions{Size: gtx.Constraints.Min}
+	}, controls...)
 }
 
 func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.Dimensions {
@@ -863,12 +800,6 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 		a.desktopMessage = ""
 		gtx.Execute(op.InvalidateCmd{})
 		return layout.Dimensions{}
-	}
-	if a.galleryPrevious.Clicked(gtx) {
-		a.setGalleryIndex(a.galleryIndex-1, len(e.Artwork()), gtx.Now)
-	}
-	if a.galleryNext.Clicked(gtx) {
-		a.setGalleryIndex(a.galleryIndex+1, len(e.Artwork()), gtx.Now)
 	}
 
 	var matchingReceipts []desktopcatalog.Receipt
@@ -882,14 +813,14 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 	relatedTitle := "Included components"
 	if e.Part == "" {
 		for _, part := range a.desktopEntries {
-			if part.Release.ID == e.Release.ID && part.Part != "" {
+			if part.ProductCategory() == e.ProductCategory() && part.Release.ID == e.Release.ID && part.Part != "" {
 				relatedParts = append(relatedParts, part)
 			}
 		}
 	} else {
 		relatedTitle = "More from " + e.Release.Name
 		for _, part := range a.desktopEntries {
-			if part.Release.ID == e.Release.ID && part.Part != "" && part.ID() != e.ID() {
+			if part.ProductCategory() == e.ProductCategory() && part.Release.ID == e.Release.ID && part.Part != "" && part.ID() != e.ID() {
 				relatedParts = append(relatedParts, part)
 			}
 		}
@@ -898,29 +829,60 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 	var parentCollection *desktopcatalog.Entry
 	if e.Part != "" {
 		for i := range a.desktopEntries {
-			if a.desktopEntries[i].Release.ID == e.Release.ID && a.desktopEntries[i].Part == "" {
+			if a.desktopEntries[i].ProductCategory() == e.ProductCategory() && a.desktopEntries[i].Release.ID == e.Release.ID && a.desktopEntries[i].Part == "" {
 				parentCollection = &a.desktopEntries[i]
 				break
 			}
 		}
 	}
 
-	kindLabel := "SUBSHELL"
-	if e.Part != "" {
-		kindLabel = strings.ToUpper(desktopViewLabel(desktopPrefix + e.Category))
-	} else if e.Release.Metadata.ComponentsOnly {
-		kindLabel = "COMPONENT COLLECTION"
-	}
-
 	action, message, enabled, _ := a.desktopInstallInfo(e)
 
 	buildPrimaryRows := func(colGTX layout.Context) []layout.Widget {
 		rows := []layout.Widget{
-			// Compact top utility bar
 			func(gtx layout.Context) layout.Dimensions {
+				back := func(gtx layout.Context) layout.Dimensions {
+					return a.heroControl(gtx, &a.desktopBack, "← Back")
+				}
+				install := func(gtx layout.Context) layout.Dimensions {
+					if enabled && a.desktopInstallButton.Clicked(gtx) {
+						a.installDesktop(e)
+					}
+					if !enabled {
+						gtx = gtx.Disabled()
+					}
+					return button(a.theme, &a.desktopInstallButton, action, true).Layout(gtx)
+				}
+				return a.desktopStageArtwork(gtx, e, back, install)
+			},
+			func(gtx layout.Context) layout.Dimensions {
+				status := ""
+				if len(matchingReceipts) > 0 {
+					status = matchingReceipts[0].Label()
+				}
 				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return marketButton{theme: a.theme, click: &a.desktopBack, text: "← Back to listings", Inset: layout.Inset{Top: 6, Bottom: 6, Left: 12, Right: 12}}.Layout(gtx)
+					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								if status == "" {
+									return layout.Dimensions{}
+								}
+								return monoLabel(a.theme, 12, status, colors.subtle).Layout(gtx)
+							}),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								if a.desktopMessage == "" && a.desktopJob == "" {
+									return layout.Dimensions{}
+								}
+								text, ink := a.desktopMessage, colors.ok
+								if a.desktopMessageBad {
+									ink = colors.bad
+								}
+								if a.desktopJob != "" {
+									text, ink = "Installing "+a.desktopJob+"…", colors.accent
+								}
+								return layout.Inset{Top: 6}.Layout(gtx, label(a.theme, 12, text, ink).Layout)
+							}),
+						)
 					}),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						if parentCollection == nil {
@@ -931,134 +893,29 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 						if btn.Clicked(gtx) {
 							a.openDesktopEntry(pc, gtx.Now)
 						}
-						return layout.Inset{Left: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-							return marketButton{theme: a.theme, click: btn, text: "← " + pc.Name, Inset: layout.Inset{Top: 6, Bottom: 6, Left: 12, Right: 12}}.Layout(gtx)
-						})
+						return marketButton{theme: a.theme, click: btn, text: "← " + pc.Name, Inset: layout.Inset{Top: 6, Bottom: 6, Left: 12, Right: 12}}.Layout(gtx)
 					}),
-
 				)
-			},
-			// Beat 1: 16:9 Media Stage with aperture reveal + animated corner ticks
-			func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						dims, _ := a.apertureReveal(gtx, a.detailMotionStart, func(gtx layout.Context) layout.Dimensions {
-							return a.desktopStageArtwork(gtx, e, a.galleryIndex, 1)
-						})
-						if !a.motionReduced() && !a.detailMotionStart.IsZero() {
-							elapsed := float32(gtx.Now.Sub(a.detailMotionStart)) / float32(360*time.Millisecond)
-							if elapsed < 1 {
-								drawAnimatedCornerTicks(gtx, dims.Size, colors.strong, anim.EaseChisel(max(0, elapsed)))
-							}
-						}
-						return dims
-					}),
-
-				)
-			},
-			// Beat 2: YouTube Title + Creator & Action Row
-			func(gtx layout.Context) layout.Dimensions {
-				return a.staggerReveal(gtx, a.detailMotionStart, 1, 0, 14, 280*time.Millisecond, 55*time.Millisecond, func(gtx layout.Context) layout.Dimensions {
-					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-						layout.Rigid(heading(a.theme, 24, e.Name, colors.bright).Layout),
-						layout.Rigid(layout.Spacer{Height: 10}.Layout),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									return cutPanel(gtx, blendColor(colors.surface2, colors.accent, 0.16), colors.line, 6, func(gtx layout.Context) layout.Dimensions {
-										side := gtx.Dp(38)
-										gtx.Constraints = layout.Exact(image.Pt(side, side))
-										return layout.Center.Layout(gtx, monoMediumLabel(a.theme, 13, initials(e.Release.Author), colors.accent).Layout)
-									})
-								}),
-								layout.Rigid(layout.Spacer{Width: 12}.Layout),
-								layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-									subLine := "v" + e.Release.Version + " · " + strings.ToLower(kindLabel)
-									if e.Release.Author != "" {
-										subLine = "v" + e.Release.Version
-									}
-									return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-											authorName := e.Release.Author
-											if authorName == "" {
-												authorName = "Ryoku Catalogue"
-											}
-											l := mediumLabel(a.theme, 14, authorName, colors.bright)
-											l.MaxLines = 1
-											return l.Layout(gtx)
-										}),
-										layout.Rigid(layout.Spacer{Height: 2}.Layout),
-										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-											children := []layout.FlexChild{
-												layout.Rigid(monoLabel(a.theme, 11, subLine, colors.subtle).Layout),
-											}
-											for _, r := range matchingReceipts {
-												r := r
-												children = append(children,
-													layout.Rigid(layout.Spacer{Width: 8}.Layout),
-													layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-														return statusBadge(gtx, a.theme, r.Label(), colors.ok, blendColor(colors.surface2, colors.ok, 0.14))
-													}),
-												)
-											}
-											return layout.Flex{Alignment: layout.Middle}.Layout(gtx, children...)
-										}),
-									)
-								}),
-								layout.Rigid(layout.Spacer{Width: 12}.Layout),
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									btnGtx := gtx
-									if enabled && a.desktopInstallButton.Clicked(btnGtx) {
-										a.installDesktop(e)
-									}
-									if !enabled {
-										btnGtx = btnGtx.Disabled()
-									}
-									return button(a.theme, &a.desktopInstallButton, action, true).Layout(btnGtx)
-								}),
-							)
-						}),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							if a.desktopMessage == "" && a.desktopJob == "" {
-								return layout.Dimensions{}
-							}
-							txt := a.desktopMessage
-							ink := colors.ok
-							if a.desktopMessageBad {
-								ink = colors.bad
-							}
-							if a.desktopJob != "" {
-								txt = "Installing " + a.desktopJob + "…"
-								ink = colors.accent
-							}
-							return layout.Inset{Top: 10}.Layout(gtx, label(a.theme, 12, txt, ink).Layout)
-						}),
-					)
-				})
 			},
 			// Beat 3: YouTube-style Description Box
 			func(gtx layout.Context) layout.Dimensions {
 				return a.staggerReveal(gtx, a.detailMotionStart, 2, 0, 14, 280*time.Millisecond, 55*time.Millisecond, func(gtx layout.Context) layout.Dimensions {
-					partCount := 0
-					for _, p := range a.desktopEntries {
-						if p.Release.ID == e.Release.ID && p.Part != "" {
-							partCount++
-						}
-					}
-					spec := fmt.Sprintf("v%s  ·  %s  ·  BUNDLED CATALOGUE", e.Release.Version, kindLabel)
-					if partCount > 0 && e.Part == "" {
-						spec = fmt.Sprintf("v%s  ·  %d COMPONENTS  ·  %s", e.Release.Version, partCount, kindLabel)
-					}
 					return cutPanel(gtx, colors.surface, colors.line, 8, func(gtx layout.Context) layout.Dimensions {
 						return layout.UniformInset(14).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-								layout.Rigid(monoMediumLabel(a.theme, 11, spec, colors.subtle).Layout),
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 									if e.Release.Description == "" {
 										return layout.Dimensions{}
 									}
-									return layout.Inset{Top: 8}.Layout(gtx, label(a.theme, 13, e.Release.Description, colors.bright).Layout)
+									return label(a.theme, 13, e.Release.Description, colors.bright).Layout(gtx)
 								}),
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+									if credit, ok := submissionFor(e.CreditID()); e.Release.Author == "" || (ok && strings.EqualFold(e.Release.Author, credit.Login)) {
+										return layout.Dimensions{}
+									}
+									return layout.Inset{Top: 8}.Layout(gtx, label(a.theme, 12, "Original authors: "+e.Release.Author, colors.subtle).Layout)
+								}),
+
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 									return layout.Inset{Top: 10}.Layout(gtx, label(a.theme, 12, message, colors.dim).Layout)
 								}),
@@ -1114,7 +971,10 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 
 	rows := buildPrimaryRows(gtx)
 	return a.desktopDetailList.Layout(gtx, len(rows), func(gtx layout.Context, i int) layout.Dimensions {
-		return layout.Inset{Bottom: 14}.Layout(gtx, rows[i])
+		if i == 0 {
+			return layout.Inset{Bottom: 14}.Layout(gtx, rows[i])
+		}
+		return layout.Inset{Left: 22, Right: 22, Bottom: 14}.Layout(gtx, rows[i])
 	})
 }
 
@@ -1126,70 +986,70 @@ func (a *App) includedComponentCard(gtx layout.Context, part desktopcatalog.Entr
 	}
 	hovered := click.Hovered() || gtx.Focused(click)
 	installed := a.desktopEntryInstalled(part)
-	bg := colors.surface
-	border := mediaBorder()
+	bg := withAlpha(colors.surface2, 85)
+	border := withAlpha(colors.line, 75)
 	chevronColor := colors.dim
 	if hovered {
 		bg = blendColor(colors.surface, colors.surface2, 0.55)
-		border = colors.accent
+		border = colors.line
 		chevronColor = colors.accent
 	}
-	iconBg := colors.surface2
+	iconBg := color.NRGBA{}
 	iconFg := colors.bright
 	if installed {
-		iconBg = blendColor(colors.surface2, colors.accent, 0.14)
+		iconBg = color.NRGBA{}
 		iconFg = colors.accent
 	}
 	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return a.hoverLift(gtx, "included:"+part.ID(), click, func(gtx layout.Context) layout.Dimensions {
+		return func(gtx layout.Context) layout.Dimensions {
 			return mediaSurface(gtx, bg, border, func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Top: 12, Bottom: 12, Left: 14, Right: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return cutPanel(gtx, iconBg, color.NRGBA{}, 8, func(gtx layout.Context) layout.Dimensions {
-							side := gtx.Dp(36)
-							gtx.Constraints = layout.Exact(image.Pt(side, side))
-							return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-								iconSize := gtx.Dp(18)
-								gtx.Constraints = layout.Exact(image.Pt(iconSize, iconSize))
-								return navIcon(gtx, desktopPrefix+part.Category, iconFg)
+				return layout.Inset{Top: 8, Bottom: 8, Left: 10, Right: 10}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							return cutPanel(gtx, iconBg, color.NRGBA{}, 8, func(gtx layout.Context) layout.Dimensions {
+								side := gtx.Dp(26)
+								gtx.Constraints = layout.Exact(image.Pt(side, side))
+								return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+									iconSize := gtx.Dp(16)
+									gtx.Constraints = layout.Exact(image.Pt(iconSize, iconSize))
+									return navIcon(gtx, desktopPrefix+part.Category, iconFg)
+								})
 							})
-						})
-					}),
-					layout.Rigid(layout.Spacer{Width: 12}.Layout),
-					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-								l := mediumLabel(a.theme, 14, part.Name, colors.bright)
-								l.MaxLines = 1
-								return l.Layout(gtx)
-							}),
-							layout.Rigid(layout.Spacer{Height: 2}.Layout),
-							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-								l := label(a.theme, 12, desktopViewLabel(desktopPrefix+part.Category), colors.subtle)
-								l.MaxLines = 1
-								return l.Layout(gtx)
-							}),
-						)
-					}),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						if !installed {
-							return layout.Dimensions{}
-						}
-						return layout.Inset{Left: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-							return statusBadge(gtx, a.theme, "Installed", colors.ok, blendColor(colors.surface2, colors.ok, 0.14))
-						})
-					}),
-					layout.Rigid(layout.Spacer{Width: 8}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						side := gtx.Dp(16)
-						gtx.Constraints = layout.Exact(image.Pt(side, side))
-						return navIcon(gtx, "expand", chevronColor)
-					}),
-				)
+						}),
+						layout.Rigid(layout.Spacer{Width: 12}.Layout),
+						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+									l := mediumLabel(a.theme, 14, part.Name, colors.bright)
+									l.MaxLines = 1
+									return l.Layout(gtx)
+								}),
+								layout.Rigid(layout.Spacer{Height: 2}.Layout),
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+									l := label(a.theme, 12, desktopViewLabel(desktopPrefix+part.Category), colors.subtle)
+									l.MaxLines = 1
+									return l.Layout(gtx)
+								}),
+							)
+						}),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							if !installed {
+								return layout.Dimensions{}
+							}
+							return layout.Inset{Left: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+								return monoLabel(a.theme, 10, "Installed", colors.subtle).Layout(gtx)
+							})
+						}),
+						layout.Rigid(layout.Spacer{Width: 8}.Layout),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							side := gtx.Dp(16)
+							gtx.Constraints = layout.Exact(image.Pt(side, side))
+							return navIcon(gtx, "expand", chevronColor)
+						}),
+					)
+				})
 			})
-		})
-		})
+		}(gtx)
 	})
 }
 
@@ -1210,7 +1070,7 @@ func (a *App) featuredDesktopEntries() []desktopcatalog.Entry {
 	var entries []desktopcatalog.Entry
 	for _, id := range []string{"glasspane", "tansu", "iris"} {
 		for _, e := range a.desktopEntries {
-			if e.Part == "" && e.Release.ID == id {
+			if e.Category == "subshells" && e.Part == "" && e.Release.ID == id {
 				entries = append(entries, e)
 				break
 			}
@@ -1250,7 +1110,7 @@ func (a *App) desktopCollectionWithMark(gtx layout.Context, mark string) layout.
 
 func (a *App) desktopEntryForReceipt(r desktopcatalog.Receipt) (desktopcatalog.Entry, bool) {
 	for _, e := range a.desktopEntries {
-		if e.Release.ID == r.ID && e.Part == "" {
+		if r.Holds(e) && e.Part == "" {
 			return e, true
 		}
 	}

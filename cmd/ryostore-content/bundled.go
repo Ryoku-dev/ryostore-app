@@ -30,7 +30,11 @@ func runBundledContent(args []string) error {
 	defer os.RemoveAll(cacheDir)
 	cache := newSourceCache(root, "", cacheDir)
 	ctx := context.Background()
-	entries, _, err := loadProductRegistry(ctx, cache, "subshells", true)
+	category := "subshells"
+	if args[0] == "install-fastfetch" {
+		category = "fastfetch"
+	}
+	entries, _, err := loadProductRegistry(ctx, cache, category, true)
 	if err != nil {
 		return err
 	}
@@ -53,9 +57,29 @@ func runBundledContent(args []string) error {
 			parts += len(entry.Parts)
 		}
 		fmt.Printf("Verified %d releases, %d manifest files and %d listed parts\n", len(entries), files, parts)
+		if _, err := os.Stat(filepath.Join(root, "fastfetch", "registry.json")); err == nil {
+			styles, _, err := loadProductRegistry(ctx, cache, "fastfetch", true)
+			if err != nil {
+				return err
+			}
+			for _, entry := range styles {
+				m, err := loadProductManifest(ctx, cache, "fastfetch", entry)
+				if err != nil {
+					return err
+				}
+				for _, f := range m.Files {
+					if _, err := fetchProductFile(ctx, cache, path.Join(entry.Path, f.Source), f.Size, f.SHA256); err != nil {
+						return err
+					}
+				}
+			}
+			fmt.Printf("Verified %d Fastfetch styles\n", len(styles))
+		} else if !os.IsNotExist(err) {
+			return err
+		}
 		return nil
 	}
-	if args[0] != "install" || len(args) < 5 {
+	if (args[0] != "install" && args[0] != "install-fastfetch") || len(args) < 5 {
 		return fmt.Errorf("invalid installation request")
 	}
 	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
@@ -68,6 +92,12 @@ func runBundledContent(args []string) error {
 	}
 	if entry.Version != version || entry.ManifestSHA256 != hash {
 		return fmt.Errorf("catalogue and local payload disagree; refresh Ryostore")
+	}
+	if category == "fastfetch" {
+		if len(args) != 5 {
+			return fmt.Errorf("Fastfetch styles have no parts")
+		}
+		return installProduct(ctx, cache, category, entry)
 	}
 	// A caller selects actual registry parts, never a path or a shell command.
 	for _, key := range args[5:] {

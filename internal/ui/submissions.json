@@ -1,0 +1,191 @@
+{
+  "desktop:arcane": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore-revamped",
+    "pr": 15
+  },
+  "desktop:caelestia": {
+    "login": "lhenr1que",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 121
+  },
+  "desktop:chroma": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 30
+  },
+  "desktop:dynamic-island": {
+    "login": "eduardoaugustolb",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 211
+  },
+  "desktop:end-4-pc": {
+    "login": "neur0map",
+    "repo": "Ryoku-dev/ryostore-revamped",
+    "pr": 11
+  },
+  "desktop:glasspane": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore-revamped",
+    "pr": 16
+  },
+  "desktop:gokko": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 115
+  },
+  "desktop:hakuspace": {
+    "login": "neur0map",
+    "repo": "Ryoku-dev/ryostore-revamped",
+    "pr": 11
+  },
+  "desktop:ii-p3drovfx": {
+    "login": "neur0map",
+    "repo": "Ryoku-dev/ryostore-revamped",
+    "pr": 11
+  },
+  "desktop:imi": {
+    "login": "dodo986",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 4
+  },
+  "desktop:karuma": {
+    "login": "feelyourwarmth",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 175
+  },
+  "desktop:lumania": {
+    "login": "dodo986",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 187
+  },
+  "desktop:minflair": {
+    "login": "neur0map",
+    "repo": "Ryoku-dev/ryostore-revamped",
+    "pr": 11
+  },
+  "desktop:orbit": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 32
+  },
+  "desktop:oxta": {
+    "login": "neur0map",
+    "repo": "Ryoku-dev/ryostore-revamped",
+    "pr": 11
+  },
+  "desktop:ricelin": {
+    "login": "feelyourwarmth",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 20
+  },
+  "desktop:sukunabikona": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 56
+  },
+  "desktop:tansu": {
+    "login": "dodo986",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 95
+  },
+  "ryoku:qmk-hid": {
+    "login": "neur0map",
+    "repo": "Ryoku-dev/ryostore-attempt-3",
+    "pr": 9,
+    "submittedBy": "aethctl"
+  },
+  "ryoku:ryomanager": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore-attempt-3",
+    "pr": 9
+  },
+  "ryoku:ryoport": {
+    "login": "neur0map",
+    "repo": "Ryoku-dev/ryostore-attempt-3",
+    "pr": 9,
+    "submittedBy": "aethctl"
+  },
+  "ryoku:ryotunes": {
+    "login": "neur0map",
+    "repo": "Ryoku-dev/ryostore-attempt-3",
+    "pr": 9,
+    "submittedBy": "aethctl"
+  },
+  "ryoku:waifu2x-ncnn-vulkan": {
+    "login": "neur0map",
+    "repo": "Ryoku-dev/ryostore-attempt-3",
+    "pr": 9,
+    "submittedBy": "aethctl"
+  },
+  "fastfetch:ryoku-mono": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:chroma": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:monolith": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:glassline": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:gridline": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:cascade": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:signal": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:crt": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:blueprint": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:orbit": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:flow": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:neon-grid": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:zero": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 18
+  },
+  "fastfetch:ryoku-filigree": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore",
+    "pr": 57
+  }
+}

@@ -172,6 +172,13 @@ func (a *App) currentSheetMeta() sheetPageMeta {
 		meta.gloss = "詳細"
 		meta.categoryGloss = "導入"
 		meta.code = a.selectedID
+	case a.view == viewCreators:
+		meta.number = "01"
+		meta.where = "Creators"
+		if a.creatorName != "" {
+			meta.where += "  /  " + a.creatorName
+		}
+		meta.code = "CREATORS"
 	case a.view == viewBrowse:
 		meta.categoryGloss = "導入"
 		switch a.source {
@@ -252,6 +259,8 @@ func (a *App) sheetScrollProgress() float32 {
 		pos = a.desktopList.Position
 	case a.selectedID != "":
 		pos = a.detailList.Position
+	case a.view == viewCreators:
+		pos = a.creatorList.Position
 	case a.view == viewDiscover:
 		pos = a.storefrontList.Position
 	case a.view == viewBrowse || a.view == viewInstalled || a.view == viewUpdates:
@@ -282,6 +291,9 @@ func (a *App) headerSpecFacts() []sheetSpecFact {
 		subshells := 0
 		components := 0
 		for _, e := range a.desktopEntries {
+			if e.Category == "fastfetch" {
+				continue
+			}
 			if e.Part == "" {
 				subshells++
 			} else {

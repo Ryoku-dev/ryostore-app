@@ -250,6 +250,7 @@ type ProductManifest struct {
 	Category    string         `json:"category"`
 	Version     string         `json:"version"`
 	Destination string         `json:"destination"`
+	License     string         `json:"license,omitempty"`
 	Files       []ProductFile  `json:"files"`
 	Shell       *ShellManifest `json:"shell,omitempty"`
 	// Parts splits a subshell into separately installable parts; absent, the
@@ -260,7 +261,7 @@ type ProductManifest struct {
 func (manifest *ProductManifest) UnmarshalJSON(data []byte) error {
 	if err := strictJSONFields(data, map[string]bool{
 		"schema": true, "id": true, "category": true, "version": true,
-		"destination": true, "files": true, "shell": true, "parts": true,
+		"destination": true, "files": true, "shell": true, "parts": true, "license": true,
 	}); err != nil {
 		return err
 	}

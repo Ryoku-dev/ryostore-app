@@ -17,6 +17,9 @@ type desktopInstallResult struct {
 func (a *App) desktopInstallInfo(e desktopcatalog.Entry) (action, message string, enabled, ownedElsewhere bool) {
 	message = "Install this content from the bundled Ryostore catalogue. Your active desktop will not be changed."
 	action = "Install"
+	if e.Category == "fastfetch" {
+		message = "Install this Fastfetch style locally. Apply it separately in Ryoku Settings."
+	}
 	if e.Part == "" && e.Release.Metadata.ComponentsOnly {
 		action = "Install collection"
 	}

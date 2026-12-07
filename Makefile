@@ -10,6 +10,7 @@ all: build
 
 build:
 	mkdir -p build
+	$(GO) build -trimpath -o build/ryostore-content ./cmd/ryostore-content
 	$(GO) build -trimpath -o build/ryomarket ./cmd/ryomarket
 	$(GO) build -trimpath -o build/ryomarket-nix ./cmd/ryomarket-nix
 	$(GO) build -trimpath -o build/ryomarket-portable ./cmd/ryomarket-portable
@@ -29,6 +30,9 @@ vet-core:
 check-core: test-core vet-core
 
 install: build
+	install -d "$(DATADIR)/ryostore"
+	cp -R content/. "$(DATADIR)/ryostore/"
+	install -Dm755 build/ryostore-content $(BINDIR)/ryostore-content
 	install -Dm755 build/ryomarket $(BINDIR)/ryomarket
 	install -Dm755 build/ryomarket-nix $(BINDIR)/ryomarket-nix
 	install -Dm755 build/ryomarket-portable $(BINDIR)/ryomarket-portable
@@ -37,6 +41,7 @@ install: build
 	install -Dm644 assets/ryomarket.svg $(DATADIR)/icons/hicolor/scalable/apps/dev.ryoku.Ryomarket.svg
 
 uninstall:
+	rm -f $(BINDIR)/ryostore-content
 	rm -f $(BINDIR)/ryomarket $(BINDIR)/ryomarket-nix $(BINDIR)/ryomarket-portable
 	rm -f $(DATADIR)/applications/dev.ryoku.Ryomarket.desktop
 	rm -f $(DATADIR)/metainfo/dev.ryoku.Ryomarket.metainfo.xml

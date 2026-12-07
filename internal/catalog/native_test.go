@@ -1,6 +1,8 @@
 package catalog
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/Ryoku-dev/ryomarket/internal/model"
@@ -63,5 +65,19 @@ func TestNixPackagesAreAvailableAcrossDistros(t *testing.T) {
 	nixos := apps[0].Variants[model.DistroNixOS]
 	if len(nixos) != 2 || nixos[0].Kind != model.ProviderNixConfig || nixos[1].Kind != model.ProviderNixProfile {
 		t.Fatalf("unexpected NixOS variants: %#v", nixos)
+	}
+}
+
+func TestDiscoverNixInNewProfile(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	dir := t.TempDir()
+	if discoverNixIn([]string{dir}) {
+		t.Fatal("detected missing Nix")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "nix"), []byte("#!/bin/sh\nexit 0\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if !discoverNixIn([]string{dir}) || !NixAvailable() {
+		t.Fatal("new Nix profile not discovered")
 	}
 }

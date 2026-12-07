@@ -58,6 +58,8 @@ func TestCuratedLandingKeepsFullSearch(t *testing.T) {
 }
 
 func TestOfficialEntriesCannotOfferUnverifiedInstallation(t *testing.T) {
+	t.Setenv("RYOMARKET_EDITION", "default")
+	t.Setenv("RYOMARKET_APPS_FLAKE", "")
 	c, err := Load()
 	if err != nil {
 		t.Fatal(err)
@@ -83,6 +85,8 @@ func BenchmarkHostBrowse(b *testing.B) {
 }
 
 func TestNameCollisionCannotEnableOfficialInstallation(t *testing.T) {
+	t.Setenv("RYOMARKET_EDITION", "default")
+	t.Setenv("RYOMARKET_APPS_FLAKE", "")
 	c, _ := Load()
 	c.Merge([]model.Application{{ID: "nixpkgs:untrusted-ryotunes", Name: "Ryotunes", Variants: map[model.Distro][]model.Variant{model.DistroNixOS: {{Kind: model.ProviderNixProfile, Package: "untrusted-ryotunes"}}}}})
 	app, _ := c.App("ryoku:ryotunes")
@@ -92,6 +96,8 @@ func TestNameCollisionCannotEnableOfficialInstallation(t *testing.T) {
 }
 
 func TestPackagedRyokuCollectionHasIndependentSources(t *testing.T) {
+	t.Setenv("RYOMARKET_EDITION", "default")
+	t.Setenv("RYOMARKET_APPS_FLAKE", "")
 	if runtime.GOARCH != "amd64" {
 		t.Skip("optional application packages currently support x86_64-linux")
 	}
@@ -116,6 +122,29 @@ func TestPackagedRyokuCollectionHasIndependentSources(t *testing.T) {
 		for _, v := range app.Variants[model.DistroNixOS] {
 			if v.FlakeRef == "" || !v.Official {
 				t.Fatalf("untrusted source: %#v", v)
+			}
+		}
+	}
+}
+
+func TestHyperionEditionUsesOnlySupportedPackages(t *testing.T) {
+	t.Setenv("RYOMARKET_EDITION", "hyperion")
+	t.Setenv("RYOMARKET_APPS_FLAKE", "github:Ryoku-dev/Ryoku-on-NixOS/feature/hyperion-v2-nixos")
+	items := RyokuApplications()
+	if len(items) != 5 {
+		t.Fatalf("unexpected count %d", len(items))
+	}
+	for _, item := range items {
+		if err := validateApp(item); err != nil {
+			t.Fatal(err)
+		}
+		if item.ID == "ryoku:ryostore" || item.ID == "ryoku:ryomotion" {
+			t.Fatal("retired app offered")
+		}
+		if runtime.GOARCH == "amd64" {
+			variants := item.Variants[model.DistroNixOS]
+			if len(variants) != 1 || variants[0].Kind != model.ProviderNixProfile || variants[0].FlakeRef == "" {
+				t.Fatalf("invalid Hyperion source: %v", variants)
 			}
 		}
 	}

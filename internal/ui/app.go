@@ -22,8 +22,6 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
-	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
-	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"github.com/Ryoku-dev/ryomarket/internal/catalog"
 	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryomarket/internal/metadata"
@@ -32,6 +30,8 @@ import (
 	"github.com/Ryoku-dev/ryomarket/internal/provider"
 	"github.com/Ryoku-dev/ryomarket/internal/service"
 	"github.com/Ryoku-dev/ryomarket/internal/state"
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
 const (
@@ -67,6 +67,8 @@ type catalogResult struct {
 }
 
 type App struct {
+	nixCheckAt                                     time.Time
+	nixCopy                                        widget.Clickable
 	desktopInstallButton                           widget.Clickable
 	desktopJob                                     string
 	desktopResult                                  chan desktopInstallResult
@@ -269,6 +271,7 @@ func Run() error {
 		return err
 	}
 	host := platform.Detect()
+	catalog.DiscoverNix()
 	if host.Distro == model.DistroNixOS && !nixCacheLoaded {
 		if cachedApps, ok := catalog.LoadLegacyNixOSCache(); ok {
 			c.Merge(cachedApps)
@@ -418,6 +421,7 @@ func (a *App) consumeAsync() {
 	select {
 	case err := <-a.bootstrapResult:
 		a.bootstrapBusy = false
+		a.nixCheckAt = time.Now().Add(5 * time.Second)
 		if err != nil {
 			a.status, a.statusBad = err.Error(), true
 		} else {
@@ -972,45 +976,45 @@ func (a *App) appCard(gtx layout.Context, item model.Application) layout.Dimensi
 	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return a.hoverLift(gtx, "app:"+item.ID, click, func(gtx layout.Context) layout.Dimensions {
 			return roundedBackground(gtx, bg, unit.Dp(8), func(gtx layout.Context) layout.Dimensions {
-			return layout.UniformInset(unit.Dp(16)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-							layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.applicationIcon(gtx, item, 72) }),
-							layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-								text := ""
-								if a.appInstalled(item.ID) {
-									text = "Installed"
-								}
-								if item.Ecosystem != nil && !item.Supports(a.selected) {
-									text = "Upcoming"
-								}
-								return layout.E.Layout(gtx, label(a.theme, unit.Sp(11), text, colors.subtle).Layout)
-							}),
-						)
-					}),
-					layout.Rigid(layout.Spacer{Height: unit.Dp(14)}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						l := heading(a.theme, unit.Sp(16), item.Name, colors.bright)
-						l.MaxLines = 1
-						return l.Layout(gtx)
-					}),
-					layout.Rigid(layout.Spacer{Height: unit.Dp(5)}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						text := a.providerName(item)
-						if item.Ecosystem != nil && !item.Supports(a.selected) {
-							text = "By Ryoku"
-						}
-						if click.Hovered() || focused {
-							text = item.Summary
-						}
-						l := label(a.theme, unit.Sp(12), text, colors.subtle)
-						l.MaxLines = 1
-						return l.Layout(gtx)
-					}),
-				)
+				return layout.UniformInset(unit.Dp(16)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.applicationIcon(gtx, item, 72) }),
+								layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+									text := ""
+									if a.appInstalled(item.ID) {
+										text = "Installed"
+									}
+									if item.Ecosystem != nil && !item.Supports(a.selected) {
+										text = "Upcoming"
+									}
+									return layout.E.Layout(gtx, label(a.theme, unit.Sp(11), text, colors.subtle).Layout)
+								}),
+							)
+						}),
+						layout.Rigid(layout.Spacer{Height: unit.Dp(14)}.Layout),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							l := heading(a.theme, unit.Sp(16), item.Name, colors.bright)
+							l.MaxLines = 1
+							return l.Layout(gtx)
+						}),
+						layout.Rigid(layout.Spacer{Height: unit.Dp(5)}.Layout),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							text := a.providerName(item)
+							if item.Ecosystem != nil && !item.Supports(a.selected) {
+								text = "By Ryoku"
+							}
+							if click.Hovered() || focused {
+								text = item.Summary
+							}
+							l := label(a.theme, unit.Sp(12), text, colors.subtle)
+							l.MaxLines = 1
+							return l.Layout(gtx)
+						}),
+					)
+				})
 			})
-		})
 		})
 	})
 }
@@ -1426,8 +1430,8 @@ func (a *App) startCatalogRefresh() {
 			a.catalogCh <- catalogResult{source: source, total: total, err: err}
 			if a.win != nil {
 				if a.win != nil {
-			a.win.Invalidate()
-		}
+					a.win.Invalidate()
+				}
 			}
 		}()
 	}

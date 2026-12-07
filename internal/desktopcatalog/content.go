@@ -13,14 +13,32 @@ import (
 )
 
 func ContentRoot() (string, error) {
-	root := os.Getenv("RYOSTORE_CONTENT_ROOT")
-	if root == "" {
-		cwd, err := os.Getwd()
-		if err != nil {
-			return "", err
-		}
-		root = filepath.Join(cwd, "content")
+	if root := os.Getenv("RYOSTORE_CONTENT_ROOT"); root != "" {
+		return verifyContentRoot(root)
 	}
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	return contentRootForExecutable(exe)
+}
+
+func contentRootForExecutable(exe string) (string, error) {
+	resolved, err := filepath.EvalSymlinks(exe)
+	if err != nil {
+		resolved = exe
+	}
+	for _, candidate := range []string{resolved, exe} {
+		for _, rel := range []string{"../share/ryostore", "../content"} {
+			if root, err := verifyContentRoot(filepath.Join(filepath.Dir(candidate), rel)); err == nil {
+				return root, nil
+			}
+		}
+	}
+	return "", fmt.Errorf("Ryostore content is not installed alongside the executable. Reinstall Ryostore using its package.")
+}
+
+func verifyContentRoot(root string) (string, error) {
 	if !filepath.IsAbs(root) {
 		return "", fmt.Errorf("invalid content directory")
 	}

@@ -1,6 +1,10 @@
 package desktopcatalog
 
 import (
+	_ "golang.org/x/image/webp"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -52,8 +56,17 @@ func TestBundledCatalogueAndMedia(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s: %v", art, err)
 			}
-			if _, err := os.Stat(file); err != nil {
+			f, err := os.Open(file)
+			if err != nil {
 				t.Fatal(err)
+			}
+			cfg, _, err := image.DecodeConfig(f)
+			f.Close()
+			if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 32000000 {
+				t.Fatalf("invalid artwork %s: %v", art, err)
+			}
+			if info, err := os.Stat(file); err != nil || info.Size() >= 16<<20 {
+				t.Fatalf("oversized artwork %s", art)
 			}
 		}
 	}
@@ -63,5 +76,27 @@ func TestBundledCatalogueAndMedia(t *testing.T) {
 	t.Setenv("RYOSTORE_CONTENT_ROOT", t.TempDir())
 	if _, err := ContentRoot(); err == nil {
 		t.Fatal("accepted absent catalogue")
+	}
+}
+
+func TestInstalledContentIndependentOfWorkingDirectory(t *testing.T) {
+	prefix := t.TempDir()
+	root := filepath.Join(prefix, "share", "ryostore")
+	if err := os.MkdirAll(filepath.Join(root, "subshells"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "subshells", "registry.json"), registry, 0644); err != nil {
+		t.Fatal(err)
+	}
+	exe := filepath.Join(prefix, "bin", "ryomarket")
+	found, err := contentRootForExecutable(exe)
+	if err != nil || found != root {
+		t.Fatalf("found %s: %v", found, err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "subshells", "registry.json"), []byte("{}"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := contentRootForExecutable(exe); err == nil {
+		t.Fatal("accepted mismatched registry")
 	}
 }

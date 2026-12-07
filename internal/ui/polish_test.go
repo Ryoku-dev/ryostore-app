@@ -56,7 +56,7 @@ func TestSetupBranches(t *testing.T) {
 				t.Fatal(err)
 			}
 			c := saved.Data.Sources
-			if c == nil || c.Customisations != tc.custom || c.Flatpak != tc.apps || c.Nix != tc.nix || c.Apps != (tc.nix && tc.d == model.DistroNixOS) {
+			if c == nil || c.Customisations != tc.custom || c.Flatpak != tc.apps || c.Nix != tc.nix || c.Apps != tc.nix {
 				t.Fatalf("incorrect choices: %+v", c)
 			}
 			custom, software := false, false

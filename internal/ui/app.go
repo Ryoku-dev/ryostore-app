@@ -432,7 +432,7 @@ func (a *App) consumeAsync() {
 			a.status, a.statusBad = err.Error(), true
 		} else {
 			a.setupNix.Value = true
-			a.setupApps.Value = a.host.Distro == model.DistroNixOS
+			a.setupApps.Value = true
 			a.finishSetup()
 		}
 	default:
@@ -775,7 +775,7 @@ func (a *App) ensureDiscoverCache() {
 	a.discoverApps = result.Apps
 	filtered := a.discoverApps[:0]
 	for _, item := range a.discoverApps {
-		if item.ID != "ryoku:ryostore" && a.softwareVisible(item) {
+		if item.ID != "ryoku:ryostore" && a.softwareVisible(item) && (a.source != "nix-profile" || item.Ecosystem == nil) {
 			filtered = append(filtered, item)
 		}
 	}
@@ -783,7 +783,7 @@ func (a *App) ensureDiscoverCache() {
 	if a.source == "nix-flake" {
 		a.discoverApps = nil
 		for _, item := range catalog.RyokuApplications() {
-			if item.ID != "ryoku:ryostore" && strings.Contains(strings.ToLower(item.Name+" "+item.Summary), strings.ToLower(strings.TrimSpace(a.query.Text()))) {
+			if item.ID != "ryoku:ryostore" && strings.Contains(item.SearchText(), strings.ToLower(strings.TrimSpace(a.query.Text()))) {
 				a.discoverApps = append(a.discoverApps, item)
 			}
 		}
@@ -791,16 +791,19 @@ func (a *App) ensureDiscoverCache() {
 	}
 	if q := strings.ToLower(strings.TrimSpace(a.query.Text())); q != "" && a.source == sourceAll && a.category == "All" && a.sourceChoices().Apps {
 		var official []model.Application
-		for _, app := range catalog.RyokuApplications() {
-			if app.ID == "ryoku:ryostore" {
-				continue
+		remaining := a.discoverApps[:0]
+		for _, app := range a.discoverApps {
+			if app.Ecosystem == nil {
+				remaining = append(remaining, app)
 			}
-			if strings.Contains(strings.ToLower(app.Name), q) {
+		}
+		for _, app := range catalog.RyokuApplications() {
+			if strings.Contains(app.SearchText(), q) {
 				official = append(official, app)
 			}
 		}
-		a.discoverApps = append(official, a.discoverApps...)
-		result.Count += len(official)
+		a.discoverApps = append(official, remaining...)
+		result.Count = max(result.Count, len(a.discoverApps))
 	}
 	a.discoverCats = result.Categories
 	a.discoverCount = result.Count

@@ -99,7 +99,7 @@ func (a *App) editorialStorefront(gtx layout.Context) layout.Dimensions {
 		ids   []string
 		flat  bool
 	}{
-		{"Apps made by Ryoku", []string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryostore", "ryoku:ryomotion", "ryoku:rashin", "ryoku:ryoport"}, false},
+		{"Hyperion apps", []string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryoport", "ryoku:waifu2x-ncnn-vulkan", "ryoku:qmk-hid"}, false},
 		{"Creative tools", []string{"krita", "inkscape", "kdenlive", "obs-studio", "audacity", "io.github.mifi.losslesscut"}, false},
 		{"Gaming", []string{"com.valvesoftware.Steam", "net.lutris.Lutris", "com.heroicgameslauncher.hgl", "com.usebottles.bottles", "org.prismlauncher.PrismLauncher", "godot"}, true},
 		{"Everyday software", []string{"firefox", "libreoffice", "md.obsidian.Obsidian", "thunderbird", "com.vscodium.codium", "dev.zed.Zed"}, false},

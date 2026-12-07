@@ -57,7 +57,7 @@ func TestCuratedLandingKeepsFullSearch(t *testing.T) {
 	}
 }
 
-func TestOfficialEntriesCannotOfferUnverifiedInstallation(t *testing.T) {
+func TestOfficialEntriesUseHyperionWithoutPackagingEnvironment(t *testing.T) {
 	t.Setenv("RYOMARKET_EDITION", "default")
 	t.Setenv("RYOMARKET_APPS_FLAKE", "")
 	c, err := Load()
@@ -68,8 +68,8 @@ func TestOfficialEntriesCannotOfferUnverifiedInstallation(t *testing.T) {
 		if app.Ecosystem == nil || app.Ecosystem.Reason == "" || app.Homepage == "" {
 			t.Fatalf("incomplete metadata %s", app.ID)
 		}
-		if len(app.Variants) != 0 {
-			t.Fatalf("unverified install enabled for %s", app.ID)
+		if runtime.GOOS == "linux" && runtime.GOARCH == "amd64" && len(app.Variants) != len(model.SupportedDistros()) {
+			t.Fatalf("missing native host support: %s", app.ID)
 		}
 		if _, ok := c.App(app.ID); !ok {
 			t.Fatalf("missing detail page %s", app.ID)
@@ -90,62 +90,50 @@ func TestNameCollisionCannotEnableOfficialInstallation(t *testing.T) {
 	c, _ := Load()
 	c.Merge([]model.Application{{ID: "nixpkgs:untrusted-ryotunes", Name: "Ryotunes", Variants: map[model.Distro][]model.Variant{model.DistroNixOS: {{Kind: model.ProviderNixProfile, Package: "untrusted-ryotunes"}}}}})
 	app, _ := c.App("ryoku:ryotunes")
-	if len(app.Variants) != 0 {
-		t.Fatal("name collision added an unverified provider")
-	}
-}
-
-func TestPackagedRyokuCollectionHasIndependentSources(t *testing.T) {
-	t.Setenv("RYOMARKET_EDITION", "default")
-	t.Setenv("RYOMARKET_APPS_FLAKE", "")
-	if runtime.GOARCH != "amd64" {
-		t.Skip("optional application packages currently support x86_64-linux")
-	}
-	t.Setenv("RYOMARKET_APPS_FLAKE", "path:/nix/store/packaged-source?narHash=sha256-test")
-	apps := RyokuApplications()
-	if len(apps) != 6 {
-		t.Fatalf("expected six optional applications, got %d", len(apps))
-	}
-	for _, app := range apps {
-		if app.ID == "ryoku:ryogami" {
-			t.Fatal("essential Ryogami must not become optional")
-		}
-		if app.Description == app.Summary {
-			t.Fatalf("missing description: %s", app.ID)
-		}
-		if err := validateApp(app); err != nil {
-			t.Fatalf("%s: %v", app.ID, err)
-		}
-		if len(app.Variants[model.DistroNixOS]) != 3 {
-			t.Fatalf("missing installation choices: %s", app.ID)
-		}
-		for _, v := range app.Variants[model.DistroNixOS] {
-			if v.FlakeRef == "" || !v.Official {
-				t.Fatalf("untrusted source: %#v", v)
+	for _, variants := range app.Variants {
+		for _, v := range variants {
+			if v.FlakeRef != HyperionAppsFlake || v.Package != "ryotunes" {
+				t.Fatal("name collision changed the official provider")
 			}
 		}
 	}
 }
 
-func TestHyperionEditionUsesOnlySupportedPackages(t *testing.T) {
-	t.Setenv("RYOMARKET_EDITION", "hyperion")
-	t.Setenv("RYOMARKET_APPS_FLAKE", "github:Ryoku-dev/Ryoku-on-NixOS/feature/hyperion-v2-nixos")
-	items := RyokuApplications()
-	if len(items) != 5 {
-		t.Fatalf("unexpected count %d", len(items))
-	}
-	for _, item := range items {
-		if err := validateApp(item); err != nil {
-			t.Fatal(err)
-		}
-		if item.ID == "ryoku:ryostore" || item.ID == "ryoku:ryomotion" {
-			t.Fatal("retired app offered")
-		}
-		if runtime.GOARCH == "amd64" {
-			variants := item.Variants[model.DistroNixOS]
-			if len(variants) != 1 || variants[0].Kind != model.ProviderNixProfile || variants[0].FlakeRef == "" {
-				t.Fatalf("invalid Hyperion source: %v", variants)
+func TestEveryEditionUsesOnlyHyperionPackages(t *testing.T) {
+	for _, edition := range []string{"", "default", "hyperion"} {
+		t.Run(edition, func(t *testing.T) {
+			t.Setenv("RYOMARKET_EDITION", edition)
+			t.Setenv("RYOMARKET_APPS_FLAKE", "github:example/legacy")
+			expected := map[string]bool{
+				"ryoku:ryotunes": true, "ryoku:ryomanager": true, "ryoku:ryoport": true,
+				"ryoku:waifu2x-ncnn-vulkan": true, "ryoku:qmk-hid": true,
 			}
-		}
+			items := RyokuApplications()
+			if len(items) != len(expected) {
+				t.Fatalf("unexpected count %d", len(items))
+			}
+			for _, item := range items {
+				if err := validateApp(item); err != nil {
+					t.Fatal(err)
+				}
+				if !expected[item.ID] {
+					t.Fatalf("unexpected or retired app %s", item.ID)
+				}
+				delete(expected, item.ID)
+				if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
+					if len(item.Variants) != 0 {
+						t.Fatal("unsupported architecture offered an installation")
+					}
+					continue
+				}
+				for _, d := range model.SupportedDistros() {
+					variants := item.Variants[d]
+					if len(variants) != 1 || variants[0].Kind != model.ProviderNixProfile ||
+						variants[0].FlakeRef != HyperionAppsFlake || variants[0].Channel != "hyperion" || !variants[0].Official {
+						t.Fatalf("invalid Hyperion source on %s: %v", d, variants)
+					}
+				}
+			}
+		})
 	}
 }

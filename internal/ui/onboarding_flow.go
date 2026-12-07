@@ -38,7 +38,7 @@ func (a *App) setupChoice(yes bool) {
 		}
 		if a.host.Distro == model.DistroNixOS || catalog.NixAvailable() {
 			a.setupNix.Value = true
-			a.setupApps.Value = a.host.Distro == model.DistroNixOS
+			a.setupApps.Value = true
 			a.finishSetup()
 		} else {
 			a.welcomeStep = 2

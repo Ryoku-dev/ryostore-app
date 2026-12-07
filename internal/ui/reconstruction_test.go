@@ -26,15 +26,19 @@ func storefrontFixture(t *testing.T) *App {
 		cardButtons: map[string]*widget.Clickable{}, images: map[string]paint.ImageOp{}, screenshots: map[string]map[int]paint.ImageOp{}}
 }
 
-func TestOfficialSearchRemainsVisibleWithoutInstallProvider(t *testing.T) {
+func TestOfficialSearchUsesHyperionProvider(t *testing.T) {
 	a := storefrontFixture(t)
 	a.query.SetText("Ryotunes")
 	a.ensureDiscoverCache()
 	if len(a.discoverApps) == 0 || a.discoverApps[0].ID != "ryoku:ryotunes" {
 		t.Fatal("official name match was not surfaced")
 	}
-	if len(a.discoverApps[0].Variants) != 0 {
-		t.Fatal("search invented an install provider")
+	for _, variants := range a.discoverApps[0].Variants {
+		for _, v := range variants {
+			if v.FlakeRef != catalog.HyperionAppsFlake || v.Kind != model.ProviderNixProfile {
+				t.Fatal("search offered a legacy provider")
+			}
+		}
 	}
 }
 
@@ -253,5 +257,25 @@ func TestPreferenceSelectionUpdatesBeforeCardsLayout(t *testing.T) {
 	a.updatePreferenceSelection(gtx, []model.ProviderKind{"", model.ProviderNixConfig})
 	if a.preference.Value != string(model.ProviderNixConfig) {
 		t.Fatal("preferred method did not change in the input frame")
+	}
+}
+
+func TestHyperionAppsOnNativeHostWithExistingNixChoice(t *testing.T) {
+	a := storefrontFixture(t)
+	a.selected = model.DistroArch
+	a.host.Distro = model.DistroArch
+	a.state.Data.Sources = &state.SourceChoices{Nix: true}
+	a.source = "nix-flake"
+	a.ensureDiscoverCache()
+	if len(a.discoverApps) != 5 {
+		t.Fatalf("expected five Hyperion apps, got %d", len(a.discoverApps))
+	}
+	if !a.sourceChoices().Apps {
+		t.Fatal("previous native Nix selection did not enable the official catalogue")
+	}
+	for _, app := range a.discoverApps {
+		if len(app.Variants[a.selected]) != 1 || app.Variants[a.selected][0].FlakeRef != catalog.HyperionAppsFlake {
+			t.Fatalf("missing Hyperion install on native host: %s", app.ID)
+		}
 	}
 }

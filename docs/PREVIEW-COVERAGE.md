@@ -12,6 +12,8 @@ a curated collection deliberately have no preview rather than unrelated art.
 | Chroma | 1 screenshot | Bar | Themes/presets |
 | Gokko | 3 screenshots | Bar, widgets, control center | Clipboard, dock, Spotlight, lock screen, OSD, window switcher, wallpaper picker; themes/presets |
 | Orbit | 1 screenshot | Bar | Theme/preset |
+| Shima | 2 screenshots | Bar, desktop widgets | Cheatsheet, dock, Spotlight, OSD, authentication, session menu; themes/presets |
+| Sukunabikona | 2 screenshots | Bar (horizontal and sidebar layouts) | Themes/presets, if applicable |
 
 Gokko's menu-bar settings capture is part of its main gallery, as settings
 is not separately indexed in the current catalogue. Chroma's profile window

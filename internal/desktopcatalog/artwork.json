@@ -84,5 +84,28 @@
     "bar": [
       "media/orbit/desktop.png"
     ]
+  },
+  "iris": {
+    "desktop": [
+      "media/iris/desktop-organic-edge.png",
+      "media/iris/settings.png"
+    ],
+    "bar": [
+      "media/iris/desktop-organic-edge.png",
+      "media/iris/settings.png"
+    ],
+    "desktopWidgets/inir": [
+      "media/iris/desktop-organic-edge.png"
+    ]
+  },
+  "sukunabikona": {
+    "desktop": [
+      "media/sukunabikona/sidebar.png",
+      "media/sukunabikona/desktop-bar.png"
+    ],
+    "bar": [
+      "media/sukunabikona/desktop-bar.png",
+      "media/sukunabikona/sidebar.png"
+    ]
   }
 }

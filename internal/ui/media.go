@@ -358,7 +358,7 @@ func (a *App) loadLocalPreview(id string) {
 	var names []string
 	switch id {
 	case "ryoku:ryotunes":
-		names = []string{"ryotunes-preview.png", "ryotunes-focus.png", "ryotunes-equaliser.png", "ryotunes-appearance.png"}
+		names = []string{"ryotunes-home.png", "ryotunes-now-playing.png", "ryotunes-radio.png", "ryotunes-settings.png"}
 	case "ryoku:ryomanager":
 		names = []string{"ryomanager-preview.png"}
 	}

@@ -263,3 +263,47 @@ func TestLaunchFailureFallsBack(t *testing.T) {
 		t.Fatal("failed generation selected again")
 	}
 }
+
+func TestUnpublishedMainIsNotUpToDate(t *testing.T) {
+	if runtime.GOOS != "linux" || os.Geteuid() == 0 {
+		t.Skip("user-level Linux updater")
+	}
+	t.Setenv("RYOMARKET_PREVIEW", "")
+	t.Setenv("RYOSTORE_NO_UPDATE", "")
+	c := Config{Root: t.TempDir(), Revision: oldRev, Base: oldRev, Edition: "hyperion", Mode: "nix"}
+	for _, tc := range []struct{ main, want string }{
+		{oldRev, "Latest tested Ryostore build installed."},
+		{newRev, "Newer main build " + newRev[:8] + " exists, but no tested update has been published yet."},
+	} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/releases/latest":
+				fmt.Fprintf(w, `{"tag_name":"ryostore-%s"}`, oldRev)
+			case "/branches/main":
+				fmt.Fprintf(w, `{"commit":{"sha":"%s"}}`, tc.main)
+			case "/compare/" + oldRev + "..." + newRev:
+				fmt.Fprint(w, `{"status":"ahead"}`)
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		original := apiBase
+		apiBase = server.URL
+		err := c.check(context.Background(), true)
+		apiBase = original
+		server.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var result status
+		if err := readJSON(filepath.Join(c.Root, "status.json"), &result); err != nil {
+			t.Fatal(err)
+		}
+		if result.Message != tc.want || result.Checked.IsZero() || result.Attempted.IsZero() {
+			t.Fatalf("incorrect update status: %+v", result)
+		}
+		if _, ok := c.active(); ok {
+			t.Fatal("unpublished revision was staged")
+		}
+	}
+}

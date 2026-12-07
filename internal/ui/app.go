@@ -73,6 +73,7 @@ type App struct {
 	updateBusy    bool
 	updateDone    chan error
 	updateMessage string
+	updateError   string
 	updateReadAt  time.Time
 
 	nixCheckAt                                     time.Time

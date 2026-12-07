@@ -4,6 +4,7 @@ import (
 	"gioui.org/layout"
 	"gioui.org/op"
 	"github.com/Ryoku-dev/ryomarket/internal/updater"
+	"strings"
 	"time"
 )
 
@@ -15,9 +16,10 @@ func (a *App) updatePreferences(gtx layout.Context) layout.Dimensions {
 	select {
 	case err := <-a.updateDone:
 		a.updateBusy = false
+		a.updateError = ""
 		a.updateReadAt = time.Time{}
 		if err != nil {
-			a.updateMessage = err.Error()
+			a.updateError = err.Error()
 		}
 	default:
 	}
@@ -30,14 +32,18 @@ func (a *App) updatePreferences(gtx layout.Context) layout.Dimensions {
 	}
 	enabled := updater.Automatic()
 	if available && a.updateToggle.Clicked(gtx) {
+		a.updateError = ""
 		if err := updater.SetAutomatic(!enabled); err != nil {
-			a.updateMessage = err.Error()
+			a.updateError = err.Error()
 		} else {
 			enabled = !enabled
 		}
 	}
 	if available && !a.updateBusy && a.updateCheck.Clicked(gtx) {
 		a.updateBusy = true
+		a.updateError = ""
+		a.updateMessage = "Checking GitHub for tested updates…"
+		gtx.Execute(op.InvalidateCmd{})
 		go func() {
 			a.updateDone <- updater.CheckNow()
 			if a.win != nil {
@@ -45,6 +51,14 @@ func (a *App) updatePreferences(gtx layout.Context) layout.Dimensions {
 			}
 		}()
 	}
+	message := a.updateMessage
+	if a.updateError != "" {
+		message = a.updateError
+	}
+	if a.updateBusy && !strings.HasPrefix(message, "Preparing update") {
+		message = "Checking GitHub for tested updates…"
+	}
+	checked := updater.LastChecked()
 	revision := updater.Revision()
 	if len(revision) > 8 {
 		revision = revision[:8]
@@ -52,7 +66,13 @@ func (a *App) updatePreferences(gtx layout.Context) layout.Dimensions {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(heading(a.theme, 16, "Current build: "+revision, colors.bright).Layout),
 		layout.Rigid(layout.Spacer{Height: 8}.Layout),
-		layout.Rigid(label(a.theme, 13, a.updateMessage, colors.subtle).Layout),
+		layout.Rigid(label(a.theme, 13, message, colors.subtle).Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			if checked.IsZero() || a.updateBusy {
+				return layout.Dimensions{}
+			}
+			return layout.Inset{Top: 6}.Layout(gtx, monoLabel(a.theme, 11, "Last checked: "+checked.Local().Format("02 Jan 2006 15:04:05"), colors.subtle).Layout)
+		}),
 		layout.Rigid(layout.Spacer{Height: 12}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			if !available {

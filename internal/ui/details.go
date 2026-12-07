@@ -527,7 +527,7 @@ func (a *App) detailGallery(gtx layout.Context, item model.Application) layout.D
 		}),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			if count < 2 {
-				return layout.Inset{Top: unit.Dp(6)}.Layout(gtx, monoLabel(a.theme, 10, fmt.Sprintf("FIG. 01 / 01 · %s", strings.ToUpper(item.Name)), colors.dim).Layout)
+				return layout.Dimensions{}
 			}
 			var thumbs []layout.FlexChild
 			for i := 0; i < count; i++ {
@@ -555,10 +555,6 @@ func (a *App) detailGallery(gtx layout.Context, item model.Application) layout.D
 					})
 				}))
 			}
-			thumbs = append(thumbs,
-				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{} }),
-				layout.Rigid(monoLabel(a.theme, 10, fmt.Sprintf("FIG. %s", kit.Ordinal(a.galleryIndex+1, count)), colors.dim).Layout),
-			)
 			return layout.Inset{Top: unit.Dp(10)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Alignment: layout.Middle}.Layout(gtx, thumbs...)
 			})

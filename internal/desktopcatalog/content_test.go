@@ -50,8 +50,13 @@ func TestBundledCatalogueAndMedia(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range Filter(entries, "subshells", "") {
+	seen := map[string]bool{}
+	for _, e := range entries {
 		for _, art := range e.Artwork() {
+			if seen[art] {
+				continue
+			}
+			seen[art] = true
 			file, err := ArtworkPath(art)
 			if err != nil {
 				t.Fatalf("%s: %v", art, err)
@@ -68,8 +73,18 @@ func TestBundledCatalogueAndMedia(t *testing.T) {
 			if info, err := os.Stat(file); err != nil || info.Size() >= 16<<20 {
 				t.Fatalf("oversized artwork %s", art)
 			}
+			f, err = os.Open(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			img, _, err := image.Decode(f)
+			f.Close()
+			if err != nil || img.Bounds().Dx() != cfg.Width || img.Bounds().Dy() != cfg.Height {
+				t.Fatalf("cannot fully decode artwork %s: %v", art, err)
+			}
 		}
 	}
+	t.Logf("Decoded %d distinct catalogue artwork files", len(seen))
 	if _, err := ArtworkPath("../go.mod"); err == nil {
 		t.Fatal("accepted traversal")
 	}

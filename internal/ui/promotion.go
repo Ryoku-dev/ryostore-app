@@ -18,7 +18,7 @@ import (
 )
 
 type promotion struct {
-	title, description, kicker, action, id string
+	title, description, action, id string
 	desktop                                *desktopcatalog.Entry
 	app                                    *model.Application
 }
@@ -31,18 +31,18 @@ func (a *App) promotions() []promotion {
 				if e.Part != "" || e.Release.ID != id || len(e.Artwork()) == 0 {
 					continue
 				}
-				out = append(out, promotion{title: e.Name, description: e.Release.Summary, kicker: "FEATURED COLLECTION", action: "Explore collection", id: "desktop:" + id, desktop: &e})
+				out = append(out, promotion{title: e.Name, description: e.Release.Summary, action: "Explore collection", id: "desktop:" + id, desktop: &e})
 				break
 			}
 		}
 	}
 	if a.sourceChoices().Apps {
 		for _, item := range a.curatedApps([]string{"ryoku:ryotunes", "ryoku:ryomanager"}) {
-			out = append(out, promotion{title: item.Name, description: item.Summary, kicker: "FROM RYOKU", action: "View application", id: item.ID, app: &item})
+			out = append(out, promotion{title: item.Name, description: item.Summary, action: "View application", id: item.ID, app: &item})
 		}
 	}
 	if len(out) == 0 && a.softwareEnabled() {
-		out = append(out, promotion{title: "Find your next favourite.", description: "Explore the software available from your enabled sources.", kicker: "SOFTWARE", action: "Browse applications"})
+		out = append(out, promotion{title: "Find your next favourite.", description: "Explore the software available from your enabled sources.", action: "Browse applications"})
 	}
 	return out
 }
@@ -69,15 +69,17 @@ func (a *App) selectPromo(index, n int, now time.Time) {
 func (a *App) promotionArt(gtx layout.Context, p promotion) layout.Dimensions {
 	size := gtx.Constraints.Max
 	gtx.Constraints = layout.Exact(size)
+	artID := p.id
 	if p.desktop != nil {
+		artID = desktopArtworkID(*p.desktop)
 		urls := p.desktop.Artwork()
 		if len(urls) > 0 && a.win != nil {
-			a.loadDesktopArtwork(p.id, 0, urls[0])
+			a.loadDesktopArtwork(artID, 0, urls[0])
 		}
 	} else if p.app != nil {
 		a.loadLocalPreview(p.id)
 	}
-	if art, ok := a.screenshot(p.id, 0); ok {
+	if art, ok := a.screenshot(artID, 0); ok {
 		return widget.Image{Src: art, Fit: widget.Cover, Position: layout.Center}.Layout(gtx)
 	}
 	fill(gtx, colors.surface2)
@@ -294,8 +296,6 @@ func (a *App) promotionalBanner(gtx layout.Context) layout.Dimensions {
 			}
 			return layout.Inset{Left: unit.Dp(50), Right: 12, Top: 12, Bottom: 24}.Layout(textGTX, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(monoMediumLabel(a.theme, 11, "// "+p.kicker, colors.accent).Layout),
-					layout.Rigid(layout.Spacer{Height: 12}.Layout),
 					layout.Rigid(heading(a.theme, 36, p.title, colors.bright).Layout),
 					layout.Rigid(layout.Spacer{Height: 12}.Layout),
 					layout.Rigid(label(a.theme, 14, p.description, colors.bright).Layout),

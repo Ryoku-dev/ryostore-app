@@ -103,7 +103,6 @@ type App struct {
 	installedDesktopReverse                        bool
 	installedTabSelection                          tabSelection
 	installedTabMotion                             time.Time
-	sheetMasthead                                  kit.Masthead
 	sheetFolio                                     kit.Folio
 	collapseAllBtn                                 widget.Clickable
 	compactSearchBtn                               widget.Clickable
@@ -115,9 +114,6 @@ type App struct {
 	desktopList                                    layout.List
 	desktopDetailList                              layout.List
 	detailMotionStart                              time.Time
-	detailRailList                                 layout.List
-	detailRailFilter                               string
-	detailRailTabSel                               tabSelection
 	cardHoverMotion                                map[string]*anim.Tween
 	methodMotion                                   map[string]*anim.Tween
 	sidebarWidthMotion                             anim.Tween
@@ -335,7 +331,6 @@ func Run() error {
 		desktopEntries:    desktopEntries,
 		desktopList:       layout.List{Axis: layout.Vertical},
 		desktopDetailList: layout.List{Axis: layout.Vertical},
-		detailRailList:    layout.List{Axis: layout.Vertical},
 		appRailList:       layout.List{Axis: layout.Vertical},
 		desktopButtons:    map[string]*widget.Clickable{},
 		softwareStarted:   map[model.ProviderKind]bool{},
@@ -707,31 +702,8 @@ func (a *App) framedSheet(gtx layout.Context) layout.Dimensions {
 			inset = 18
 		}
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Inset{Top: unit.Dp(4), Left: inset, Right: inset}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					a.sheetMasthead.Number = meta.number
-					a.sheetMasthead.Where = meta.where
-					a.sheetMasthead.Gloss = meta.gloss
-					a.sheetMasthead.Clock = true
-					a.sheetMasthead.EndRoom = unit.Dp(1)
-					distro := strings.ToUpper(string(a.selected))
-					if distro == "" || distro == string(model.DistroUnknown) {
-						distro = "LINUX"
-					}
-					var facts []string
-					if meta.ordinalAt > 0 && meta.ordinalOf > 0 {
-						facts = append(facts, "P "+kit.Pad2(meta.ordinalAt)+"/"+kit.Pad2(meta.ordinalOf))
-					}
-					facts = append(facts, distro)
-					if len(a.desktopReceipts) > 0 {
-						facts = append(facts, fmt.Sprintf("%d INSTALLED", len(a.desktopReceipts)))
-					}
-					a.sheetMasthead.Facts = facts
-					return a.sheetMasthead.Layout(gtx, sharedTheme, progress)
-				})
-			}),
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return layout.Inset{Top: unit.Dp(14), Left: inset, Right: inset, Bottom: unit.Dp(4)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return layout.Inset{Top: 20, Left: inset, Right: inset, Bottom: 12}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 					return a.navigationMotion(gtx, func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 							layout.Rigid(a.header),
@@ -741,9 +713,11 @@ func (a *App) framedSheet(gtx layout.Context) layout.Dimensions {
 				})
 			}),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Inset{Left: inset, Right: inset, Bottom: unit.Dp(6)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return a.sheetColophon(gtx, meta)
-				})
+				if !a.catalogLoading && !a.scanBusy && !a.busy && !(a.statusBad && a.status != "") {
+					return layout.Dimensions{}
+				}
+				status, colour := a.footerStatus()
+				return layout.Inset{Left: inset, Right: inset, Bottom: 6}.Layout(gtx, label(a.theme, 12, status, colour).Layout)
 			}),
 		)
 	})
@@ -753,88 +727,34 @@ func (a *App) header(gtx layout.Context) layout.Dimensions {
 	if a.selectedID != "" || a.desktopSelected != "" {
 		return layout.Dimensions{}
 	}
-	title, sub := "Discover", "Curated subshells, desktop components and applications"
+	title := "Discover"
 	if isDesktopView(a.view) {
-		title, sub = desktopViewLabel(a.view), "Ryoku customisation catalogue"
-		if a.view == "desktop:installed" {
-			sub = "Installed subshells, component collections and receipts"
-		}
+		title = desktopViewLabel(a.view)
 	}
 	switch a.view {
 	case viewBrowse:
-		title, sub = softwareViewLabel(a.source), fmt.Sprintf("%s %s", formatCount(a.headerCount()), choose(a.headerCount() == 1, "application", "applications"))
+		title = softwareViewLabel(a.source)
 	case viewInstalled:
-		title, sub = "Installed", fmt.Sprintf("%d applications", len(a.installedApps))
+		title = "Installed"
 	case viewUpdates:
-		title, sub = "Updates", "Keep your applications current"
+		title = "Updates"
 	case viewPreferences:
-		title, sub = "Preferences", "Sources, appearance and motion"
+		title = "Preferences"
 	}
-
-	meta := a.currentSheetMeta()
-	facts := a.headerSpecFacts()
-	showTategaki := desktopLook.Gloss && meta.gloss != "" && gtx.Constraints.Max.X >= gtx.Dp(unit.Dp(680))
-
-	return layout.Inset{Bottom: unit.Dp(18)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+	return layout.Inset{Bottom: 18}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+			layout.Flexed(1, heading(a.theme, 28, title, colors.bright).Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Start}.Layout(gtx,
-					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-								return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-									layout.Flexed(1, heading(a.theme, unit.Sp(28), title, colors.bright).Layout),
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										if a.view != viewBrowse {
-											return layout.Dimensions{}
-										}
-										if a.filtersButton.Clicked(gtx) {
-											a.sourcesOpen = !a.sourcesOpen
-											if a.sourcesOpen {
-												a.sourcePopoverMotion = gtx.Now
-											}
-										}
-										return button(a.theme, &a.filtersButton, "Sources & categories", false).Layout(gtx)
-									}),
-								)
-							}),
-							layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
-							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-								if sub == "" {
-									return layout.Dimensions{}
-								}
-								return label(a.theme, unit.Sp(13), sub, colors.subtle).Layout(gtx)
-							}),
-							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-								if len(facts) == 0 {
-									return layout.Dimensions{}
-								}
-								return layout.Inset{Top: unit.Dp(12)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-									return drawSpecFacts(gtx, a.theme, facts)
-								})
-							}),
-						)
-					}),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						if !showTategaki {
-							return layout.Dimensions{}
-						}
-						return layout.Inset{Left: unit.Dp(18)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-							return drawTategaki(gtx, a.theme, meta.gloss, meta.categoryGloss)
-						})
-					}),
-				)
-			}),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Inset{Top: unit.Dp(14)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					w := gtx.Constraints.Max.X
-					h := max(1, gtx.Dp(1))
-					ruleW := int(float32(w) * a.headerRuleProgress(gtx, a.motionStart))
-					if ruleW > 0 {
-						paint.FillShape(gtx.Ops, colors.line, clip.Rect(image.Rect(0, 0, ruleW, h)).Op())
+				if a.view != viewBrowse {
+					return layout.Dimensions{}
+				}
+				if a.filtersButton.Clicked(gtx) {
+					a.sourcesOpen = !a.sourcesOpen
+					if a.sourcesOpen {
+						a.sourcePopoverMotion = gtx.Now
 					}
-					return layout.Dimensions{Size: image.Pt(w, h)}
-				})
+				}
+				return button(a.theme, &a.filtersButton, "Sources & categories", false).Layout(gtx)
 			}),
 		)
 	})

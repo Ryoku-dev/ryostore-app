@@ -74,7 +74,12 @@ func (a *App) preferences(gtx layout.Context) layout.Dimensions {
 			}
 			return layout.Inset{Top: unit.Dp(14)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-					layout.Flexed(1, label(a.theme, unit.Sp(12), choose(a.statusBad, a.status, "Changes apply only to Ryostore."), chooseColor(a.statusBad, colors.bad, colors.subtle)).Layout),
+					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+						if a.status == "" {
+							return layout.Dimensions{}
+						}
+						return label(a.theme, 12, a.status, chooseColor(a.statusBad, colors.bad, colors.subtle)).Layout(gtx)
+					}),
 					layout.Rigid(button(a.theme, &a.resetAppearanceButton, "Reset appearance", false).Layout), layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout), layout.Rigid(button(a.theme, &a.saveAppearanceButton, "Save preferences", true).Layout),
 				)
 			})

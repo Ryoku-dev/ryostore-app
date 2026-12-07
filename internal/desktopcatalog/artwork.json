@@ -41,5 +41,48 @@
     "settings/glasspane-settings": [
       "media/glasspane/settings.png"
     ]
+  },
+  "oxta": {
+    "desktop": [
+      "media/oxta/desktop-dark.png",
+      "media/oxta/desktop-light.png"
+    ],
+    "bar": [
+      "media/oxta/desktop-dark.png",
+      "media/oxta/desktop-light.png"
+    ]
+  },
+  "chroma": {
+    "desktop": [
+      "media/chroma/desktop-profile.png"
+    ],
+    "bar": [
+      "media/chroma/desktop-profile.png"
+    ]
+  },
+  "gokko": {
+    "desktop": [
+      "media/gokko/desktop-widgets.png",
+      "media/gokko/settings-menu-bar.png",
+      "media/gokko/control-center.png"
+    ],
+    "bar": [
+      "media/gokko/desktop-widgets.png",
+      "media/gokko/settings-menu-bar.png"
+    ],
+    "desktopWidgets/gokko-widgets": [
+      "media/gokko/desktop-widgets.png"
+    ],
+    "sidebar/gokko-control-center": [
+      "media/gokko/control-center.png"
+    ]
+  },
+  "orbit": {
+    "desktop": [
+      "media/orbit/desktop.png"
+    ],
+    "bar": [
+      "media/orbit/desktop.png"
+    ]
   }
 }

@@ -31,7 +31,12 @@ func TestDesktopArtworkCacheSeparatesDifferentGalleries(t *testing.T) {
 	if desktopArtworkID(desktop) == desktopArtworkID(bar) {
 		t.Fatal("bar and desktop must not share different screenshots")
 	}
-	if desktopArtworkID(desktop) != desktopArtworkID(widgets) {
+	if desktopArtworkID(desktop) == desktopArtworkID(widgets) {
+		t.Fatal("widget and desktop galleries must have separate cache keys")
+	}
+	duplicate := desktop
+	duplicate.Part = ""
+	if desktopArtworkID(desktop) != desktopArtworkID(duplicate) {
 		t.Fatal("identical galleries should share their decoded artwork")
 	}
 }

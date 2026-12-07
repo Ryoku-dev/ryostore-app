@@ -13,6 +13,9 @@ import (
 //go:embed registry.json
 var registry []byte
 
+//go:embed artwork.json
+var artworkRegistry []byte
+
 //go:embed revision.txt
 var revision string
 
@@ -23,19 +26,20 @@ type Part struct {
 }
 
 type Release struct {
-	ID          string          `json:"id"`
-	Name        string          `json:"name"`
-	Version     string          `json:"version"`
-	Author      string          `json:"author"`
-	Summary     string          `json:"summary"`
-	Description string          `json:"description"`
-	Path        string          `json:"path"`
-	Manifest    string          `json:"manifest"`
-	ManifestSHA string          `json:"manifestSha256"`
-	Preview     string          `json:"preview"`
-	Screenshots []string        `json:"screenshots"`
-	Parts       map[string]Part `json:"parts"`
-	Metadata    struct {
+	ID            string              `json:"id"`
+	Name          string              `json:"name"`
+	Version       string              `json:"version"`
+	Author        string              `json:"author"`
+	Summary       string              `json:"summary"`
+	Description   string              `json:"description"`
+	Path          string              `json:"path"`
+	Manifest      string              `json:"manifest"`
+	ManifestSHA   string              `json:"manifestSha256"`
+	Preview       string              `json:"preview"`
+	Screenshots   []string            `json:"screenshots"`
+	ArtworkByPart map[string][]string `json:"-"`
+	Parts         map[string]Part     `json:"parts"`
+	Metadata      struct {
 		ComponentsOnly bool `json:"componentsOnly"`
 	} `json:"metadata"`
 	DownloadPaused      bool   `json:"downloadPaused"`
@@ -74,7 +78,48 @@ func digest(value string) bool {
 	return err == nil && len(b) == 32
 }
 
-func Load() ([]Entry, error) { return Parse(registry) }
+func Load() ([]Entry, error) {
+	entries, err := Parse(registry)
+	if err != nil {
+		return nil, err
+	}
+	var galleries map[string]map[string][]string
+	if err := json.Unmarshal(artworkRegistry, &galleries); err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	for i := range entries {
+		r := &entries[i].Release
+		gallery, ok := galleries[r.ID]
+		if !ok {
+			continue
+		}
+		r.ArtworkByPart = gallery
+		if seen[r.ID] {
+			continue
+		}
+		seen[r.ID] = true
+		for part, gallery := range r.ArtworkByPart {
+			if _, ok := r.Parts[part]; part != "desktop" && !ok {
+				return nil, fmt.Errorf("unknown artwork part %q in %s", part, r.ID)
+			}
+			if len(gallery) == 0 {
+				return nil, fmt.Errorf("empty artwork gallery for %s:%s", r.ID, part)
+			}
+			for _, file := range gallery {
+				if !validPath(file) || !strings.HasPrefix(file, "media/"+r.ID+"/") {
+					return nil, fmt.Errorf("invalid artwork path %q in %s", file, r.ID)
+				}
+			}
+		}
+	}
+	for id := range galleries {
+		if !seen[id] {
+			return nil, fmt.Errorf("artwork for unknown collection %q", id)
+		}
+	}
+	return entries, nil
+}
 
 func Parse(data []byte) ([]Entry, error) {
 	var doc struct {
@@ -122,15 +167,17 @@ func Parse(data []byte) ([]Entry, error) {
 func (e Entry) ID() string { return e.Release.ID + ":" + e.Part }
 
 func (e Entry) Artwork() []string {
+	if e.Release.ArtworkByPart != nil {
+		part := e.Part
+		if part == "" {
+			part = "desktop"
+		}
+		return e.Release.ArtworkByPart[part]
+	}
 	if e.Category == "colorscheme" || e.Category == "preset" {
 		return nil
 	}
-	if e.Release.ID == "glasspane" {
-		if e.Category == "bar" {
-			return []string{"media/glasspane/taskbar.png"}
-		}
-		return []string{"media/glasspane/widgets-dark.png", "media/glasspane/widgets-light.png", "media/glasspane/taskbar.png"}
-	}
+
 	var urls []string
 	seen := map[string]bool{}
 	for _, name := range append([]string{e.Release.Preview}, e.Release.Screenshots...) {

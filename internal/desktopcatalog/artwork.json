@@ -1,0 +1,45 @@
+{
+  "arcane": {
+    "desktop": [
+      "media/arcane/desktop-nocturne.png",
+      "media/arcane/grimoire.png",
+      "media/arcane/settings.png",
+      "media/arcane/desktop-reliquary.png"
+    ],
+    "bar": [
+      "media/arcane/desktop-nocturne.png",
+      "media/arcane/desktop-reliquary.png"
+    ],
+    "desktopWidgets/arcane-widgets": [
+      "media/arcane/desktop-nocturne.png",
+      "media/arcane/desktop-reliquary.png"
+    ],
+    "launcher/arcane-grimoire": [
+      "media/arcane/grimoire.png"
+    ],
+    "settings/arcane-settings": [
+      "media/arcane/settings.png"
+    ]
+  },
+  "glasspane": {
+    "desktop": [
+      "media/glasspane/desktop-widgets.png",
+      "media/glasspane/settings.png",
+      "media/glasspane/keyboard-shortcuts.png",
+      "media/glasspane/floating-taskbar.png"
+    ],
+    "bar": [
+      "media/glasspane/floating-taskbar.png",
+      "media/glasspane/taskbar.png",
+      "media/glasspane/desktop-widgets.png"
+    ],
+    "desktopWidgets/glasspane-widgets": [
+      "media/glasspane/desktop-widgets.png",
+      "media/glasspane/widgets-dark.png",
+      "media/glasspane/widgets-light.png"
+    ],
+    "settings/glasspane-settings": [
+      "media/glasspane/settings.png"
+    ]
+  }
+}

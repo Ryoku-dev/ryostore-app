@@ -16,11 +16,16 @@ listed = true
 [shell]
 entry = "qml/components/bar/arcane/Main.qml"
 standaloneBar = true
-componentsOnly = true
 frameHost = "each"
 owns = []
 modules = []
 barInclude = ["qml/components/bar/arcane/art"]
+
+[[provides.preset]]
+id = "arcane-default"
+name = "Arcane"
+description = "The Arcane bar, Grimoire launcher, Letters notifications and Arcane Wallpapers together."
+file = "data/presets/arcane-default.json"
 
 [[provides.settings]]
 id = "arcane-settings"

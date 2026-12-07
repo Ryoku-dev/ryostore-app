@@ -79,7 +79,9 @@ type App struct {
 	nixCheckAt                                     time.Time
 	nixCopy                                        widget.Clickable
 	desktopInstallButton                           widget.Clickable
+	desktopRemoveButton                            widget.Clickable
 	desktopJob                                     string
+	desktopJobVerb                                 string
 	desktopResult                                  chan desktopInstallResult
 	desktopMessage                                 string
 	desktopMessageBad                              bool
@@ -420,12 +422,20 @@ func (a *App) consumeAsync() {
 	select {
 	case result := <-a.desktopResult:
 		a.desktopJob = ""
+		a.desktopJobVerb = ""
 		a.desktopReceipts, a.receiptProblems = desktopcatalog.ReadReceipts(desktopcatalog.StoreStateRoot())
 		a.desktopMessageBad = result.err != nil
 		if result.err != nil {
 			a.desktopMessage = result.err.Error()
 		} else {
-			a.desktopMessage = result.name + " installed. Activate it in Ryoku Hub when ready."
+			switch result.verb {
+			case "apply":
+				a.desktopMessage = result.name + " applied."
+			case "remove":
+				a.desktopMessage = result.name + " removed."
+			default:
+				a.desktopMessage = result.name + " installed. Click Apply to switch to it, or manage it in Ryoku Hub."
+			}
 		}
 	default:
 	}

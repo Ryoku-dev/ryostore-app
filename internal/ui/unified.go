@@ -836,7 +836,8 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 		}
 	}
 
-	action, message, enabled, _ := a.desktopInstallInfo(e)
+	state := a.desktopAction(e)
+	message := state.message
 
 	buildPrimaryRows := func(colGTX layout.Context) []layout.Widget {
 		rows := []layout.Widget{
@@ -844,16 +845,10 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 				back := func(gtx layout.Context) layout.Dimensions {
 					return a.heroControl(gtx, &a.desktopBack, "← Back")
 				}
-				install := func(gtx layout.Context) layout.Dimensions {
-					if enabled && a.desktopInstallButton.Clicked(gtx) {
-						a.installDesktop(e)
-					}
-					if !enabled {
-						gtx = gtx.Disabled()
-					}
-					return button(a.theme, &a.desktopInstallButton, action, true).Layout(gtx)
+				actions := func(gtx layout.Context) layout.Dimensions {
+					return a.desktopActionButtons(gtx, e, state)
 				}
-				return a.desktopStageArtwork(gtx, e, back, install)
+				return a.desktopStageArtwork(gtx, e, back, actions)
 			},
 			func(gtx layout.Context) layout.Dimensions {
 				status := ""
@@ -878,7 +873,7 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 									ink = colors.bad
 								}
 								if a.desktopJob != "" {
-									text, ink = "Installing "+a.desktopJob+"…", colors.accent
+									text, ink = a.desktopJobText(), colors.accent
 								}
 								return layout.Inset{Top: 6}.Layout(gtx, label(a.theme, 12, text, ink).Layout)
 							}),

@@ -33,7 +33,7 @@ func TestImportedCatalogue(t *testing.T) {
 		}
 	}
 	gp := Filter(entries, "subshells", "glasspane")
-	if len(gp) != 1 || !gp[0].Release.Metadata.ComponentsOnly || gp[0].Release.DownloadPaused {
+	if len(gp) != 1 || gp[0].Release.Metadata.ComponentsOnly || gp[0].Release.DownloadPaused {
 		t.Fatal("Glasspane collection lost")
 	}
 	if len(Filter(entries, "launcher", "glasspane")) != 1 {

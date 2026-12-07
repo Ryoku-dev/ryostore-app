@@ -35,6 +35,14 @@
       "source": "data/keybindings.json"
     },
     {
+      "destination": "data/presets/glasspane-default.json",
+      "install": true,
+      "mode": "0644",
+      "sha256": "3e69ec1397f3fd7a9c23bea7f1b21d3298e27ffb8a730aab40926a06b08657c5",
+      "size": 141,
+      "source": "data/presets/glasspane-default.json"
+    },
+    {
       "destination": "data/settings/glasspane-settings.json",
       "install": true,
       "mode": "0644",
@@ -46,8 +54,8 @@
       "destination": "item.toml",
       "install": true,
       "mode": "0644",
-      "sha256": "18a27068b0a6c73a11db1303850e72123a9c34fe59834843990bec5a6c57338e",
-      "size": 1107,
+      "sha256": "bb6a5fe6117a80bd3eeaa2e65060d63d7f7caeb5e72bf041fc1720c3282765c0",
+      "size": 1287,
       "source": "item.toml"
     },
     {
@@ -910,7 +918,7 @@
   "id": "glasspane",
   "parts": {
     "bar": {
-      "bytes": 243160,
+      "bytes": 243340,
       "files": [
         "qml/components/bar/glasspane/Main.qml",
         "qml/shared/AppModel.js",
@@ -940,7 +948,7 @@
       ]
     },
     "core": {
-      "bytes": 101743,
+      "bytes": 101923,
       "files": [
         "LICENSE",
         "README.md",
@@ -1009,10 +1017,11 @@
       ]
     },
     "desktop": {
-      "bytes": 392589,
+      "bytes": 392910,
       "files": [
         "data/KEYBINDINGS.md",
         "data/keybindings.json",
+        "data/presets/glasspane-default.json",
         "data/settings/glasspane-settings.json",
         "preview.webp",
         "qml/components/bar/glasspane/Main.qml",
@@ -1063,7 +1072,7 @@
       ]
     },
     "desktopWidgets/glasspane-widgets": {
-      "bytes": 124409,
+      "bytes": 124589,
       "files": [
         "qml/components/desktopWidgets/glasspane-widgets/Card.qml",
         "qml/components/desktopWidgets/glasspane-widgets/Media.qml",
@@ -1080,7 +1089,7 @@
       ]
     },
     "launcher/glasspane-start": {
-      "bytes": 185519,
+      "bytes": 185699,
       "files": [
         "qml/components/launcher/glasspane-start/Main.qml",
         "qml/components/launcher/glasspane-start/Preview.qml",
@@ -1102,7 +1111,7 @@
       ]
     },
     "notification/glasspane-toast": {
-      "bytes": 110129,
+      "bytes": 110309,
       "files": [
         "qml/components/notification/glasspane-toast/Main.qml",
         "qml/components/notification/glasspane-toast/Preview.qml",
@@ -1112,8 +1121,14 @@
         "qml/shared/Tile.qml"
       ]
     },
+    "preset/glasspane-default": {
+      "bytes": 102064,
+      "files": [
+        "data/presets/glasspane-default.json"
+      ]
+    },
     "settings/glasspane-settings": {
-      "bytes": 106790,
+      "bytes": 106970,
       "files": [
         "data/settings/glasspane-settings.json"
       ]
@@ -1121,7 +1136,6 @@
   },
   "schema": 1,
   "shell": {
-    "componentsOnly": true,
     "entry": "qml/components/bar/glasspane/Main.qml",
     "env": {},
     "frameHost": "each",
@@ -1207,6 +1221,22 @@
           "name": "Glasspane notifications",
           "preview": "qml/components/notification/glasspane-toast/Preview.qml",
           "screenshots": []
+        }
+      ],
+      "preset": [
+        {
+          "data": {
+            "components": {
+              "bar": "glasspane",
+              "launcher": "glasspane-start",
+              "notification": "glasspane-toast"
+            },
+            "settings": {}
+          },
+          "description": "The Glasspane taskbar, Start launcher and Glasspane notifications together.",
+          "file": "data/presets/glasspane-default.json",
+          "id": "glasspane-default",
+          "name": "Glasspane"
         }
       ],
       "settings": [

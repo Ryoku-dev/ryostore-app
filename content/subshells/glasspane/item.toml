@@ -15,11 +15,16 @@ listed = true
 [shell]
 entry = "qml/components/bar/glasspane/Main.qml"
 standaloneBar = true
-componentsOnly = true
 frameHost = "each"
 owns = []
 modules = []
 shared = ["qml/shared/icons"]
+
+[[provides.preset]]
+id = "glasspane-default"
+name = "Glasspane"
+description = "The Glasspane taskbar, Start launcher and Glasspane notifications together."
+file = "data/presets/glasspane-default.json"
 
 [[provides.settings]]
 id = "glasspane-settings"

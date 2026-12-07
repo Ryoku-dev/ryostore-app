@@ -62,7 +62,11 @@ func softwareViewLabel(source string) string {
 
 func (a *App) sourceChoices() state.SourceChoices {
 	if a.state != nil && a.state.Data.Sources != nil {
-		return *a.state.Data.Sources
+		choices := *a.state.Data.Sources
+		if choices.Nix && a.selected != model.DistroNixOS {
+			choices.Apps = true
+		}
+		return choices
 	}
 	return state.DefaultSources()
 }
@@ -153,7 +157,7 @@ func (a *App) marketNavGroups() []navGroupSpec {
 	}
 	if a.softwareEnabled() {
 		children := []marketNavNode{{nav: marketNav{id: viewBrowse, title: "Browse all", depth: 1}}}
-		if choices.Apps && a.selected == model.DistroNixOS {
+		if choices.Apps {
 			children = append(children, marketNavNode{nav: marketNav{id: "software:apps", title: "Ryoku apps", source: "nix-flake", depth: 1}})
 		}
 		if choices.Nix {

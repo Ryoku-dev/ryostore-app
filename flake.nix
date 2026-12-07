@@ -3,15 +3,10 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    ryoku.url = "github:Ryoku-dev/ryoku/1d3feb1b8a6db9ee9ffdc15d0cb626828a5eed4a";
-    ryotunes = {
-      url = "github:Ryoku-dev/RyotunesNix/8b1b35aa258421ce8dffa3ca16127f7faef82f59";
-      inputs.ryoku.follows = "ryoku";
-      inputs.nixpkgs.follows = "ryoku/nixpkgs";
-    };
+    hyperionApps.url = "github:Ryoku-dev/Ryoku-on-NixOS/bc998fd53baeca85356668411c5400d55fb5e405";
   };
 
-  outputs = { self, nixpkgs, ryoku, ryotunes, ... }:
+  outputs = { self, nixpkgs, hyperionApps, ... }:
     let
       systems = [
         "x86_64-linux"
@@ -38,7 +33,7 @@
             appsFlakeRef = "github:Ryoku-dev/Ryoku-on-NixOS/feature/hyperion-v2-nixos";
           };
         } // nixpkgs.lib.optionalAttrs (system == "x86_64-linux")
-          ((import ./nix/ryoku-apps.nix { inherit ryoku ryotunes system; }) // (import ./nix/flake-installers.nix {
+          ((import ./nix/ryoku-apps.nix { inherit hyperionApps system; }) // (import ./nix/flake-installers.nix {
             inherit pkgs;
             flakeRef = "path:${self.outPath}?narHash=${builtins.replaceStrings [ "+" "=" ] [ "%2B" "%3D" ] self.narHash}";
           })) // {
@@ -57,7 +52,7 @@
           meta.description = "Launch Ryomarket";
         };
       } // nixpkgs.lib.optionalAttrs (system == "x86_64-linux")
-        (nixpkgs.lib.genAttrs [ "ryotunes" "ryomanager" "ryostore" "ryomotion" "rashin" "ryoport" "install-ryotunes" "install-ryomanager" "install-ryostore" "install-ryomotion" "install-rashin" "install-ryoport" ]
+        (nixpkgs.lib.genAttrs [ "ryotunes" "ryomanager" "ryoport" "waifu2x-ncnn-vulkan" "qmk-hid" "install-ryotunes" "install-ryomanager" "install-ryoport" ]
           (name: { type = "app"; program = nixpkgs.lib.getExe packagesFor.${system}.${name}; })));
 
       checks = forAllSystems (
@@ -84,17 +79,14 @@
           optional-app-layout = pkgs.runCommand "ryomarket-optional-app-layout" { } ''
             test -x ${packagesFor.${system}.ryotunes}/bin/ryotunes
             test -x ${packagesFor.${system}.ryomanager}/bin/ryomanager
-            test -x ${packagesFor.${system}.ryomotion}/bin/ryomotion
-            test -x ${packagesFor.${system}.ryostore}/bin/ryostore-ui
-            test -x ${packagesFor.${system}.ryostore}/bin/ryostore
-            test -f ${packagesFor.${system}.ryostore}/share/applications/ryostore.desktop
             test -x ${packagesFor.${system}.ryoport}/bin/ryoport
             test -x ${packagesFor.${system}.ryoport}/bin/ryovm
             test -x ${packagesFor.${system}.ryoport}/bin/ryossh
+            test -x ${packagesFor.${system}.ryotunes}/bin/ryotunesd
+            test -x ${packagesFor.${system}.ryotunes}/bin/ryotunes-cli
+            test -x ${packagesFor.${system}.waifu2x-ncnn-vulkan}/bin/waifu2x-ncnn-vulkan
+            test -x ${packagesFor.${system}.qmk-hid}/bin/qmk_hid
             test -f ${packagesFor.${system}.ryoport}/share/applications/ryoport.desktop
-            test -x ${packagesFor.${system}.rashin}/bin/rashin-app
-            test -x ${packagesFor.${system}.rashin}/bin/ryoku-rashin
-            test -f ${packagesFor.${system}.rashin}/share/systemd/user/ryoku-rashin.service
             touch "$out"
           '';
         }

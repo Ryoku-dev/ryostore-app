@@ -3,9 +3,6 @@ let
   apps = {
     ryotunes = { title = "Ryotunes"; program = "ryotunes"; };
     ryomanager = { title = "RyoManager"; program = "ryomanager"; };
-    ryostore = { title = "RyoStore"; program = "ryostore-ui"; };
-    ryomotion = { title = "RyoMotion"; program = "ryomotion"; };
-    rashin = { title = "Rashin"; program = "rashin-app"; };
     ryoport = { title = "Ryoport"; program = "ryoport"; };
   };
 in pkgs.lib.mapAttrs' (name: app: pkgs.lib.nameValuePair "install-${name}" (pkgs.writeShellApplication {

@@ -1,0 +1,653 @@
+package updater
+
+import (
+	"archive/tar"
+	"compress/gzip"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
+
+const repo = "Ryoku-dev/ryostore-attempt-3"
+const interval = 30 * time.Minute
+const maxArchive = 512 << 20
+const maxExpanded = 1024 << 20
+
+var shaPattern = regexp.MustCompile("^[a-f0-9]{40}$")
+var digestPattern = regexp.MustCompile("^sha256:[a-f0-9]{64}$")
+
+type Config struct {
+	Revision, Mode, Edition, Base string
+	Root                          string
+}
+
+type generation struct {
+	Revision string `json:"revision"`
+	Base     string `json:"base"`
+	Mode     string `json:"mode"`
+	Edition  string `json:"edition"`
+}
+
+type status struct {
+	Checked time.Time `json:"checked"`
+	Base    string    `json:"base"`
+	Message string    `json:"message"`
+}
+
+type release struct {
+	Tag        string `json:"tag_name"`
+	Draft      bool   `json:"draft"`
+	Prerelease bool   `json:"prerelease"`
+	Assets     []struct {
+		Name   string `json:"name"`
+		Digest string `json:"digest"`
+		Size   int64  `json:"size"`
+	} `json:"assets"`
+}
+
+var current Config
+var session = context.Background()
+var stopSession = func() {}
+var checkMu sync.Mutex
+var client = &http.Client{Timeout: 45 * time.Second}
+var apiBase = "https://api.github.com/repos/" + repo
+
+func Init(ctx context.Context, revision, mode string) Config {
+	session, stopSession = context.WithCancel(ctx)
+	root := os.Getenv("XDG_DATA_HOME")
+	if root == "" {
+		home, err := os.UserHomeDir()
+		if err == nil {
+			root = filepath.Join(home, ".local", "share")
+		}
+	}
+	edition := os.Getenv("RYOMARKET_EDITION")
+	if edition != "hyperion" {
+		edition = "default"
+	}
+	base := revision
+	if value := os.Getenv("RYOSTORE_UPDATE_BASE"); shaPattern.MatchString(value) {
+		base = value
+	}
+	current = Config{Revision: revision, Mode: mode, Edition: edition, Base: base}
+	if filepath.IsAbs(root) {
+		current.Root = filepath.Join(root, "ryostore-updates", mode+"-"+edition)
+	}
+	return current
+}
+
+func (c Config) usable() bool {
+	return runtime.GOOS == "linux" && os.Geteuid() != 0 && c.Root != "" && shaPattern.MatchString(c.Revision) &&
+		(c.Mode == "nix" || (c.Mode == "native" && runtime.GOARCH == "amd64")) &&
+		os.Getenv("RYOMARKET_PREVIEW") != "1" && os.Getenv("RYOSTORE_NO_UPDATE") != "1"
+}
+
+func Available() bool { return current.usable() }
+func Automatic() bool {
+	if !Available() {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(current.Root, "disabled"))
+	return errors.Is(err, os.ErrNotExist)
+}
+func SetAutomatic(enabled bool) error {
+	if !Available() {
+		return fmt.Errorf("Updates unavailable in this build")
+	}
+	if err := os.MkdirAll(current.Root, 0700); err != nil {
+		return err
+	}
+	path := filepath.Join(current.Root, "disabled")
+	if enabled {
+		err := os.Remove(path)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	return os.WriteFile(path, nil, 0600)
+}
+
+func Revision() string { return current.Revision }
+
+func Message() string {
+	if !Available() {
+		return "Automatic updates are unavailable in development or preview builds."
+	}
+	if g, ok := current.active(); ok && g.Revision != current.Revision {
+		return "Update " + g.Revision[:8] + " ready. Reopen Ryostore to use it."
+	}
+	var s status
+	if readJSON(filepath.Join(current.Root, "status.json"), &s) == nil && s.Message != "" {
+		return s.Message
+	}
+	return "Checks main for tested updates every 30 minutes while Ryostore is open."
+}
+
+func readJSON(path string, v any) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return json.NewDecoder(io.LimitReader(f, 1<<20)).Decode(v)
+}
+
+func writeJSON(path string, v any) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".update-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	err = json.NewEncoder(f).Encode(v)
+	if err == nil {
+		err = f.Sync()
+	}
+	closeErr := f.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Rename(f.Name(), path)
+}
+
+func (c Config) active() (generation, bool) {
+	var g generation
+	err := readJSON(filepath.Join(c.Root, "current.json"), &g)
+	valid := err == nil && shaPattern.MatchString(g.Revision) && g.Base == c.Base && g.Mode == c.Mode && g.Edition == c.Edition
+	if valid {
+		if _, err := os.Stat(filepath.Join(c.Root, "rejected-"+g.Revision)); err == nil {
+			valid = false
+		}
+	}
+	return g, valid
+}
+
+func (c Config) directory(revision string) string {
+	return filepath.Join(c.Root, "generations", c.Mode+"-"+c.Edition+"-"+revision)
+}
+
+func (c Config) generationLock(revision string, exclusive bool) (*os.File, error) {
+	dir := filepath.Join(c.Root, "locks")
+	if !shaPattern.MatchString(revision) {
+		return nil, fmt.Errorf("invalid generation")
+	}
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(filepath.Join(dir, revision), os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return nil, err
+	}
+	mode := syscall.LOCK_SH
+	if exclusive {
+		mode = syscall.LOCK_EX
+	}
+	if err := syscall.Flock(int(f.Fd()), mode|syscall.LOCK_NB); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return f, nil
+}
+
+func (c Config) prune(keep ...string) {
+	entries, err := os.ReadDir(filepath.Join(c.Root, "generations"))
+	if err != nil {
+		return
+	}
+	prefix := c.Mode + "-" + c.Edition + "-"
+	for _, entry := range entries {
+		rev, ok := strings.CutPrefix(entry.Name(), prefix)
+		if !entry.IsDir() || !ok || !shaPattern.MatchString(rev) {
+			continue
+		}
+		retained := false
+		for _, value := range keep {
+			if value == rev {
+				retained = true
+				break
+			}
+		}
+		if retained {
+			continue
+		}
+		lock, err := c.generationLock(rev, true)
+		if err != nil {
+			continue
+		}
+		_ = os.RemoveAll(c.directory(rev))
+		lock.Close()
+	}
+}
+
+func (c Config) executable(revision string) string {
+	dir := c.directory(revision)
+	if c.Mode == "nix" {
+		dir = filepath.Join(dir, "package")
+	}
+	return filepath.Join(dir, "bin", "ryomarket")
+}
+
+func launchEnvironment(base string) []string {
+	var env []string
+	for _, v := range os.Environ() {
+		key, _, _ := strings.Cut(v, "=")
+		if key == "RYOSTORE_CONTENT_ROOT" || key == "RYOSTORE_CONTENT_HELPER" || key == "RYOSTORE_UPDATE_BASE" {
+			continue
+		}
+		env = append(env, v)
+	}
+	return append(env, "RYOSTORE_UPDATE_BASE="+base)
+}
+
+// Launch only a complete generation belonging to this system package. A new
+// system package supersedes the user-local generation instead of downgrading it.
+func (c Config) Launch(args []string) bool {
+	if !c.usable() || c.Base != c.Revision {
+		return false
+	}
+	g, ok := c.active()
+	if !ok || g.Revision == c.Revision {
+		return false
+	}
+	lock, err := c.generationLock(g.Revision, false)
+	if err != nil {
+		return false
+	}
+	defer lock.Close()
+	exe := c.executable(g.Revision)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	err = probe(ctx, exe, g.Revision, c.Base)
+	cancel()
+	if err != nil {
+		_ = os.WriteFile(filepath.Join(c.Root, "rejected-"+g.Revision), nil, 0600)
+		return false
+	}
+	cmd := exec.Command(exe, args...)
+	cmd.Env = launchEnvironment(c.Base)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	started := time.Now()
+	if err := cmd.Run(); err != nil {
+		if time.Since(started) < 10*time.Second {
+			// Keep the package usable if the new binary cannot start.
+			_ = os.WriteFile(filepath.Join(c.Root, "rejected-"+g.Revision), nil, 0600)
+			return false
+		}
+	}
+	return true
+}
+
+func probe(ctx context.Context, exe, revision, base string) error {
+	cmd := exec.CommandContext(ctx, exe, "--verify-update")
+	cmd.Env = launchEnvironment(base)
+	out, err := cmd.Output()
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(string(out)) != revision {
+		return fmt.Errorf("update revision does not match")
+	}
+	return nil
+}
+
+func Start() {
+	if !Available() {
+		return
+	}
+	ctx := session
+	go func() {
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			if Automatic() {
+				_ = current.check(ctx, false)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	}()
+}
+
+func Stop() {
+	stopSession()
+	done := make(chan struct{})
+	go func() { checkMu.Lock(); checkMu.Unlock(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+	}
+}
+
+func CheckNow() error { return current.check(session, true) }
+
+func getJSON(ctx context.Context, path string, v any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiBase+path, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "Ryostore-updater")
+	response, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != 200 {
+		return fmt.Errorf("GitHub returned HTTP %d", response.StatusCode)
+	}
+	return json.NewDecoder(io.LimitReader(response.Body, 4<<20)).Decode(v)
+}
+
+func ahead(ctx context.Context, base, head string) (bool, error) {
+	if base == head {
+		return false, nil
+	}
+	if !shaPattern.MatchString(base) || !shaPattern.MatchString(head) {
+		return false, fmt.Errorf("invalid revision")
+	}
+	var result struct {
+		Status string `json:"status"`
+	}
+	err := getJSON(ctx, "/compare/"+base+"..."+head, &result)
+	return result.Status == "ahead", err
+}
+
+func (c Config) check(ctx context.Context, force bool) (err error) {
+	if !c.usable() {
+		return fmt.Errorf("Updater unavailable")
+	}
+	if !checkMu.TryLock() {
+		return fmt.Errorf("Update check already running")
+	}
+	defer checkMu.Unlock()
+	if err = os.MkdirAll(c.Root, 0700); err != nil {
+		return err
+	}
+	lock, err := os.OpenFile(filepath.Join(c.Root, "lock"), os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		return fmt.Errorf("Update check already running")
+	}
+	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+	path := filepath.Join(c.Root, "status.json")
+	var previous status
+	_ = readJSON(path, &previous)
+	if !force && previous.Base == c.Base && time.Since(previous.Checked) < interval {
+		return nil
+	}
+	message := "Ryostore is up to date."
+	_ = writeJSON(path, status{Message: "Checking for updates…"})
+	defer func() {
+		if err != nil {
+			message = "Update not installed: " + err.Error()
+		}
+		checked := time.Now()
+		if err != nil {
+			checked = time.Time{}
+		}
+		_ = writeJSON(path, status{Base: c.Base, Checked: checked, Message: message})
+	}()
+	var r release
+	if err = getJSON(ctx, "/releases/latest", &r); err != nil {
+		return err
+	}
+	rev, ok := strings.CutPrefix(r.Tag, "ryostore-")
+	if !ok || !shaPattern.MatchString(rev) || r.Draft || r.Prerelease {
+		return fmt.Errorf("No tested Ryostore update published")
+	}
+	if _, e := os.Stat(filepath.Join(c.Root, "rejected-"+rev)); e == nil {
+		return fmt.Errorf("This build failed to launch; waiting for a newer revision")
+	}
+	baseline := c.Revision
+	if g, ok := c.active(); ok && g.Revision != baseline {
+		if valid, err := ahead(ctx, baseline, g.Revision); err != nil {
+			return err
+		} else if valid {
+			baseline = g.Revision
+		}
+	}
+	newer, err := ahead(ctx, baseline, rev)
+	if err != nil {
+		return err
+	}
+	if !newer {
+		return nil
+	}
+	// A release may only update to a commit on the official main branch.
+	var branch struct {
+		Commit struct {
+			SHA string `json:"sha"`
+		} `json:"commit"`
+	}
+	if err = getJSON(ctx, "/branches/main", &branch); err != nil {
+		return err
+	}
+	if rev != branch.Commit.SHA {
+		ancestor, err := ahead(ctx, rev, branch.Commit.SHA)
+		if err != nil {
+			return err
+		}
+		if !ancestor {
+			return fmt.Errorf("Release is not on main")
+		}
+	}
+	_ = writeJSON(path, status{Message: "Preparing update " + rev[:8] + "…"})
+	if err = c.stage(ctx, rev, r); err != nil {
+		return err
+	}
+	if err = ctx.Err(); err != nil {
+		return err
+	}
+	if err = writeJSON(filepath.Join(c.Root, "current.json"), generation{Revision: rev, Base: c.Base, Mode: c.Mode, Edition: c.Edition}); err != nil {
+		return err
+	}
+	c.prune(rev, baseline, c.Revision)
+	message = "Update " + rev[:8] + " ready. Reopen Ryostore to use it."
+	return nil
+}
+
+func (c Config) stage(ctx context.Context, rev string, r release) error {
+	lock, err := c.generationLock(rev, true)
+	if err != nil {
+		return fmt.Errorf("Update generation in use: %w", err)
+	}
+	defer lock.Close()
+	dir := c.directory(rev)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	probeCtx, cancelProbe := context.WithTimeout(ctx, 10*time.Second)
+	existing := probe(probeCtx, c.executable(rev), rev, c.Base)
+	cancelProbe()
+	if existing == nil {
+		return nil
+	}
+	// This directory is never the active generation until validation succeeds.
+	if err := os.RemoveAll(dir); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	success := false
+	defer func() {
+		if !success {
+			_ = os.RemoveAll(dir)
+		}
+	}()
+	if c.Mode == "nix" {
+		output := "default"
+		if c.Edition == "hyperion" {
+			output = "ryostore-hyperion"
+		}
+		ctx, cancel := context.WithTimeout(ctx, 40*time.Minute)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, "nix", "--extra-experimental-features", "nix-command flakes", "build", "github:"+repo+"/"+rev+"#"+output, "--out-link", filepath.Join(dir, "package"), "--no-write-lock-file")
+		if err := cmd.Run(); err != nil {
+			return fmt.Errorf("Nix build failed: %w", err)
+		}
+	} else {
+		name := "ryostore-linux-amd64.tar.gz"
+		found := false
+		for _, asset := range r.Assets {
+			if asset.Name != name {
+				continue
+			}
+			if !digestPattern.MatchString(asset.Digest) || asset.Size <= 0 || asset.Size > maxArchive {
+				return fmt.Errorf("Invalid release asset digest or size")
+			}
+			if err := download(ctx, rev, name, asset.Digest, asset.Size, dir); err != nil {
+				return err
+			}
+			found = true
+			break
+		}
+		if !found {
+			return fmt.Errorf("No compatible release asset")
+		}
+		if _, err := os.Stat(filepath.Join(dir, "share", "ryostore", "subshells", "registry.json")); err != nil {
+			return err
+		}
+		if _, err := os.Stat(filepath.Join(dir, "bin", "ryostore-content")); err != nil {
+			return err
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if err := probe(ctx, c.executable(rev), rev, c.Base); err != nil {
+		return fmt.Errorf("Update validation: %w", err)
+	}
+	success = true
+	return nil
+}
+
+func download(ctx context.Context, revision, name, digest string, size int64, dir string) error {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://github.com/"+repo+"/releases/download/ryostore-"+revision+"/"+name, nil)
+	if err != nil {
+		return err
+	}
+	httpClient := &http.Client{Timeout: 15 * time.Minute}
+	res, err := httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return fmt.Errorf("Download returned HTTP %d", res.StatusCode)
+	}
+	f, err := os.CreateTemp(dir, ".archive-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	defer f.Close()
+	if err := verifyArchive(res.Body, f, digest, size); err != nil {
+		return err
+	}
+	return unpack(f, dir)
+}
+
+func verifyArchive(r io.Reader, f *os.File, digest string, size int64) error {
+	if size <= 0 || size > maxArchive || !digestPattern.MatchString(digest) {
+		return fmt.Errorf("Invalid release asset digest or size")
+	}
+	hash := sha256.New()
+	n, err := io.Copy(io.MultiWriter(f, hash), io.LimitReader(r, size+1))
+	if err != nil {
+		return err
+	}
+	if n != size || "sha256:"+hex.EncodeToString(hash.Sum(nil)) != digest {
+		return fmt.Errorf("Release checksum mismatch")
+	}
+	_, err = f.Seek(0, io.SeekStart)
+	return err
+}
+
+func unpack(r io.Reader, dir string) error {
+	gz, err := gzip.NewReader(r)
+	if err != nil {
+		return err
+	}
+	defer gz.Close()
+	tr := tar.NewReader(gz)
+	var total int64
+	files := 0
+	for {
+		h, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		name := strings.TrimPrefix(h.Name, "./")
+		if name == "." || name == "" {
+			if h.Typeflag == tar.TypeDir {
+				continue
+			}
+			return fmt.Errorf("Invalid archive root")
+		}
+		name = strings.TrimSuffix(name, "/")
+		if !filepath.IsLocal(name) || filepath.Clean(name) != name || !(name == "bin" || name == "share" || strings.HasPrefix(name, "bin/") || strings.HasPrefix(name, "share/")) {
+			return fmt.Errorf("Unsafe archive entry %q", h.Name)
+		}
+		files++
+		if files > 50000 || h.Size < 0 || h.Size > maxExpanded-total {
+			return fmt.Errorf("Release archive too large")
+		}
+		total += h.Size
+		dest := filepath.Join(dir, name)
+		switch h.Typeflag {
+		case tar.TypeDir:
+			if err = os.MkdirAll(dest, 0755); err != nil {
+				return err
+			}
+		case tar.TypeReg, tar.TypeRegA:
+			if err = os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+				return err
+			}
+			mode := os.FileMode(0644)
+			if h.Mode&0111 != 0 {
+				mode = 0755
+			}
+			f, err := os.OpenFile(dest, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+			if err != nil {
+				return err
+			}
+			_, err = io.CopyN(f, tr, h.Size)
+			closeErr := f.Close()
+			if err != nil {
+				return err
+			}
+			if closeErr != nil {
+				return closeErr
+			}
+		default:
+			return fmt.Errorf("Unsupported archive entry %q", h.Name)
+		}
+	}
+}

@@ -10,7 +10,19 @@ import (
 	"github.com/Ryoku-dev/ryomarket/internal/catalog"
 )
 
-const nixInstallCommand = "curl -fsSL https://nixos.org/nix/install | sh -s -- --daemon"
+func nixInstallCommand(systemd, selinux bool) string {
+	mode := "--no-daemon"
+	if systemd && !selinux {
+		mode = "--daemon"
+	}
+	return "curl -fsSL https://nixos.org/nix/install | sh -s -- " + mode
+}
+
+func hostNixInstallCommand() string {
+	_, systemdErr := os.Stat("/run/systemd/system")
+	_, selinuxErr := os.Stat("/sys/fs/selinux/enforce")
+	return nixInstallCommand(systemdErr == nil, selinuxErr == nil)
+}
 
 func installNix() error {
 	if os.Getenv("RYOMARKET_PREVIEW") == "1" {

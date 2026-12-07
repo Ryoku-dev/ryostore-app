@@ -7,9 +7,8 @@
       "description": "An antique instrument rail, a compact rotating tarot deck and the Grimoire application launcher. Reliquary and Nocturne palettes.",
       "id": "arcane",
       "manifest": "manifest.json",
-      "manifestSha256": "e3c675c33739724969f35f44a8aa0773e6bec1583f3be694757b9ea717c0d803",
+      "manifestSha256": "356ee92d71ec76a28acf6af73efe8be3deda64dbd708d080d2cad7df3e9b1add",
       "metadata": {
-        "componentsOnly": true,
         "standaloneBar": true
       },
       "name": "Arcane",
@@ -17,37 +16,42 @@
       "origin": "ryoku-original",
       "parts": {
         "bar": {
-          "bytes": 11748025,
+          "bytes": 11748209,
           "files": 69,
           "name": "Arcane"
         },
         "desktop": {
-          "bytes": 13871863,
-          "files": 89,
+          "bytes": 13872228,
+          "files": 90,
           "name": "Arcane"
         },
         "desktopWidgets/arcane-widgets": {
-          "bytes": 11689518,
+          "bytes": 11689702,
           "files": 59,
           "name": "Arcane Instruments"
         },
         "launcher/arcane-grimoire": {
-          "bytes": 54475,
+          "bytes": 54659,
           "files": 9,
           "name": "The Grimoire"
         },
         "notification/arcane-letters": {
-          "bytes": 87540,
+          "bytes": 87724,
           "files": 10,
           "name": "Arcane Letters"
         },
+        "preset/arcane-default": {
+          "bytes": 44172,
+          "files": 5,
+          "name": "Arcane"
+        },
         "settings/arcane-settings": {
-          "bytes": 44980,
+          "bytes": 45164,
           "files": 5,
           "name": "Arcane"
         },
         "wallpaperPicker/arcane-wallpapers": {
-          "bytes": 62948,
+          "bytes": 63132,
           "files": 9,
           "name": "Arcane Wallpapers"
         }
@@ -63,6 +67,9 @@
         ],
         "notification": [
           "arcane-letters"
+        ],
+        "preset": [
+          "arcane-default"
         ],
         "settings": [
           "arcane-settings"
@@ -673,7 +680,7 @@
         "colorscheme/chroma-rose-pine": {
           "bytes": 19759,
           "files": 5,
-          "name": "Chroma Rosé Pine"
+          "name": "Chroma Ros\u00e9 Pine"
         },
         "colorscheme/chroma-sakura-day": {
           "bytes": 19760,
@@ -808,7 +815,7 @@
         "preset/chroma-rose-pine": {
           "bytes": 19476,
           "files": 5,
-          "name": "Chroma Rosé Pine"
+          "name": "Chroma Ros\u00e9 Pine"
         },
         "preset/chroma-sakura-day": {
           "bytes": 19478,
@@ -1099,12 +1106,12 @@
         "colorscheme/end-4-pc-rosepine": {
           "bytes": 4204065,
           "files": 40,
-          "name": "Rosé Pine"
+          "name": "Ros\u00e9 Pine"
         },
         "colorscheme/end-4-pc-rosepine-light": {
           "bytes": 4204066,
           "files": 40,
-          "name": "Rosé Pine Light"
+          "name": "Ros\u00e9 Pine Light"
         },
         "colorscheme/end-4-pc-tokyonight": {
           "bytes": 4204065,
@@ -1234,12 +1241,12 @@
         "preset/end-4-pc-rosepine": {
           "bytes": 4204220,
           "files": 40,
-          "name": "Rosé Pine"
+          "name": "Ros\u00e9 Pine"
         },
         "preset/end-4-pc-rosepine-light": {
           "bytes": 4204227,
           "files": 40,
-          "name": "Rosé Pine Light"
+          "name": "Ros\u00e9 Pine Light"
         },
         "preset/end-4-pc-tokyonight": {
           "bytes": 4204222,
@@ -1455,9 +1462,8 @@
       "description": "A Windows 11-inspired bottom taskbar and application launcher using genuine Linux applications and Ryoku services.",
       "id": "glasspane",
       "manifest": "manifest.json",
-      "manifestSha256": "053d76ea2582956111ac0bb46b9a4afeaa0cebeb0306c7117f61bcefad13736a",
+      "manifestSha256": "15042604423c7db8d9ca0306454934679f07a99a584551b52f2f3d216ab44980",
       "metadata": {
-        "componentsOnly": true,
         "standaloneBar": true
       },
       "name": "Glasspane",
@@ -1465,32 +1471,37 @@
       "origin": "ryoku-original",
       "parts": {
         "bar": {
-          "bytes": 243160,
+          "bytes": 243340,
           "files": 89,
           "name": "Glasspane"
         },
         "desktop": {
-          "bytes": 392589,
-          "files": 113,
+          "bytes": 392910,
+          "files": 114,
           "name": "Glasspane"
         },
         "desktopWidgets/glasspane-widgets": {
-          "bytes": 124409,
+          "bytes": 124589,
           "files": 76,
           "name": "Glasspane Widgets"
         },
         "launcher/glasspane-start": {
-          "bytes": 185519,
+          "bytes": 185699,
           "files": 81,
           "name": "Glasspane Start"
         },
         "notification/glasspane-toast": {
-          "bytes": 110129,
+          "bytes": 110309,
           "files": 70,
           "name": "Glasspane notifications"
         },
+        "preset/glasspane-default": {
+          "bytes": 102064,
+          "files": 65,
+          "name": "Glasspane"
+        },
         "settings/glasspane-settings": {
-          "bytes": 106790,
+          "bytes": 106970,
           "files": 65,
           "name": "Glasspane"
         }
@@ -1506,6 +1517,9 @@
         ],
         "notification": [
           "glasspane-toast"
+        ],
+        "preset": [
+          "glasspane-default"
         ],
         "settings": [
           "glasspane-settings"
@@ -2905,77 +2919,77 @@
         "settings/ii-p3drovfx-set-appearance": {
           "bytes": 88661,
           "files": 5,
-          "name": "ii · Appearance"
+          "name": "ii \u00b7 Appearance"
         },
         "settings/ii-p3drovfx-set-bar-1": {
           "bytes": 104800,
           "files": 5,
-          "name": "ii · Bar (1)"
+          "name": "ii \u00b7 Bar (1)"
         },
         "settings/ii-p3drovfx-set-bar-2": {
           "bytes": 104127,
           "files": 5,
-          "name": "ii · Bar (2)"
+          "name": "ii \u00b7 Bar (2)"
         },
         "settings/ii-p3drovfx-set-bar-3": {
           "bytes": 71572,
           "files": 5,
-          "name": "ii · Bar (3)"
+          "name": "ii \u00b7 Bar (3)"
         },
         "settings/ii-p3drovfx-set-cheatsheet": {
           "bytes": 67873,
           "files": 5,
-          "name": "ii · Cheatsheet"
+          "name": "ii \u00b7 Cheatsheet"
         },
         "settings/ii-p3drovfx-set-dock": {
           "bytes": 86196,
           "files": 5,
-          "name": "ii · Dock"
+          "name": "ii \u00b7 Dock"
         },
         "settings/ii-p3drovfx-set-island": {
           "bytes": 104199,
           "files": 5,
-          "name": "ii · Dynamic island"
+          "name": "ii \u00b7 Dynamic island"
         },
         "settings/ii-p3drovfx-set-lock": {
           "bytes": 74799,
           "files": 5,
-          "name": "ii · Lock screen"
+          "name": "ii \u00b7 Lock screen"
         },
         "settings/ii-p3drovfx-set-notifications": {
           "bytes": 63561,
           "files": 5,
-          "name": "ii · Notifications"
+          "name": "ii \u00b7 Notifications"
         },
         "settings/ii-p3drovfx-set-osd": {
           "bytes": 67724,
           "files": 5,
-          "name": "ii · On-screen display"
+          "name": "ii \u00b7 On-screen display"
         },
         "settings/ii-p3drovfx-set-search-1": {
           "bytes": 111195,
           "files": 5,
-          "name": "ii · Search and overview (1)"
+          "name": "ii \u00b7 Search and overview (1)"
         },
         "settings/ii-p3drovfx-set-search-2": {
           "bytes": 94301,
           "files": 5,
-          "name": "ii · Search and overview (2)"
+          "name": "ii \u00b7 Search and overview (2)"
         },
         "settings/ii-p3drovfx-set-sidebar": {
           "bytes": 84747,
           "files": 5,
-          "name": "ii · Sidebars"
+          "name": "ii \u00b7 Sidebars"
         },
         "settings/ii-p3drovfx-set-time": {
           "bytes": 78545,
           "files": 5,
-          "name": "ii · Time and calendar"
+          "name": "ii \u00b7 Time and calendar"
         },
         "settings/ii-p3drovfx-set-wallpapers": {
           "bytes": 62963,
           "files": 5,
-          "name": "ii · Wallpaper selector"
+          "name": "ii \u00b7 Wallpaper selector"
         },
         "sidebar/ii-p3drovfx-dashboard": {
           "bytes": 24684547,
@@ -5145,7 +5159,7 @@
         "colorscheme/iris-rose-pine": {
           "bytes": 541358,
           "files": 104,
-          "name": "Rosé Pine"
+          "name": "Ros\u00e9 Pine"
         },
         "colorscheme/iris-sakura": {
           "bytes": 541359,
@@ -5515,7 +5529,7 @@
         "preset/iris-rose-pine": {
           "bytes": 541236,
           "files": 104,
-          "name": "Rosé Pine"
+          "name": "Ros\u00e9 Pine"
         },
         "preset/iris-sakura": {
           "bytes": 541234,

@@ -13,7 +13,7 @@ var bundledContentOnly bool
 
 func runBundledContent(args []string) error {
 	if len(args) < 2 {
-		return fmt.Errorf("usage: ryostore-content <verify|install> <absolute content root> [id version manifest-hash [part ...]]")
+		return fmt.Errorf("usage: ryostore-content <verify|install|remove|install-fastfetch|remove-fastfetch|apply-fastfetch|apply-part> <absolute content root> ...")
 	}
 	if !filepath.IsAbs(args[1]) || strings.Contains(args[1], "://") {
 		return fmt.Errorf("content root must be a local absolute path")
@@ -31,7 +31,7 @@ func runBundledContent(args []string) error {
 	cache := newSourceCache(root, "", cacheDir)
 	ctx := context.Background()
 	category := "subshells"
-	if args[0] == "install-fastfetch" {
+	if args[0] == "install-fastfetch" || args[0] == "remove-fastfetch" || args[0] == "apply-fastfetch" {
 		category = "fastfetch"
 	}
 	entries, _, err := loadProductRegistry(ctx, cache, category, true)
@@ -79,11 +79,38 @@ func runBundledContent(args []string) error {
 		}
 		return nil
 	}
-	if (args[0] != "install" && args[0] != "install-fastfetch") || len(args) < 5 {
-		return fmt.Errorf("invalid installation request")
-	}
 	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
 		return fmt.Errorf("installation disabled in preview")
+	}
+	switch args[0] {
+	case "apply-fastfetch":
+		if len(args) != 3 {
+			return fmt.Errorf("apply-fastfetch needs <content root> <id>")
+		}
+		return applyFastfetchStyle(args[2])
+	case "remove-fastfetch":
+		if len(args) != 3 || !productIDPattern.MatchString(args[2]) {
+			return fmt.Errorf("remove-fastfetch needs <content root> <id>")
+		}
+		return removeProduct(ctx, "fastfetch", args[2])
+	case "remove":
+		if len(args) < 3 || !productIDPattern.MatchString(args[2]) {
+			return fmt.Errorf("remove needs <content root> <id> [part ...]")
+		}
+		for _, key := range args[3:] {
+			if !validPartKeyShape(key) || key == partCore {
+				return fmt.Errorf("unknown part %q", key)
+			}
+		}
+		return newShellItemProvider("subshells", cache).RemoveParts(ctx, args[2], args[3:])
+	case "apply-part":
+		if len(args) != 4 {
+			return fmt.Errorf("apply-part needs <content root> <kind> <id>")
+		}
+		return applyBundledPartSelection(args[2], args[3])
+	}
+	if (args[0] != "install" && args[0] != "install-fastfetch") || len(args) < 5 {
+		return fmt.Errorf("invalid installation request")
 	}
 	id, version, hash := args[2], args[3], args[4]
 	entry, err := findProductEntry(entries, id)
@@ -111,4 +138,41 @@ func runBundledContent(args []string) error {
 	}
 	reportProgressNow(ctx, "apply", 1, 1)
 	return nil
+}
+
+func applyBundledPartSelection(kindID, value string) error {
+	if !productIDPattern.MatchString(value) {
+		return fmt.Errorf("invalid component id %q", value)
+	}
+	kinds, err := loadComponentKinds()
+	if err != nil {
+		return err
+	}
+	kind, ok := componentKindsByID(kinds)[kindID]
+	if !ok {
+		return fmt.Errorf("unknown component kind %q", kindID)
+	}
+	setting, selectable := kind.selection()
+	if !selectable {
+		return fmt.Errorf("%s cannot be selected directly", kindID)
+	}
+	return mutateConfigState(setting.path(), func(state map[string]any) bool {
+		if setting.object != "" {
+			section, _ := state[setting.object].(map[string]any)
+			if section == nil {
+				section = map[string]any{}
+				state[setting.object] = section
+			}
+			if section[setting.key] == value {
+				return false
+			}
+			section[setting.key] = value
+			return true
+		}
+		if state[setting.key] == value {
+			return false
+		}
+		state[setting.key] = value
+		return true
+	})
 }

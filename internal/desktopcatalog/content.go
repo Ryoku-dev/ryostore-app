@@ -119,17 +119,6 @@ func Install(ctx context.Context, e Entry) error {
 	if err != nil {
 		return err
 	}
-	exe, err := os.Executable()
-	if err != nil {
-		return err
-	}
-	helper := os.Getenv("RYOSTORE_CONTENT_HELPER")
-	if helper == "" {
-		helper = filepath.Join(filepath.Dir(exe), "ryostore-content")
-	}
-	if !filepath.IsAbs(helper) {
-		return fmt.Errorf("invalid content installer path")
-	}
 	command := "install"
 	if e.Category == "fastfetch" {
 		command = "install-fastfetch"
@@ -140,7 +129,177 @@ func Install(ctx context.Context, e Entry) error {
 	}
 	args := []string{command, root, e.Release.ID, e.Release.Version, e.Release.ManifestSHA}
 	args = append(args, parts...)
-	cmd := exec.CommandContext(ctx, helper, args...)
+	return runContentHelper(ctx, args...)
+}
+
+// CanApply reports whether the desktop entry can be activated on the live Ryoku session.
+func CanApply(e Entry) bool {
+	switch e.Category {
+	case "subshells":
+		return e.Part == ""
+	case "bar", "preset", "fastfetch",
+		"dock", "launcher", "osd", "notification", "sidebar",
+		"clipboard", "wallpaperPicker", "cheatsheet", "overview",
+		"powerMenu", "recording", "polkit", "lockscreen":
+		return true
+	default:
+		return false
+	}
+}
+
+// CanRemove reports whether an installed receipt entry can be removed individually.
+func CanRemove(e Entry, receipts []Receipt) bool {
+	r, ok := matchingReceipt(e, receipts)
+	if !ok {
+		return false
+	}
+	if e.Part != "" && r.Category == "subshells" && r.Parts == nil {
+		return false
+	}
+	return true
+}
+
+// Apply activates an installed desktop entry on the live Ryoku desktop.
+func Apply(ctx context.Context, e Entry, receipts []Receipt) error {
+	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
+		return fmt.Errorf("Applying desktop items is disabled in the isolated preview.")
+	}
+	r, ok := matchingReceipt(e, receipts)
+	if !ok {
+		return fmt.Errorf("%s is not installed", e.Name)
+	}
+	switch e.Category {
+	case "subshells":
+		if e.Release.Metadata.ComponentsOnly {
+			return runCommand(ctx, "ryoku-shell", "barstyle", e.Release.ID)
+		}
+		if r.Parts != nil {
+			if r.Source == "" {
+				if err := Install(ctx, e); err != nil {
+					return err
+				}
+			} else {
+				if err := runCommand(ctx, "ryostore", "install", "subshells", e.Release.ID, "--source", r.Source, "--part", "desktop"); err != nil {
+					return err
+				}
+			}
+		}
+		return runCommand(ctx, "ryoku-shell", "shells", "apply", e.Release.ID)
+	case "bar":
+		return runCommand(ctx, "ryoku-shell", "barstyle", e.Release.ID)
+	case "preset":
+		presetID := strings.TrimPrefix(e.Part, "preset/")
+		if presetID == "" {
+			return fmt.Errorf("invalid preset entry")
+		}
+		return runCommand(ctx, "ryoku-shell", "shells", "apply", e.Release.ID, presetID)
+	case "fastfetch":
+		root, err := ContentRoot()
+		if err != nil {
+			return err
+		}
+		return runContentHelper(ctx, "apply-fastfetch", root, e.Release.ID)
+	default:
+		if !CanApply(e) {
+			return fmt.Errorf("%s cannot be applied directly", e.Name)
+		}
+		compID := strings.TrimPrefix(e.Part, e.Category+"/")
+		if compID == "" || compID == e.Part {
+			return fmt.Errorf("invalid component entry %q", e.Part)
+		}
+		root, err := ContentRoot()
+		if err != nil {
+			return err
+		}
+		if err := runContentHelper(ctx, "apply-part", root, e.Category, compID); err != nil {
+			return err
+		}
+		return runCommand(ctx, "ryoku-shell", "shells", "commit")
+	}
+}
+
+// Remove uninstalls an installed desktop entry or split-installed component.
+func Remove(ctx context.Context, e Entry, receipts []Receipt) error {
+	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
+		return fmt.Errorf("Removing desktop items is disabled in the isolated preview.")
+	}
+	r, ok := matchingReceipt(e, receipts)
+	if !ok {
+		return fmt.Errorf("%s is not installed", e.Name)
+	}
+	if !CanRemove(e, receipts) {
+		return fmt.Errorf("remove the full %s subshell instead of a single component", e.Release.Name)
+	}
+	if r.Source != "" || r.Category == "barstyles" {
+		args := []string{"remove", r.Category, r.ID}
+		if r.Source != "" {
+			args = append(args, "--source", r.Source)
+		}
+		if e.Part != "" && r.Parts != nil {
+			args = append(args, "--part", e.Part)
+		}
+		return runCommand(ctx, "ryostore", args...)
+	}
+	root, err := ContentRoot()
+	if err != nil {
+		return err
+	}
+	if e.Category == "fastfetch" {
+		return runContentHelper(ctx, "remove-fastfetch", root, e.Release.ID)
+	}
+	args := []string{"remove", root, e.Release.ID}
+	if e.Part != "" {
+		args = append(args, e.Part)
+	}
+	return runContentHelper(ctx, args...)
+}
+
+func matchingReceipt(e Entry, receipts []Receipt) (Receipt, bool) {
+	var fallback Receipt
+	var found bool
+	for _, r := range receipts {
+		if !r.Holds(e) {
+			continue
+		}
+		if r.Source == "" {
+			return r, true
+		}
+		if !found {
+			fallback = r
+			found = true
+		}
+	}
+	return fallback, found
+}
+
+func contentHelperPath() (string, error) {
+	if helper := os.Getenv("RYOSTORE_CONTENT_HELPER"); helper != "" {
+		if !filepath.IsAbs(helper) {
+			return "", fmt.Errorf("invalid content installer path")
+		}
+		return helper, nil
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	helper := filepath.Join(filepath.Dir(exe), "ryostore-content")
+	if !filepath.IsAbs(helper) {
+		return "", fmt.Errorf("invalid content installer path")
+	}
+	return helper, nil
+}
+
+func runContentHelper(ctx context.Context, args ...string) error {
+	helper, err := contentHelperPath()
+	if err != nil {
+		return err
+	}
+	return runCommand(ctx, helper, args...)
+}
+
+func runCommand(ctx context.Context, name string, args ...string) error {
+	cmd := exec.CommandContext(ctx, name, args...)
 	var out limitedOutput
 	cmd.Stdout, cmd.Stderr = &out, &out
 	if err := cmd.Run(); err != nil {

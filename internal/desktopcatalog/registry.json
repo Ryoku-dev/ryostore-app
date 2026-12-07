@@ -4936,7 +4936,7 @@
       "description": "Shima adapts iNiR's island panels as a modular subshell, with independently selectable bar, dock, Spotlight, desktop widgets, OSD, session screen, shortcuts sheet and password prompt.",
       "id": "iris",
       "manifest": "manifest.json",
-      "manifestSha256": "9bcb6aa699fc753d02cae90a764e2f1ec0c3e1bbbae01ce58e33830abfee3af1",
+      "manifestSha256": "14fe823199ab51c9e6401c5127020b0a03f9f06043cc5d5aa9c3f3a355e4798e",
       "metadata": {
         "resourceDelta": {
           "cpuPct": 0.05,
@@ -4958,8 +4958,8 @@
           "name": "Shima"
         },
         "cheatsheet/iris-cheatsheet": {
-          "bytes": 12929931,
-          "files": 529,
+          "bytes": 12953351,
+          "files": 530,
           "name": "Shima"
         },
         "colorscheme/iris-angel": {
@@ -5208,33 +5208,33 @@
           "name": "Shima"
         },
         "desktopWidgets/inir": {
-          "bytes": 14108056,
-          "files": 673,
+          "bytes": 14131476,
+          "files": 674,
           "name": "inir"
         },
         "dock/shima": {
-          "bytes": 13041315,
-          "files": 534,
+          "bytes": 13064735,
+          "files": 535,
           "name": "Shima"
         },
         "launcher/spotlight": {
-          "bytes": 13014007,
-          "files": 534,
+          "bytes": 13037427,
+          "files": 535,
           "name": "Spotlight"
         },
         "osd/iris-onscreendisplay": {
-          "bytes": 12930278,
-          "files": 529,
+          "bytes": 12953698,
+          "files": 530,
           "name": "Shima"
         },
         "polkit/iris-polkit": {
-          "bytes": 12929088,
-          "files": 529,
+          "bytes": 12952508,
+          "files": 530,
           "name": "Shima"
         },
         "powerMenu/iris-session": {
-          "bytes": 12930061,
-          "files": 529,
+          "bytes": 12953481,
+          "files": 530,
           "name": "Shima"
         },
         "preset/iris-adaptive": {

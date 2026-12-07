@@ -43,9 +43,10 @@ type generation struct {
 }
 
 type status struct {
-	Checked time.Time `json:"checked"`
-	Base    string    `json:"base"`
-	Message string    `json:"message"`
+	Checked   time.Time `json:"checked"`
+	Attempted time.Time `json:"attempted,omitempty"`
+	Base      string    `json:"base"`
+	Message   string    `json:"message"`
 }
 
 type release struct {
@@ -136,6 +137,17 @@ func Message() string {
 		return s.Message
 	}
 	return "Checks main for tested updates every 30 minutes while Ryostore is open."
+}
+
+func LastChecked() time.Time {
+	var s status
+	if !Available() || readJSON(filepath.Join(current.Root, "status.json"), &s) != nil || s.Base != current.Base {
+		return time.Time{}
+	}
+	if !s.Attempted.IsZero() {
+		return s.Attempted
+	}
+	return s.Checked
 }
 
 func readJSON(path string, v any) error {
@@ -397,7 +409,7 @@ func (c Config) check(ctx context.Context, force bool) (err error) {
 	if !force && previous.Base == c.Base && time.Since(previous.Checked) < interval {
 		return nil
 	}
-	message := "Ryostore is up to date."
+	message := "Latest tested Ryostore build installed."
 	_ = writeJSON(path, status{Message: "Checking for updates…"})
 	defer func() {
 		if err != nil {
@@ -407,7 +419,7 @@ func (c Config) check(ctx context.Context, force bool) (err error) {
 		if err != nil {
 			checked = time.Time{}
 		}
-		_ = writeJSON(path, status{Base: c.Base, Checked: checked, Message: message})
+		_ = writeJSON(path, status{Base: c.Base, Checked: checked, Attempted: time.Now(), Message: message})
 	}()
 	var r release
 	if err = getJSON(ctx, "/releases/latest", &r); err != nil {
@@ -432,10 +444,7 @@ func (c Config) check(ctx context.Context, force bool) (err error) {
 	if err != nil {
 		return err
 	}
-	if !newer {
-		return nil
-	}
-	// A release may only update to a commit on the official main branch.
+	// Always check main, including when no newer tested release exists.
 	var branch struct {
 		Commit struct {
 			SHA string `json:"sha"`
@@ -444,6 +453,24 @@ func (c Config) check(ctx context.Context, force bool) (err error) {
 	if err = getJSON(ctx, "/branches/main", &branch); err != nil {
 		return err
 	}
+	if !shaPattern.MatchString(branch.Commit.SHA) {
+		return fmt.Errorf("Invalid main revision returned by GitHub")
+	}
+	if !newer {
+		if branch.Commit.SHA != baseline {
+			pending, err := ahead(ctx, baseline, branch.Commit.SHA)
+			if err != nil {
+				return err
+			}
+			if pending {
+				message = "Newer main build " + branch.Commit.SHA[:8] + " exists, but no tested update has been published yet."
+			} else {
+				message = "No newer tested update available. Main and the installed revision differ."
+			}
+		}
+		return nil
+	}
+	// A release may only update to a commit on the official main branch.
 	if rev != branch.Commit.SHA {
 		ancestor, err := ahead(ctx, rev, branch.Commit.SHA)
 		if err != nil {

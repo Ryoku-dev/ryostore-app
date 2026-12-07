@@ -1,6 +1,6 @@
 id = "iris"
 name = "Shima"
-version = "2.38.0"
+version = "2.38.1"
 summary = "Island bar, Shima dock, Spotlight and widgets for Ryoku"
 description = "Shima adapts iNiR's island panels as a modular subshell, with independently selectable bar, dock, Spotlight, desktop widgets, OSD, session screen, shortcuts sheet and password prompt."
 license = "GPL-3.0-only"

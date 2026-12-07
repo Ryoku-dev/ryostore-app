@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import inir.modules.common
 import inir.modules.iris.style
+import inir.services
 import shell.services as Ryoku
 
 QtObject {
@@ -59,6 +60,12 @@ QtObject {
     readonly property int musicAppearanceCode: ({ sculpted: 0, etched: 1, satin: 2 })[String(root.surround?.musicAppearance ?? "etched")] ?? 1
     readonly property color musicInk: {
         const colour = String(root.surround?.musicColour ?? "pearl")
+        if (colour === "theme") return CavaTheme.themeColors[0]
+        if (colour === "cava") return CavaTheme.cavaColors[Math.floor(CavaTheme.cavaColors.length / 2)]
+        if (colour === "custom") {
+            const custom = String(root.surround?.musicCustomColour ?? "#e6e1da")
+            if (/^#[0-9a-f]{6}$/i.test(custom)) return Qt.color(custom)
+        }
         return colour === "accent" ? IrisStyle.accent
             : colour === "highlight" ? IrisStyle.secondaryAccent
             : colour === "wallpaper" ? IrisStyle.wallpaperLight : IrisStyle.text

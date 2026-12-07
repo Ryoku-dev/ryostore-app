@@ -35,6 +35,18 @@ class ModularContract(unittest.TestCase):
         self.assertIn("Ryoku.Theme.surface", source)
         self.assertIn("readonly property bool ryokuFrontend: true", source)
 
+    def test_frame_music_uses_shared_audio_without_mpris_gate(self):
+        pulse = (ITEM / "qml/inir/modules/iris/frame/IrisFramePulse.qml").read_text()
+        self.assertNotIn("MprisController", pulse)
+        self.assertIn("active: root.active", pulse)
+        self.assertIn("cava.audioSignalActive", pulse)
+        for band in ("lowLevel", "midLevel", "highLevel"):
+            self.assertIn("root." + band + " = smooth", pulse)
+        options = (ITEM / "qml/inir/modules/iris/settings/IrisOptions.qml").read_text()
+        for choice in ('value:"theme"', 'value:"cava"', 'value:"custom"'):
+            self.assertIn(choice, options)
+        self.assertIn("iris.surround.musicCustomColour", options)
+
     def test_contribution_ids_stay_compatible(self):
         provides = tomllib.loads((ITEM / 'item.toml').read_text())['provides']
         self.assertEqual([x['id'] for x in provides['dock']], ['shima'])

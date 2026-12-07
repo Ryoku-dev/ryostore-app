@@ -3,6 +3,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
+import shell.services as Ryoku
 import inir.modules.common
 import inir.modules.common.functions
 import inir.modules.common.widgets
@@ -75,14 +77,44 @@ Singleton {
         return output
     }
 
-    readonly property var themeColors: [
-        root._visualColor(Appearance.colors.colSecondary,
-            Appearance.colors.colPrimary, 0.28, 1.08, 0),
-        root._visualColor(Appearance.colors.colPrimary,
-            Appearance.colors.colPrimary, 0.34, 1.12, 0),
-        root._visualColor(Appearance.colors.colTertiary,
-            Appearance.colors.colPrimary, 0.30, 1.10, 0),
-    ]
+    readonly property var themeColors: [Ryoku.Theme.primary, Ryoku.Theme.secondary, Ryoku.Theme.tertiary]
+    property var configuredCavaColors: []
+    readonly property var cavaColors: root.configuredCavaColors.length ? root.configuredCavaColors : root.themeColors
+
+    function readCavaPalette(): void {
+        let section = ""
+        let gradient = false
+        let foreground = ""
+        const stops = []
+        for (const line of String(cavaFile.text() ?? "").split(/\r?\n/)) {
+            const text = line.trim()
+            if (!text || text.startsWith(";") || text.startsWith("#")) continue
+            const header = text.match(/^\[([^\]]+)\]$/)
+            if (header) { section = header[1].toLowerCase(); continue }
+            if (section !== "color") continue
+            const flag = text.match(/^gradient\s*=\s*([01])\s*$/)
+            if (flag) gradient = flag[1] === "1"
+            const colour = text.match(/^([a-z0-9_]+)\s*=\s*['"]?(#[0-9a-f]{6})['"]?/i)
+            if (!colour) continue
+            if (colour[1] === "foreground") foreground = colour[2]
+            const stop = colour[1].match(/^gradient_color_(\d+)$/)
+            if (stop) stops.push([Number(stop[1]), colour[2]])
+        }
+        stops.sort((a, b) => a[0] - b[0])
+        const colors = gradient ? stops.map(stop => stop[1]) : []
+        if (!colors.length && foreground) colors.push(foreground)
+        root.configuredCavaColors = colors.map(color => Qt.color(color))
+    }
+
+    FileView {
+        id: cavaFile
+        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/cava/config"
+        watchChanges: true
+        printErrors: false
+        onLoaded: root.readCavaPalette()
+        onFileChanged: reload()
+        onLoadFailed: root.configuredCavaColors = []
+    }
 
     // Vibrant is not merely a brighter primary. It deliberately widens hue
     // separation so the selected source is obvious even on a small bar.
@@ -156,7 +188,7 @@ Singleton {
         ? root.vibrantColors
         : root.colorSource === "cover"
             ? root.coverColors
-            : root.themeColors
+            : root.cavaColors
     readonly property var visualizerColors: root._resamplePalette(
         root.sourceColors, root.gradientCount)
     readonly property color primaryColor: root.visualizerColors.length > 0

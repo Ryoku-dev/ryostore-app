@@ -511,6 +511,14 @@ Scope {
         }
         function motion(target: string): string { return IrisParts.IrisMotionMeter.start(target) }
         function motioned(): string { return JSON.stringify(IrisParts.IrisMotionMeter.result) }
+        function frameMusicState(): string {
+            const windows = IrisParts.IrisMotionMeter.chassisWindows
+            return JSON.stringify({
+                enabled: IrisFrame.musicActive,
+                colour: String(IrisFrame.musicInk),
+                outputs: Object.keys(windows).map(name => Object.assign({ screen: name }, windows[name].frameMusicState))
+            })
+        }
         function status(): string {
             return JSON.stringify({
                 islandExpanded: GlobalStates.irisIslandExpanded,
@@ -578,6 +586,12 @@ Scope {
             component: Scope {
             PanelWindow {
                 id: barWindow
+                readonly property var frameMusicState: ({
+                    active: framePulse.active, signal: framePulse.audioSignal,
+                    low: framePulse.lowLevel, mid: framePulse.midLevel, high: framePulse.highLevel,
+                    edges: [framePulse.amplitudes.x, framePulse.amplitudes.y, framePulse.amplitudes.z, framePulse.amplitudes.w],
+                    phase: framePulse.phase
+                })
                 readonly property bool expanded: islandLoader.item?.expanded ?? false
                 readonly property bool pinned: islandLoader.item?.pinned ?? false
                 screen: windowLoader.modelData

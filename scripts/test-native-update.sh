@@ -15,14 +15,14 @@ test_image() {
     -v "$bundle:/bundle:ro" \
     -v "$root:/repo:ro" \
     -e "RYOSTORE_TEST_REVISION=$revision" \
-    "$image" bash -euc '
-      bash -ec "$1"
+    "$image" sh -euc '
+      sh -ec "$1"
       setpriv --reuid=65534 --regid=65534 --clear-groups \
-        bash -euc "
+        sh -euc "
           test \"\$(/bundle/bin/ryomarket --verify-update)\" = \"\$RYOSTORE_TEST_REVISION\"
           python3 /repo/tools/test-content.py /bundle/bin/ryostore-content /bundle/share/ryostore
         "
-    ' bash "$packages"
+    ' sh "$packages"
 }
 
 test_image archlinux:base \

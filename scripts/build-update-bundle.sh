@@ -21,6 +21,7 @@ cmp internal/desktopcatalog/registry.json "$stage/share/ryostore/subshells/regis
 cmp internal/desktopcatalog/fastfetch.json "$stage/share/ryostore/fastfetch/registry.json"
 cmp internal/desktopcatalog/lockscreens.json "$stage/share/ryostore/lockscreens/registry.json"
 python3 tools/test-content.py "$stage/bin/ryostore-content" "$stage/share/ryostore"
+install -Dm644 assets/ryomarket.svg "$stage/share/icons/hicolor/scalable/apps/dev.ryoku.Ryomarket.svg"
 install -Dm644 LICENSE "$stage/share/licenses/ryomarket/LICENSE"
 install -Dm644 cmd/ryostore-content/LICENSE "$stage/share/licenses/ryomarket/Content-engine-LICENSE"
 install -Dm644 third_party/lithic/LICENSE "$stage/share/licenses/ryomarket/Lithic-LICENSE"

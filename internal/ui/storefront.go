@@ -257,7 +257,7 @@ func (a *App) featureSlide(gtx layout.Context, item model.Application) layout.Di
 						if item.Ecosystem == nil || item.Supports(a.selected) {
 							return layout.Dimensions{}
 						}
-						return label(a.theme, unit.Sp(12), "Upcoming", colors.subtle).Layout(gtx)
+						return label(a.theme, unit.Sp(12), item.Ecosystem.Status, colors.subtle).Layout(gtx)
 					}),
 				)
 			})
@@ -347,7 +347,7 @@ func (a *App) discoveryTile(gtx layout.Context, item model.Application, flat boo
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 									name := item.Name
 									if item.Ecosystem != nil && !item.Supports(a.selected) {
-										name += " · Upcoming"
+										name += " · " + item.Ecosystem.Status
 									}
 									l := heading(a.theme, unit.Sp(15), name, colors.bright)
 									l.MaxLines = 1

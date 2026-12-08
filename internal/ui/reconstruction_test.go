@@ -267,13 +267,19 @@ func TestHyperionAppsOnNativeHostWithExistingNixChoice(t *testing.T) {
 	a.state.Data.Sources = &state.SourceChoices{Nix: true}
 	a.source = "nix-flake"
 	a.ensureDiscoverCache()
-	if len(a.discoverApps) != 5 {
-		t.Fatalf("expected five Hyperion apps, got %d", len(a.discoverApps))
+	if len(a.discoverApps) != 8 {
+		t.Fatalf("expected eight Hyperion apps, got %d", len(a.discoverApps))
 	}
 	if !a.sourceChoices().Apps {
 		t.Fatal("previous native Nix selection did not enable the official catalogue")
 	}
 	for _, app := range a.discoverApps {
+		if app.Ecosystem.Status == "Bundled" || app.Ecosystem.Status == "Installed" {
+			if len(app.Variants) != 0 {
+				t.Fatal("bundled app has an installation method")
+			}
+			continue
+		}
 		if len(app.Variants[a.selected]) != 1 || app.Variants[a.selected][0].FlakeRef != catalog.HyperionAppsFlake {
 			t.Fatalf("missing Hyperion install on native host: %s", app.ID)
 		}

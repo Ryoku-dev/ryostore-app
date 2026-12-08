@@ -1061,7 +1061,7 @@ func (a *App) includedComponentCard(gtx layout.Context, part desktopcatalog.Entr
 func (a *App) softwareVisible(item model.Application) bool {
 	choices := a.sourceChoices()
 	if item.Ecosystem != nil {
-		return choices.Apps && item.ID != "ryoku:ryostore"
+		return choices.Apps
 	}
 	for _, v := range item.Variants[a.selected] {
 		if choices.Nix && (v.Kind == model.ProviderNixProfile || v.Kind == model.ProviderNixConfig) || choices.Flatpak && v.Kind == model.ProviderFlatpak {

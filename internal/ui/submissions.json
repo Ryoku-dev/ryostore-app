@@ -187,5 +187,9 @@
     "login": "aethctl",
     "repo": "Ryoku-dev/ryostore",
     "pr": 57
+  },
+  "ryoku:ryostore": {
+    "login": "aethctl",
+    "repo": "Ryoku-dev/ryostore-attempt-3"
   }
 }

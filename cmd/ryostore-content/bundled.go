@@ -13,7 +13,7 @@ var bundledContentOnly bool
 
 func runBundledContent(args []string) error {
 	if len(args) < 2 {
-		return fmt.Errorf("usage: ryostore-content <verify|install|remove|install-fastfetch|remove-fastfetch|apply-fastfetch|apply-part> <absolute content root> ...")
+		return fmt.Errorf("usage: ryostore-content <verify|install|remove|install-fastfetch|remove-fastfetch|apply-fastfetch|install-lockscreen|remove-lockscreen|apply-part> <absolute content root> ...")
 	}
 	if !filepath.IsAbs(args[1]) || strings.Contains(args[1], "://") {
 		return fmt.Errorf("content root must be a local absolute path")
@@ -33,6 +33,9 @@ func runBundledContent(args []string) error {
 	category := "subshells"
 	if args[0] == "install-fastfetch" || args[0] == "remove-fastfetch" || args[0] == "apply-fastfetch" {
 		category = "fastfetch"
+	}
+	if args[0] == "install-lockscreen" || args[0] == "remove-lockscreen" {
+		category = "lockscreens"
 	}
 	entries, _, err := loadProductRegistry(ctx, cache, category, true)
 	if err != nil {
@@ -57,25 +60,28 @@ func runBundledContent(args []string) error {
 			parts += len(entry.Parts)
 		}
 		fmt.Printf("Verified %d releases, %d manifest files and %d listed parts\n", len(entries), files, parts)
-		if _, err := os.Stat(filepath.Join(root, "fastfetch", "registry.json")); err == nil {
-			styles, _, err := loadProductRegistry(ctx, cache, "fastfetch", true)
+		for _, category := range []string{"fastfetch", "lockscreens"} {
+			if _, err := os.Stat(filepath.Join(root, category, "registry.json")); os.IsNotExist(err) {
+				continue
+			} else if err != nil {
+				return err
+			}
+			products, _, err := loadProductRegistry(ctx, cache, category, true)
 			if err != nil {
 				return err
 			}
-			for _, entry := range styles {
-				m, err := loadProductManifest(ctx, cache, "fastfetch", entry)
+			for _, entry := range products {
+				m, err := loadProductManifest(ctx, cache, category, entry)
 				if err != nil {
 					return err
 				}
 				for _, f := range m.Files {
 					if _, err := fetchProductFile(ctx, cache, path.Join(entry.Path, f.Source), f.Size, f.SHA256); err != nil {
-						return err
+						return fmt.Errorf("%s/%s: %w", category, entry.ID, err)
 					}
 				}
 			}
-			fmt.Printf("Verified %d Fastfetch styles\n", len(styles))
-		} else if !os.IsNotExist(err) {
-			return err
+			fmt.Printf("Verified %d %s entries\n", len(products), category)
 		}
 		return nil
 	}
@@ -88,6 +94,18 @@ func runBundledContent(args []string) error {
 			return fmt.Errorf("apply-fastfetch needs <content root> <id>")
 		}
 		return applyFastfetchStyle(args[2])
+	case "remove-lockscreen":
+		if len(args) != 3 || !productIDPattern.MatchString(args[2]) {
+			return fmt.Errorf("remove-lockscreen needs <content root> <id>")
+		}
+		active, err := os.ReadFile(filepath.Join(configHome(), "qylock", "theme"))
+		if err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		if strings.TrimSpace(string(active)) == args[2] || strings.HasPrefix(strings.TrimSpace(string(active)), args[2]+"/") {
+			return fmt.Errorf("Switch to another lockscreen in Ryoku Settings before removing this one")
+		}
+		return newLockProvider(cache).Remove(ctx, args[2])
 	case "remove-fastfetch":
 		if len(args) != 3 || !productIDPattern.MatchString(args[2]) {
 			return fmt.Errorf("remove-fastfetch needs <content root> <id>")
@@ -109,7 +127,7 @@ func runBundledContent(args []string) error {
 		}
 		return applyBundledPartSelection(args[2], args[3])
 	}
-	if (args[0] != "install" && args[0] != "install-fastfetch") || len(args) < 5 {
+	if (args[0] != "install" && args[0] != "install-fastfetch" && args[0] != "install-lockscreen") || len(args) < 5 {
 		return fmt.Errorf("invalid installation request")
 	}
 	id, version, hash := args[2], args[3], args[4]
@@ -120,9 +138,14 @@ func runBundledContent(args []string) error {
 	if entry.Version != version || entry.ManifestSHA256 != hash {
 		return fmt.Errorf("catalogue and local payload disagree; refresh Ryostore")
 	}
-	if category == "fastfetch" {
+	if category != "subshells" {
 		if len(args) != 5 {
-			return fmt.Errorf("Fastfetch styles have no parts")
+			return fmt.Errorf("%s entries have no parts", category)
+		}
+		if category == "lockscreens" && id == "clockwork-tape" {
+			if err := adoptLegacyTape(); err != nil {
+				return err
+			}
 		}
 		return installProduct(ctx, cache, category, entry)
 	}

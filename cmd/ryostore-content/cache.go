@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/contentfs"
 	"io"
 	"net/http"
 	"os"
@@ -186,7 +187,7 @@ func (c *Cache) get(ctx context.Context, rel string) ([]byte, error) {
 
 func getFrom(ctx context.Context, client *http.Client, base, rel string) ([]byte, error) {
 	if root, ok := localBase(base); ok {
-		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		data, err := contentfs.ReadFile(root, rel)
 		if err != nil {
 			return nil, err
 		}

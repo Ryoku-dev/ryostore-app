@@ -147,3 +147,25 @@ The active-generation record is replaced atomically. Updates are used on the nex
 The release channel trusts the official GitHub repository and its release asset digest over HTTPS; it is not a separately signed update framework. Native release builds target glibc-based x86_64 distributions with the existing Gio runtime libraries. Non-native architectures require the Nix package path. Development and preview builds do not self-update. The first delivery of this updater requires an ordinary Ryoku package update, with the package pinned to a commit that is on main. Newer tested commits then arrive independently. No user-side source checkout is required.
 
 Fastfetch styles are bundled under content/fastfetch, with their original manifests and licences. They install into the existing Ryoku Fastfetch style directory without changing the active terminal configuration. The catalogue includes only currently listed entries. Style activation remains a separate operation in Ryoku Settings.
+
+Standalone lockscreens are imported from the original public Ryostore registry
+at db2dc2446e131be337539a83ae1802d5b7b6cbfe. The 42 listed themes install into
+the existing Qylock themes directory with receipt ownership and no active
+selection change. Applying uses Ryoku Hub's existing lock settings backend,
+including its greeter authorization. An active lockscreen cannot be removed
+from the bundled installer. Original installation payload hashes and licences
+are preserved. GIF previews use genuine static first-frame WebP captures,
+because the Gio storefront displays still images.
+
+Native archives compact identical local files into an alias index, without
+changing the installed bytes or requiring a network fetch. Aliases resolve
+within the content root only, without chains, and the installer still checks
+each manifest hash. The archive builder enforces the 512 MiB download limit of
+existing clients. Nix packages retain the ordinary uncompressed content tree.
+
+The exhaustive installer matrix exercises every collection, individual part,
+standalone Fastfetch style and lockscreen in isolated XDG roots. It checks
+manifest payload hashes, receipts and the shell index, and additionally
+reinstalls and removes each standalone lockscreen. Software sources such as
+Flathub and Nixpkgs are externally maintained; passing bundled-content tests
+does not imply every third-party application can be installed on every host.

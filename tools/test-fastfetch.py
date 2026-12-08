@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 repo = Path(__file__).resolve().parents[1]
-content = repo / "content"
+content = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else repo / "content"
 helper = Path(sys.argv[1]).resolve()
 styles = json.loads((content / "fastfetch/registry.json").read_text())["fastfetch"]
 

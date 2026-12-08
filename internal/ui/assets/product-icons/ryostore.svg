@@ -1,1 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100"><path d="M12 3H88L97 12V88L88 97H12L3 88V12Z" fill="#17191e" stroke="#383e47" stroke-width="1.4"/><path d="M16 9H84L91 16V84L84 91H16L9 84V16Z" fill="none" stroke="#e8bd77" stroke-opacity=".28" stroke-width=".65"/><path d="M12 3H31M97 69V88L88 97H69" stroke="#e8bd77" stroke-width="1.8" fill="none"/><path d="M24 25h21v21H24zM55 25h21v21H55zM24 56h21v21H24z" fill="none" stroke="#f5eadd" stroke-width="4"/><path d="M55 56h21v21H55z" fill="#e8bd77"/><path d="M60 66h11M65.5 60.5v11" stroke="#2a2217" stroke-width="2.5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="surface" x1="0" y1="0" x2="0.95" y2="1">
+      <stop stop-color="#202b29"/><stop offset="1" stop-color="#2d3935"/>
+    </linearGradient>
+    <linearGradient id="facet" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#2d3935"/><stop offset="1" stop-color="#456459"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="4" y="4" width="248" height="248" rx="32"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="4" y="4" width="248" height="248" fill="url(#surface)"/>
+    <path d="M252 153V252H145Z" fill="url(#facet)"/>
+  </g>
+  <rect x="4.75" y="4.75" width="246.5" height="246.5" rx="31.25" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="1.5"/>
+  <g stroke="#f0eff1"><path d="M102 104V85a26 26 0 0 1 52 0v19M90 104h76q5 0 6 6l9 65q1 7-6 7H81q-7 0-6-7l9-65q1-6 6-6Z" fill="none" stroke-width="8" stroke-linejoin="round"/><path d="M128 119q4 19 23 23-19 4-23 23-4-19-23-23 19-4 23-23Z" fill="#f0eff1" stroke="none"/></g>
+</svg>

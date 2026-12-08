@@ -31,6 +31,7 @@ jobs:
           nix develop -c go build -o "$RUNNER_TEMP/ryostore-content" ./cmd/ryostore-content
           nix develop -c python3 tools/test-content.py "$RUNNER_TEMP/ryostore-content"
           nix develop -c python3 tools/test-fastfetch.py "$RUNNER_TEMP/ryostore-content"
+          nix develop -c python3 tools/test-all-entries.py "$RUNNER_TEMP/ryostore-content"
           RYOSTORE_TEST_HELPER="$RUNNER_TEMP/ryostore-content" nix develop -c go test ./internal/desktopcatalog -run '^TestBundledInstallIntegration$' -count=1 -v
       - name: Build and inspect desktop package
         run: nix build .#checks.x86_64-linux.package-layout

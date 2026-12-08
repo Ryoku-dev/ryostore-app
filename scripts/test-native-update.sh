@@ -21,6 +21,7 @@ test_image() {
         sh -euc "
           test \"\$(/bundle/bin/ryostore-app --verify-update)\" = \"\$RYOSTORE_TEST_REVISION\"
           python3 /repo/tools/test-content.py /bundle/bin/ryostore-content /bundle/share/ryostore
+          RYOSTORE_TEST_STANDALONE=1 python3 /repo/tools/test-all-entries.py /bundle/bin/ryostore-content /bundle/share/ryostore
         "
     ' sh "$packages"
 }

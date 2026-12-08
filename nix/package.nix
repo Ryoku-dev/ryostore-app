@@ -62,6 +62,7 @@ buildGoModule rec {
     cp -r content/. "$content/share/ryostore/"
     cmp internal/desktopcatalog/registry.json "$content/share/ryostore/subshells/registry.json"
     cmp internal/desktopcatalog/fastfetch.json "$content/share/ryostore/fastfetch/registry.json"
+    cmp internal/desktopcatalog/lockscreens.json "$content/share/ryostore/lockscreens/registry.json"
     RYOSTORE_SHIPPED_ROOT="$PWD/cmd/ryostore-content/testdata" "$out/bin/ryostore-content" verify "$content/share/ryostore"
     install -Dm644 internal/ui/assets/FLATPAK-ATTRIBUTION.txt "$out/share/licenses/ryostore-app/FLATPAK-ATTRIBUTION.txt"
     install -Dm644 cmd/ryostore-content/LICENSE "$out/share/licenses/ryostore-app/Content-engine-LICENSE"

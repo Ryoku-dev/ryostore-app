@@ -18,7 +18,11 @@ func TestBundledInstallIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	content, err := filepath.Abs("../../content")
+	contentRoot := os.Getenv("RYOSTORE_TEST_CONTENT_ROOT")
+	if contentRoot == "" {
+		contentRoot = "../../content"
+	}
+	content, err := filepath.Abs(contentRoot)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,4 +109,35 @@ func TestBundledInstallIntegration(t *testing.T) {
 	if r := install(whole); r.Parts != nil || !r.Holds(find("orbit", "bar")) {
 		t.Fatal("whole desktop install did not retain all parts")
 	}
+	lock := find("clockwork-tape", "")
+	if lock.ProductCategory() != "lockscreens" {
+		t.Fatal("standalone lockscreen has incorrect category")
+	}
+	receipt := install(lock)
+	active := filepath.Join(home, "config", "qylock", "theme")
+	if err := os.MkdirAll(filepath.Dir(active), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(active, []byte(lock.Release.ID+"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Remove(context.Background(), lock, []Receipt{receipt}); err == nil {
+		t.Fatal("removed active lockscreen")
+	}
+	if err := os.WriteFile(active, []byte("clockwork/orbital\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Remove(context.Background(), lock, []Receipt{receipt}); err != nil {
+		t.Fatal(err)
+	}
+	receipts, problems := ReadReceipts(StoreStateRoot())
+	if len(problems) != 0 {
+		t.Fatal(problems)
+	}
+	for _, r := range receipts {
+		if r.Holds(lock) {
+			t.Fatal("removed lockscreen still has receipt")
+		}
+	}
+
 }

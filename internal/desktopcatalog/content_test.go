@@ -3,6 +3,7 @@ package desktopcatalog
 import (
 	_ "golang.org/x/image/webp"
 	"image"
+	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
 	"os"
@@ -38,7 +39,11 @@ func TestAllEntriesHaveInstallRequests(t *testing.T) {
 }
 
 func TestBundledCatalogueAndMedia(t *testing.T) {
-	root, err := filepath.Abs("../../content")
+	contentRoot := os.Getenv("RYOSTORE_TEST_CONTENT_ROOT")
+	if contentRoot == "" {
+		contentRoot = "../../content"
+	}
+	root, err := filepath.Abs(contentRoot)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,8 +105,13 @@ func TestInstalledContentIndependentOfWorkingDirectory(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "subshells"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "subshells", "registry.json"), registry, 0644); err != nil {
-		t.Fatal(err)
+	for name, raw := range map[string][]byte{"subshells": registry, "fastfetch": fastfetchRegistry, "lockscreens": lockscreenRegistry} {
+		if err := os.MkdirAll(filepath.Join(root, name), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, name, "registry.json"), raw, 0644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	exe := filepath.Join(prefix, "bin", "ryostore-app")
 	found, err := contentRootForExecutable(exe)

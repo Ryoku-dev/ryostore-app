@@ -683,11 +683,7 @@ func (a *App) desktopArtwork(gtx layout.Context, e desktopcatalog.Entry, height 
 		defer artClip(gtx, size).Push(gtx.Ops).Pop()
 	}
 	if art, ok := a.screenshot(id, index); ok && len(urls) > index {
-		fit := widget.Cover
-		if a.desktopSelected == e.ID() {
-			fit = widget.Contain
-		}
-		return widget.Image{Src: art, Fit: fit, Position: layout.Center}.Layout(gtx)
+		return widget.Image{Src: art, Fit: widget.Fill, Position: layout.Center}.Layout(gtx)
 	}
 	fill(gtx, colors.surface2)
 	return layout.Center.Layout(gtx, heading(a.theme, 15, e.Release.Name, colors.subtle).Layout)
@@ -1061,7 +1057,7 @@ func (a *App) includedComponentCard(gtx layout.Context, part desktopcatalog.Entr
 func (a *App) softwareVisible(item model.Application) bool {
 	choices := a.sourceChoices()
 	if item.Ecosystem != nil {
-		return choices.Apps && item.ID != "ryoku:ryostore"
+		return choices.Apps
 	}
 	for _, v := range item.Variants[a.selected] {
 		if choices.Nix && (v.Kind == model.ProviderNixProfile || v.Kind == model.ProviderNixConfig) || choices.Flatpak && v.Kind == model.ProviderFlatpak {

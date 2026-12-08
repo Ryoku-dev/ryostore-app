@@ -17,8 +17,8 @@ func TestListingHeroResponsiveFit(t *testing.T) {
 		var ops op.Ops
 		gtx := layout.Context{Ops: &ops, Now: time.Now(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Constraints{Max: image.Pt(width, 900)}}
 		d := a.listingHero(gtx, "test", "Glasspane", "aethctl", "v1.0", 4, func(ctx layout.Context, i int, fit widget.Fit) layout.Dimensions {
-			if fit != widget.Contain {
-				t.Fatalf("cropping fit at %d: %v", width, fit)
+			if fit != widget.Fill {
+				t.Fatalf("expected edge-to-edge fill at %d: %v", width, fit)
 			}
 			return layout.Dimensions{Size: ctx.Constraints.Min}
 		})
@@ -41,6 +41,21 @@ func TestProductIconAssets(t *testing.T) {
 		icon, ok := a.artwork(item.ID)
 		if !ok || icon.Size() != image.Pt(256, 256) {
 			t.Fatalf("missing product icon for %s: %v", item.ID, icon.Size())
+		}
+	}
+}
+
+func TestRyoManagerListingScreenshots(t *testing.T) {
+	a := storefrontFixture(t)
+	id := "ryoku:ryomanager"
+	a.loadLocalPreview(id)
+	if got := a.screenshotIndices(id); len(got) != 3 {
+		t.Fatalf("expected three RyoManager screenshots, got %v", got)
+	}
+	for i, size := range []image.Point{{1475, 1000}, {1473, 999}, {1476, 1002}} {
+		shot, ok := a.screenshot(id, i)
+		if !ok || shot.Size() != size {
+			t.Fatalf("RyoManager source %d: got %v, want %v", i, shot.Size(), size)
 		}
 	}
 }

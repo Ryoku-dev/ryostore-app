@@ -33,9 +33,16 @@ func RyokuApplications() []model.Application {
 		case "ryoport":
 			item.Homepage = "https://github.com/Ryoku-dev/ryoport/tree/hyperion"
 		case "ryomanager":
-			item.Homepage = "https://github.com/aethctl/ryomanager"
+			item.Homepage = "https://github.com/Ryoku-dev/ryomanager"
 		}
 		apps = append(apps, item)
+	}
+	for _, e := range []struct{ id, name, summary, description, status, reason, homepage string }{
+		{"ryostore", "Ryostore", "The marketplace for Ryoku.", "Discover, install and manage Ryoku applications and desktop customisations in one Lithic storefront.", "Installed", "You are already running Ryostore. Manage its updates in Preferences.", "https://github.com/Ryoku-dev/ryostore-attempt-3"},
+		{"ryoku-settings", "Ryoku Settings", "Make Ryoku your own.", "Configure desktop appearance, devices, shortcuts and shell behaviour from the Ryoku Hub.", "Bundled", "Part of the Ryoku desktop. Open Ryoku Settings from your application launcher.", "https://github.com/Ryoku-dev/ryoku"},
+		{"ryoku-hub", "Ryoku Hub", "The centre of the Ryoku desktop.", "The integrated hub for desktop configuration and Ryoku's shell features.", "Bundled", "Part of the Ryoku desktop, not a separate downloadable application.", "https://github.com/Ryoku-dev/ryoku"},
+	} {
+		apps = append(apps, model.Application{ID: "ryoku:" + e.id, Name: e.name, Summary: e.summary, Description: e.description, Developer: "Ryoku", Homepage: e.homepage, Categories: []string{"Ryoku"}, Ecosystem: &model.EcosystemInfo{Status: e.status, Reason: e.reason}})
 	}
 	return apps
 }

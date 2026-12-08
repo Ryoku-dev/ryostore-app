@@ -7,6 +7,7 @@ import (
 	"embed"
 	hexenc "encoding/hex"
 	"image"
+	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
@@ -360,7 +361,7 @@ func (a *App) loadLocalPreview(id string) {
 	case "ryoku:ryotunes":
 		names = []string{"ryotunes-home.png", "ryotunes-now-playing.png", "ryotunes-radio.png", "ryotunes-settings.png"}
 	case "ryoku:ryomanager":
-		names = []string{"ryomanager-preview.png"}
+		names = []string{"ryomanager-performance.png", "ryomanager-processes.png", "ryomanager-system.png"}
 	}
 	for index, name := range names {
 		if _, ok := a.screenshot(id, index); ok {

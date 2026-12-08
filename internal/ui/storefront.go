@@ -374,6 +374,9 @@ func (a *App) softwareRow(gtx layout.Context, item model.Application) layout.Dim
 }
 
 func (a *App) navigate(view string) {
+	if !a.viewEnabled(view) {
+		view = a.landingView()
+	}
 	if a.view != view {
 		a.promoDeadline = time.Time{}
 		a.motionStart = time.Now()

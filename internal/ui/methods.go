@@ -9,6 +9,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 	"gioui.org/widget"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/catalog"
 	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 )
@@ -67,8 +68,15 @@ func (a *App) providerEnabled(kind model.ProviderKind) bool {
 	}
 }
 
+func (a *App) variantEnabled(variant model.Variant) bool {
+	if variant.Official && variant.FlakeRef == catalog.HyperionAppsFlake {
+		return a.sourceChoices().Apps
+	}
+	return a.providerEnabled(variant.Kind)
+}
+
 func (a *App) methodAvailable(variant model.Variant) bool {
-	if !a.providerEnabled(variant.Kind) {
+	if !a.variantEnabled(variant) {
 		return false
 	}
 	if variant.Kind == model.ProviderNixConfig {
@@ -80,6 +88,9 @@ func (a *App) methodAvailable(variant model.Variant) bool {
 func (a *App) preferenceAvailable(kind model.ProviderKind) bool {
 	if kind == "" {
 		return true
+	}
+	if !a.providerEnabled(kind) && !(kind == model.ProviderNixProfile && a.sourceChoices().Apps) {
+		return false
 	}
 	if kind == model.ProviderNixConfig {
 		return a.selected == model.DistroNixOS

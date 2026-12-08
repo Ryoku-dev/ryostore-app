@@ -2,11 +2,13 @@ package ui
 
 import (
 	"image"
+	"io"
 	"os/exec"
 	"strings"
 	"sync"
 	"time"
 
+	"gioui.org/io/clipboard"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -29,9 +31,12 @@ const (
 	rowStyle = iota
 	rowStyleInUse
 	rowMotion
+	rowSourcesNote
 	rowCustomisations
-	rowFlatpak
+	rowApps
 	rowNix
+	rowFlatpak
+	rowNixMissing
 	rowSetup
 	rowMethod
 	rowUpdates
@@ -44,14 +49,15 @@ const (
 // moment it is changed, so nothing waits for a Save; each change says so on a
 // placard that offers Undo.
 type settingsPage struct {
-	rows                                          [settingsRowCount]kit.SettingRow
-	motion, customisations, flatpak, nix, updates kit.Toggle
-	method                                        kit.Segmented
-	openStyle, setup, check                       kit.Plaque
-	notices                                       kit.Placard
-	undo                                          map[int]func()
-	nixFound                                      bool
-	nixCheckedAt                                  time.Time
+	rows                               [settingsRowCount]kit.SettingRow
+	motion, updates                    kit.Toggle
+	customisations, apps, nix, flatpak kit.Toggle
+	method                             kit.Segmented
+	openStyle, setup, check, nixCopy   kit.Plaque
+	notices                            kit.Placard
+	undo                               map[int]func()
+	nixFound                           bool
+	nixCheckedAt                       time.Time
 }
 
 // startDetached runs a program without waiting for it, the way a launcher does.
@@ -114,26 +120,6 @@ func (a *App) commit(change func(*state.Data)) bool {
 	return true
 }
 
-// saveSources stores the sources the reader chose and refreshes everything that
-// lists software from them.
-func (a *App) saveSources(next state.SourceChoices) bool {
-	if !a.commit(func(d *state.Data) {
-		d.Sources = &next
-		d.WelcomeDone = true
-	}) {
-		return false
-	}
-	a.invalidateDiscoverCache()
-	if a.catalog != nil {
-		a.refreshCatalogStats()
-	}
-	if a.win != nil {
-		a.startCatalogRefresh()
-		a.win.Invalidate()
-	}
-	return true
-}
-
 func (a *App) savePreferredMethod(kind model.ProviderKind) bool {
 	return a.commit(func(d *state.Data) { d.PreferredProvider = kind })
 }
@@ -146,10 +132,10 @@ func (a *App) saveReducedMotion(on bool) bool {
 	return true
 }
 
-// nixReady reports whether Nix packages can be turned on without installing Nix.
-// The lookup walks PATH, so it is repeated at most every few seconds.
+// nixReady reports whether Nix is here, as it is on NixOS. The lookup walks
+// PATH, so it is repeated at most every few seconds.
 func (a *App) nixReady(now time.Time) bool {
-	if a.selected == model.DistroNixOS {
+	if a.host.Distro == model.DistroNixOS {
 		return true
 	}
 	s := &a.settings
@@ -157,15 +143,6 @@ func (a *App) nixReady(now time.Time) bool {
 		s.nixFound, s.nixCheckedAt = catalog.NixAvailable(), now
 	}
 	return s.nixFound
-}
-
-// startNixSetup opens the guided setup at the step that adds Nix, keeping the
-// other choices as they are.
-func (a *App) startNixSetup() {
-	a.loadSetupChoices()
-	a.welcome = true
-	a.view = viewWelcome
-	a.welcomeStep = 2
 }
 
 // methodChoices are the installation methods this system offers, Automatic
@@ -181,18 +158,32 @@ func (a *App) methodChoices() []model.ProviderKind {
 }
 
 // settingsView is the Settings page: one centred column of ruled sections, each
-// a slab of rows with its control at the far edge.
+// a slab of rows with its control at the far edge. A section whose subject is
+// switched off is left out, and the rest are numbered again.
 func (a *App) settingsView(gtx layout.Context) layout.Dimensions {
 	th := sharedTheme
 	updatesAvailable := a.pollUpdates(gtx)
-	sections := []layout.Widget{
-		a.settingsHead,
-		func(gtx layout.Context) layout.Dimensions { return a.settingsAppearance(gtx, th, 1) },
-		func(gtx layout.Context) layout.Dimensions { return a.settingsSources(gtx, th, 2) },
-		func(gtx layout.Context) layout.Dimensions { return a.settingsInstalling(gtx, th, 3) },
-		func(gtx layout.Context) layout.Dimensions { return a.settingsUpdates(gtx, th, 4, updatesAvailable) },
-		layout.Spacer{Height: th.Sp.S5}.Layout,
+	parts := []func(gtx layout.Context, index, total int) layout.Dimensions{
+		func(gtx layout.Context, index, total int) layout.Dimensions {
+			return a.settingsAppearance(gtx, th, index, total)
+		},
+		func(gtx layout.Context, index, total int) layout.Dimensions {
+			return a.settingsSources(gtx, th, index, total)
+		},
 	}
+	if a.softwareEnabled() {
+		parts = append(parts, func(gtx layout.Context, index, total int) layout.Dimensions {
+			return a.settingsInstalling(gtx, th, index, total)
+		})
+	}
+	parts = append(parts, func(gtx layout.Context, index, total int) layout.Dimensions {
+		return a.settingsUpdates(gtx, th, index, total, updatesAvailable)
+	})
+	sections := []layout.Widget{a.settingsHead}
+	for i, part := range parts {
+		sections = append(sections, func(gtx layout.Context) layout.Dimensions { return part(gtx, i+1, len(parts)) })
+	}
+	sections = append(sections, layout.Spacer{Height: th.Sp.S5}.Layout)
 	return a.scrollList(gtx, &a.detailList, len(sections), func(gtx layout.Context, index int) layout.Dimensions {
 		return settingsColumn(gtx, sections[index])
 	})
@@ -235,8 +226,8 @@ func settingsSlab(gtx layout.Context, th *theme.Theme, rows ...layout.Widget) la
 	})
 }
 
-func settingsSection(gtx layout.Context, th *theme.Theme, title string, index int, rows ...layout.Widget) layout.Dimensions {
-	return kit.SectionStyle{Title: title, Ruled: true, Mark: kit.Ordinal(index, 4)}.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions {
+func settingsSection(gtx layout.Context, th *theme.Theme, title string, index, total int, rows ...layout.Widget) layout.Dimensions {
+	return kit.SectionStyle{Title: title, Ruled: true, Mark: kit.Ordinal(index, total)}.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions {
 		return settingsSlab(gtx, th, rows...)
 	})
 }
@@ -282,7 +273,7 @@ func onOff(on bool) string { return choose(on, "on", "off") }
 
 // -- 01 Appearance --
 
-func (a *App) settingsAppearance(gtx layout.Context, th *theme.Theme, index int) layout.Dimensions {
+func (a *App) settingsAppearance(gtx layout.Context, th *theme.Theme, index, total int) layout.Dimensions {
 	s := &a.settings
 	motionRow := func(gtx layout.Context) layout.Dimensions {
 		spec := switchSpec{
@@ -304,7 +295,7 @@ func (a *App) settingsAppearance(gtx layout.Context, th *theme.Theme, index int)
 		}
 		return dims
 	}
-	return settingsSection(gtx, th, "Appearance", index,
+	return settingsSection(gtx, th, "Appearance", index, total,
 		func(gtx layout.Context) layout.Dimensions {
 			row := &s.rows[rowStyle]
 			row.Title, row.First, row.NoReset = "Style", true, true
@@ -358,75 +349,82 @@ func styleSummary(d lithicpalette.Desktop) string {
 
 // -- 02 Software sources --
 
-func (a *App) settingsSources(gtx layout.Context, th *theme.Theme, index int) layout.Dimensions {
+func (a *App) settingsSources(gtx layout.Context, th *theme.Theme, index, total int) layout.Dimensions {
 	s := &a.settings
 	choices := a.sourceChoices()
-	// source lays out one source's switch and saves the change.
+	// source lays out one source's switch and saves the change at once.
 	source := func(row int, toggle *kit.Toggle, spec switchSpec, name string, set func(*state.SourceChoices, bool), current bool, first bool) layout.Widget {
 		return func(gtx layout.Context) layout.Dimensions {
 			spec.on, spec.first, spec.modified = current, first, !current
 			dims, event := switchRow(gtx, th, &s.rows[row], toggle, spec)
 			if event.changed || event.resetToggle {
 				next := event.on || event.resetToggle
-				if next && !a.sourceAllowed(name, gtx.Now) {
-					a.startNixSetup()
-					return dims
-				}
 				updated := a.sourceChoices()
 				set(&updated, next)
-				if next != current && a.saveSources(updated) {
+				if next != current && a.saveSourceChoices(updated) {
 					// Undo puts back this one source, not the whole set, so it
 					// stays right however many changes were made after it
 					a.notify(gtx.Now, name+" turned "+onOff(next), func() {
 						restored := a.sourceChoices()
 						set(&restored, current)
-						a.saveSources(restored)
+						a.saveSourceChoices(restored)
 					})
 				}
 			}
 			return dims
 		}
 	}
-	nixDetail := "Nixpkgs and Ryoku's own apps, installed in their own profile"
-	if !a.nixReady(gtx.Now) {
-		nixDetail = "Needs Nix, which is not installed. Turning this on opens the setup that adds it"
-	}
-	return settingsSection(gtx, th, "Software sources", index,
-		source(rowCustomisations, &s.customisations,
-			switchSpec{title: "Customisations", detail: "Colour themes, lock screens, bar styles, plugins and more for the Ryoku desktop"},
-			"Customisations", func(c *state.SourceChoices, on bool) { c.Customisations = on }, choices.Customisations, true),
-		source(rowFlatpak, &s.flatpak,
-			switchSpec{title: "Flatpak", detail: "Applications from Flathub, kept apart from the rest of your system"},
-			"Flatpak", func(c *state.SourceChoices, on bool) { c.Flatpak = on }, choices.Flatpak, false),
-		source(rowNix, &s.nix,
-			switchSpec{title: "Nix packages", detail: nixDetail},
-			"Nix packages", func(c *state.SourceChoices, on bool) { c.Nix, c.Apps = on, on }, choices.Nix, false),
+	rows := []layout.Widget{
 		func(gtx layout.Context) layout.Dimensions {
-			row := &s.rows[rowSetup]
-			row.Title, row.Detail, row.NoReset = "Guided setup", "Go through these choices again, one question at a time", true
-			s.setup.Label, s.setup.Kind, s.setup.Small = "Run setup", kit.PlaqueLine, true
-			if s.setup.Clicked(gtx) {
-				a.loadSetupChoices()
-				a.welcome = true
-				a.view = viewWelcome
-				a.welcomeStep = 0
-			}
-			return row.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions { return s.setup.Layout(gtx, th) })
+			row := &s.rows[rowSourcesNote]
+			row.Title, row.Detail, row.NoReset, row.First = "Hidden sources stay installed", "Turn a source back on here at any time", true, true
+			return row.Layout(gtx, th, nil)
 		},
-	)
-}
-
-// sourceAllowed reports whether a source can be turned on now. Only Nix
-// packages can not: Nix has to be installed first, which the setup does.
-func (a *App) sourceAllowed(name string, now time.Time) bool {
-	return name != "Nix packages" || a.nixReady(now)
+		source(rowCustomisations, &s.customisations,
+			switchSpec{title: "Customisation", detail: "Subshells, bars, Fastfetch and desktop components"},
+			"Customisation", func(c *state.SourceChoices, on bool) { c.Customisations = on }, choices.Customisations, false),
+		source(rowApps, &s.apps,
+			switchSpec{title: "Ryoku apps", detail: "Official Hyperion applications, which need Nix to install"},
+			"Ryoku apps", func(c *state.SourceChoices, on bool) { c.Apps = on }, choices.Apps, false),
+		source(rowNix, &s.nix,
+			switchSpec{title: "Nixpkgs", detail: "Browse and install packages from Nixpkgs"},
+			"Nixpkgs", func(c *state.SourceChoices, on bool) { c.Nix = on }, choices.Nix, false),
+		source(rowFlatpak, &s.flatpak,
+			switchSpec{title: "Flatpak", detail: "Browse and install applications from Flathub"},
+			"Flatpak", func(c *state.SourceChoices, on bool) { c.Flatpak = on }, choices.Flatpak, false),
+	}
+	if (choices.Apps || choices.Nix) && !a.nixReady(gtx.Now) {
+		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+			row := &s.rows[rowNixMissing]
+			row.Title, row.Detail, row.NoReset = "Nix is not installed", "Run the copied command in a terminal to enable Nix installations", true
+			s.nixCopy.Label, s.nixCopy.Kind, s.nixCopy.Small = "Copy install command", kit.PlaqueLine, true
+			if s.nixCopy.Clicked(gtx) {
+				gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(hostNixInstallCommand()))})
+				a.notify(gtx.Now, "Nix install command copied", nil)
+			}
+			return row.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions { return s.nixCopy.Layout(gtx, th) })
+		})
+	}
+	rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+		row := &s.rows[rowSetup]
+		row.Title, row.Detail, row.NoReset = "Guided setup", "Go through these choices again, one question at a time", true
+		s.setup.Label, s.setup.Kind, s.setup.Small = "Run setup", kit.PlaqueLine, true
+		if s.setup.Clicked(gtx) {
+			a.loadSetupChoices()
+			a.welcome = true
+			a.view = viewWelcome
+			a.welcomeStep = 0
+		}
+		return row.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions { return s.setup.Layout(gtx, th) })
+	})
+	return settingsSection(gtx, th, "Software sources", index, total, rows...)
 }
 
 // -- 03 Installing --
 
-func (a *App) settingsInstalling(gtx layout.Context, th *theme.Theme, index int) layout.Dimensions {
+func (a *App) settingsInstalling(gtx layout.Context, th *theme.Theme, index, total int) layout.Dimensions {
 	s := &a.settings
-	return settingsSection(gtx, th, "Installing", index, func(gtx layout.Context) layout.Dimensions {
+	return settingsSection(gtx, th, "Installing", index, total, func(gtx layout.Context) layout.Dimensions {
 		kinds := a.methodChoices()
 		saved := a.state.Data.PreferredProvider
 		selected := 0
@@ -513,9 +511,9 @@ func (a *App) startUpdateCheck() {
 	}()
 }
 
-func (a *App) settingsUpdates(gtx layout.Context, th *theme.Theme, index int, available bool) layout.Dimensions {
+func (a *App) settingsUpdates(gtx layout.Context, th *theme.Theme, index, total int, available bool) layout.Dimensions {
 	s := &a.settings
-	return settingsSection(gtx, th, "Updates", index,
+	return settingsSection(gtx, th, "Updates", index, total,
 		func(gtx layout.Context) layout.Dimensions {
 			enabled := updater.Automatic()
 			spec := switchSpec{title: "Automatic updates", detail: a.updateMessage, on: enabled, first: true}

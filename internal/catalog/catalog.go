@@ -359,14 +359,18 @@ type BrowseResult struct {
 }
 
 func (c *Catalog) BrowseAllByProviders(query, category string, providers []model.ProviderKind) BrowseResult {
-	return c.browse(model.DistroUnknown, query, category, providers, false)
+	return c.browse(model.DistroUnknown, query, category, providers, false, nil)
 }
 
 func (c *Catalog) BrowseFor(d model.Distro, query, category string, providers []model.ProviderKind, curated bool) BrowseResult {
-	return c.browse(d, query, category, providers, curated)
+	return c.browse(d, query, category, providers, curated, nil)
 }
 
-func (c *Catalog) browse(d model.Distro, query, category string, providers []model.ProviderKind, curated bool) BrowseResult {
+func (c *Catalog) BrowseFilteredFor(d model.Distro, query, category string, providers []model.ProviderKind, curated bool, include func(model.Application) bool) BrowseResult {
+	return c.browse(d, query, category, providers, curated, include)
+}
+
+func (c *Catalog) browse(d model.Distro, query, category string, providers []model.ProviderKind, curated bool, include func(model.Application) bool) BrowseResult {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	q := strings.ToLower(strings.TrimSpace(query))
@@ -387,6 +391,9 @@ func (c *Catalog) browse(d model.Distro, query, category string, providers []mod
 	}
 	count := 0
 	for i, app := range c.apps {
+		if include != nil && !include(app) {
+			continue
+		}
 		mask := c.providerMasks[i]
 		if d != model.DistroUnknown {
 			mask = 0
@@ -951,12 +958,19 @@ func hasCategory(categories []string, want string) bool {
 }
 
 func (c *Catalog) ProviderCountsFor(d model.Distro, providers []model.ProviderKind) (int, map[model.ProviderKind]int) {
+	return c.ProviderCountsFilteredFor(d, providers, nil)
+}
+
+func (c *Catalog) ProviderCountsFilteredFor(d model.Distro, providers []model.ProviderKind, include func(model.Application) bool) (int, map[model.ProviderKind]int) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	wanted := providersMask(providers)
 	counts := map[model.ProviderKind]int{}
 	total := 0
 	for _, app := range c.apps {
+		if include != nil && !include(app) {
+			continue
+		}
 		var mask uint16
 		for _, v := range app.Variants[d] {
 			mask |= providerBit(v.Kind)

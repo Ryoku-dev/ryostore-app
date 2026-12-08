@@ -86,7 +86,7 @@ func stateOf(a *App) state.Data { return a.state.Data }
 
 func TestEverySwitchOnTheSettingsPageSavesAtOnce(t *testing.T) {
 	a := settingsFixture(t)
-	a.selected = model.DistroNixOS
+	a.host.Distro, a.selected = model.DistroNixOS, model.DistroNixOS
 	launched := 0
 	restore := startDetached
 	startDetached = func(string, ...string) error { launched++; return nil }
@@ -106,7 +106,7 @@ func TestEverySwitchOnTheSettingsPageSavesAtOnce(t *testing.T) {
 		t.Error("Reduce motion did not apply when it was pressed")
 	}
 	choices := a.sourceChoices()
-	if choices.Customisations || choices.Flatpak || choices.Nix {
+	if choices.Customisations || choices.Apps || choices.Flatpak || choices.Nix {
 		t.Errorf("a source switch did not apply: %+v", choices)
 	}
 	saved, err := state.Open()
@@ -126,7 +126,7 @@ func TestEverySwitchOnTheSettingsPageSavesAtOnce(t *testing.T) {
 
 func TestUndoRestoresOneChangeWhateverCameAfter(t *testing.T) {
 	a := settingsFixture(t)
-	a.selected = model.DistroNixOS
+	a.host.Distro, a.selected = model.DistroNixOS, model.DistroNixOS
 	d := newSettingsDriver(a, 1000, 1500)
 	for y := 0; y < d.height; y += 3 {
 		before := stateOf(a)
@@ -162,7 +162,7 @@ func TestAChangeThatCannotBeSavedIsTakenBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := &App{state: st}
-	if a.saveSources(state.SourceChoices{Flatpak: true}) || a.saveReducedMotion(true) || a.savePreferredMethod(model.ProviderFlatpak) {
+	if a.saveSourceChoices(state.SourceChoices{Flatpak: true}) || a.saveReducedMotion(true) || a.savePreferredMethod(model.ProviderFlatpak) {
 		t.Fatal("a change was reported saved although the file cannot be written")
 	}
 	if a.state.Data.Sources != nil || a.state.Data.Appearance.ReducedMotion || a.state.Data.PreferredProvider != "" || a.reducedMotion.Value {
@@ -173,25 +173,25 @@ func TestAChangeThatCannotBeSavedIsTakenBack(t *testing.T) {
 	}
 }
 
-func TestNixPackagesNeedNixBeforeTheySwitchOn(t *testing.T) {
+func TestNixSourcesSwitchOnWithoutNixAndSayWhatIsMissing(t *testing.T) {
 	a := settingsFixture(t)
-	a.selected = model.DistroArch
+	a.host.Distro, a.selected = model.DistroArch, model.DistroArch
 	t.Setenv("PATH", t.TempDir())
-	a.state.Data.Sources = &state.SourceChoices{Customisations: true, Flatpak: true}
+	off := state.SourceChoices{Customisations: true, Flatpak: true}
+	a.state.Data.Sources, a.state.Data.SourcesExplicit = &off, true
 	d := newSettingsDriver(a, 1000, 1500)
-	for y := 0; y < d.height && !a.welcome; y += 3 {
+	for y := 0; y < d.height; y += 3 {
+		before := stateOf(a)
 		d.click(controlColumn, y)
-		if a.state.Data.Sources != nil && a.state.Data.Sources.Nix {
-			t.Fatal("Nix packages were switched on without Nix")
-		}
-		if !a.welcome && !(a.sourceChoices().Customisations && a.sourceChoices().Flatpak) {
-			// a harmless switch earlier in the page: put it back and go on
-			a.state.Data.Sources = &state.SourceChoices{Customisations: true, Flatpak: true}
+		if !reflect.DeepEqual(before, stateOf(a)) {
 			y += 60
 		}
 	}
-	if !a.welcome || a.view != viewWelcome || a.welcomeStep != 2 {
-		t.Fatalf("pressing Nix packages did not open the setup at the Nix step: welcome=%v view=%q step=%d", a.welcome, a.view, a.welcomeStep)
+	if c := a.sourceChoices(); !c.Apps || !c.Nix {
+		t.Fatalf("Ryoku apps and Nixpkgs did not switch on: %+v", c)
+	}
+	if a.nixReady(d.now) {
+		t.Fatal("Nix reads as installed with an empty PATH")
 	}
 }
 
@@ -223,7 +223,7 @@ func TestStyleButtonOpensRyokuSettings(t *testing.T) {
 
 func TestSettingsPageFitsEveryWidth(t *testing.T) {
 	a := settingsFixture(t)
-	a.selected = model.DistroNixOS
+	a.host.Distro, a.selected = model.DistroNixOS, model.DistroNixOS
 	for _, width := range []int{420, 640, 900, 1400, 2200} {
 		d := newSettingsDriver(a, width, 900)
 		dims := d.frame()

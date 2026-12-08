@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"log"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -140,7 +141,6 @@ type App struct {
 	desktopButtons                                 map[string]*widget.Clickable
 	desktopBack                                    widget.Clickable
 	setupCustom, setupApps, setupNix, setupFlatpak widget.Bool
-	setupSaved                                     state.SourceChoices
 	softwareStarted                                map[model.ProviderKind]bool
 
 	featureIndex       int
@@ -360,6 +360,8 @@ func Run() error {
 	a.desktopReceipts, a.receiptProblems = desktopcatalog.ReadReceipts(desktopcatalog.StoreStateRoot())
 	if a.welcome {
 		a.view = viewWelcome
+	} else {
+		a.view = a.landingView()
 	}
 	a.featureDots = map[string]*widget.Clickable{}
 	a.managementButtons = map[string]*widget.Clickable{}
@@ -533,10 +535,7 @@ scans:
 			a.installedApps = uniqueApplicationsFromInstalled(result.installed)
 			a.updates = result.updates
 			a.updateApps = uniqueApplicationsFromUpdates(result.updates)
-			a.installedIDs = make(map[string]struct{}, len(result.installed))
-			for _, installed := range result.installed {
-				a.installedIDs[installed.App.ID] = struct{}{}
-			}
+			a.refreshVisibleInstalledIDs()
 			a.scanBusy = false
 			if a.scanUpdatesRequested {
 				a.scanUpdatesRequested = false
@@ -554,20 +553,23 @@ catalogue:
 				a.catalogPending--
 			}
 			a.catalogLoading = a.catalogPending > 0
+			hidden := (result.source == "Flathub" && !a.sourceChoices().Flatpak) || (result.source == "Nixpkgs" && !a.sourceChoices().Nix)
 			if result.err != nil {
 				if result.source == "Flathub" {
 					delete(a.softwareStarted, model.ProviderFlatpak)
 				} else if result.source == "Nixpkgs" {
 					delete(a.softwareStarted, model.ProviderNixProfile)
 				}
-				a.status = result.source + " is not answering right now; it will be tried again when you open Software. (" + shortError(result.err) + ")"
-				a.statusBad = true
+				if !hidden {
+					a.status = result.source + " is not answering right now; it will be tried again when you open Software. (" + shortError(result.err) + ")"
+					a.statusBad = true
+				}
 				continue
 			}
 			a.catalogEpoch++
 			a.invalidateDiscoverCache()
 			a.refreshCatalogStats()
-			if strings.Contains(result.source, "repositories") || result.source == "Nixpkgs" {
+			if !hidden && (strings.Contains(result.source, "repositories") || result.source == "Nixpkgs") {
 				a.status = fmt.Sprintf("%s synced · %d packages", result.source, result.total)
 				a.statusBad = false
 			}
@@ -680,7 +682,10 @@ func (a *App) searchBox(gtx layout.Context) layout.Dimensions {
 }
 
 func (a *App) framedSheet(gtx layout.Context) layout.Dimensions {
-	if a.query.Text() != a.lastQuery && strings.TrimSpace(a.query.Text()) != "" && a.view != viewBrowse && a.view != viewCreators && !isDesktopView(a.view) {
+	if !a.viewEnabled(a.view) {
+		a.navigate(a.landingView())
+	}
+	if a.marketplaceEnabled() && a.query.Text() != a.lastQuery && strings.TrimSpace(a.query.Text()) != "" && a.view != viewBrowse && a.view != viewCreators && !isDesktopView(a.view) {
 		if a.softwareEnabled() {
 			a.view = viewBrowse
 		} else {
@@ -792,40 +797,29 @@ func (a *App) ensureDiscoverCache() {
 		providers = a.browseProviders()
 	}
 	curated := a.view != viewBrowse && strings.TrimSpace(a.query.Text()) == "" && a.source == sourceAll && a.category == "All"
-	result := a.catalog.BrowseFor(a.selected, a.query.Text(), a.category, providers, curated)
+	result := catalog.BrowseResult{Categories: []string{"All"}}
+	if a.source != "nix-flake" && a.sourceEnabled(a.source) {
+		result = a.catalog.BrowseFilteredFor(a.selected, a.query.Text(), a.category, providers, curated, func(item model.Application) bool {
+			return item.Ecosystem == nil && a.softwareVisible(item)
+		})
+	}
 	a.discoverCacheKey = key
 	a.discoverApps = result.Apps
-	filtered := a.discoverApps[:0]
-	for _, item := range a.discoverApps {
-		if item.ID != "ryoku:ryostore" && a.softwareVisible(item) && (a.source != "nix-profile" || item.Ecosystem == nil) {
-			filtered = append(filtered, item)
-		}
-	}
-	a.discoverApps = filtered
-	if a.source == "nix-flake" {
-		a.discoverApps = nil
-		for _, item := range catalog.RyokuApplications() {
-			if item.ID != "ryoku:ryostore" && strings.Contains(item.SearchText(), strings.ToLower(strings.TrimSpace(a.query.Text()))) {
-				a.discoverApps = append(a.discoverApps, item)
-			}
-		}
-		result.Count = len(a.discoverApps)
-	}
-	if q := strings.ToLower(strings.TrimSpace(a.query.Text())); q != "" && a.source == sourceAll && a.category == "All" && a.sourceChoices().Apps {
+	if a.sourceChoices().Apps && (a.source == sourceAll || a.source == "nix-flake") {
 		var official []model.Application
-		remaining := a.discoverApps[:0]
-		for _, app := range a.discoverApps {
-			if app.Ecosystem == nil {
-				remaining = append(remaining, app)
+		q := strings.ToLower(strings.TrimSpace(a.query.Text()))
+		if a.category == "All" || a.category == "Ryoku" || a.category == "" {
+			for _, item := range catalog.RyokuApplications() {
+				if strings.Contains(item.SearchText(), q) {
+					official = append(official, item)
+				}
 			}
 		}
-		for _, app := range catalog.RyokuApplications() {
-			if strings.Contains(app.SearchText(), q) {
-				official = append(official, app)
-			}
+		a.discoverApps = append(official, a.discoverApps...)
+		result.Count += len(official)
+		if a.source == sourceAll && !slices.Contains(result.Categories, "Ryoku") {
+			result.Categories = append(result.Categories, "Ryoku")
 		}
-		a.discoverApps = append(official, remaining...)
-		result.Count = max(result.Count, len(a.discoverApps))
 	}
 	a.discoverCats = result.Categories
 	a.discoverCount = result.Count
@@ -838,9 +832,9 @@ func (a *App) invalidateDiscoverCache() {
 func (a *App) headerCount() int {
 	switch a.view {
 	case viewInstalled:
-		return len(a.installedApps)
+		return a.visibleInstalledCount(false)
 	case viewUpdates:
-		return len(a.updateApps)
+		return a.visibleInstalledCount(true)
 	default:
 		a.ensureDiscoverCache()
 		return a.discoverCount
@@ -848,6 +842,9 @@ func (a *App) headerCount() int {
 }
 
 func (a *App) body(gtx layout.Context) layout.Dimensions {
+	if !a.viewEnabled(a.view) {
+		a.navigate(a.landingView())
+	}
 	if a.view == "desktop:installed" {
 		return a.desktopInstalled(gtx)
 	}
@@ -855,7 +852,7 @@ func (a *App) body(gtx layout.Context) layout.Dimensions {
 		return a.desktopPage(gtx)
 	}
 	if a.selectedID != "" {
-		if item, ok := a.catalog.App(a.selectedID); ok {
+		if item, ok := a.catalog.App(a.selectedID); ok && a.softwareVisible(item) {
 			return a.detail(gtx, item)
 		}
 		a.selectedID = ""
@@ -871,7 +868,7 @@ func (a *App) body(gtx layout.Context) layout.Dimensions {
 		return a.updatesView(gtx)
 	case viewBrowse:
 		if !a.softwareEnabled() {
-			return a.empty(gtx, "Software disabled", "Turn on a software source in Settings.")
+			return layout.Dimensions{}
 		}
 		return a.browse(gtx)
 	default:
@@ -1021,6 +1018,9 @@ func (a *App) appInstalled(appID string) bool {
 }
 
 func (a *App) openDetail(item model.Application) {
+	if !a.softwareVisible(item) {
+		return
+	}
 	a.selectedID = item.ID
 	a.galleryIndex = 0
 	a.galleryFrom = 0
@@ -1078,7 +1078,7 @@ func (a *App) actionArea(gtx layout.Context, item model.Application, selected in
 		return a.compactActionButton(gtx, "WORKING…", false)
 	}
 	variant := item.Variants[a.selected][selected]
-	if variant.Kind == model.ProviderNixConfig && a.host.Distro == model.DistroNixOS && a.providerEnabled(variant.Kind) {
+	if variant.Kind == model.ProviderNixConfig && a.host.Distro == model.DistroNixOS && a.variantEnabled(variant) {
 		if a.actionButton.Clicked(gtx) {
 			a.showConfig = !a.showConfig
 		}
@@ -1088,7 +1088,7 @@ func (a *App) actionArea(gtx layout.Context, item model.Application, selected in
 		return a.compactActionButton(gtx, "CHECKING INSTALLATION…", false)
 	}
 
-	if !a.service.VariantAvailable(a.selected, variant) || (!a.providerEnabled(variant.Kind) && !a.service.VariantInstalled(item.ID, selected)) {
+	if !a.service.VariantAvailable(a.selected, variant) || !a.variantEnabled(variant) {
 		title := "NOT AVAILABLE ON THIS HOST"
 		message := "Choose another installation source for this system."
 		return boxed(gtx, colors.surface2, colors.line, unit.Dp(12), func(gtx layout.Context) layout.Dimensions {
@@ -1172,19 +1172,19 @@ func (a *App) hasUpdate(appID string, variantIndex int) bool {
 func (a *App) preferredVariant(item model.Application) int {
 	if a.view == viewUpdates {
 		for _, update := range a.updates {
-			if update.App.ID == item.ID {
+			if update.App.ID == item.ID && a.installedSourceEnabled(update.Installed) {
 				return update.VariantIndex
 			}
 		}
 	}
 	if a.view == viewInstalled {
 		for _, installed := range a.installed {
-			if installed.App.ID == item.ID {
+			if installed.App.ID == item.ID && a.installedSourceEnabled(installed) {
 				return installed.VariantIndex
 			}
 		}
 	}
-	if selected, ok := a.variantSelection[item.ID]; ok {
+	if selected, ok := a.variantSelection[item.ID]; ok && selected >= 0 && selected < len(item.Variants[a.selected]) && a.variantEnabled(item.Variants[a.selected][selected]) {
 		return selected
 	}
 	return a.defaultVariant(item)
@@ -1194,7 +1194,7 @@ func (a *App) defaultVariant(item model.Application) int {
 	variants := item.Variants[a.selected]
 	if kinds := sourceKinds(a.source); len(kinds) == 1 {
 		for i, variant := range variants {
-			if variant.Kind == kinds[0] && a.providerEnabled(variant.Kind) {
+			if variant.Kind == kinds[0] && a.variantEnabled(variant) {
 				return i
 			}
 		}
@@ -1215,7 +1215,7 @@ func (a *App) defaultVariant(item model.Application) int {
 			return i
 		}
 	}
-	if recommended >= 0 && recommended < len(variants) && a.providerEnabled(variants[recommended].Kind) {
+	if recommended >= 0 && recommended < len(variants) && a.variantEnabled(variants[recommended]) {
 		return recommended
 	}
 	return -1
@@ -1327,7 +1327,7 @@ func (a *App) inspect(item model.Application) {
 }
 
 func (a *App) execute(plan provider.Plan) {
-	if plan.Operation != provider.Remove && !a.providerEnabled(plan.Variant.Kind) {
+	if plan.Operation != provider.Remove && !a.variantEnabled(plan.Variant) {
 		a.status, a.statusBad = "This installation source is disabled.", true
 		return
 	}

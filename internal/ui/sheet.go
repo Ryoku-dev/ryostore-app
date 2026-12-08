@@ -288,6 +288,9 @@ func (a *App) headerSpecFacts() []sheetSpecFact {
 	}
 	switch {
 	case a.view == viewDiscover:
+		if !a.sourceChoices().Customisations {
+			return []sheetSpecFact{{label: "APPS", value: formatCount(a.catalogTotal)}, {label: "INSTALLED", value: kit.Pad2(a.visibleInstalledCount(false))}, {label: "HOST", value: distro}}
+		}
 		subshells := 0
 		components := 0
 		for _, e := range a.desktopEntries {
@@ -342,18 +345,18 @@ func (a *App) headerSpecFacts() []sheetSpecFact {
 		return []sheetSpecFact{
 			{label: "CATALOGUE", value: formatCount(a.discoverCount)},
 			{label: "SOURCE", value: strings.ToUpper(softwareViewLabel(a.source))},
-			{label: "INSTALLED", value: fmt.Sprintf("%d", len(a.installedApps)), lit: len(a.installedApps) > 0},
+			{label: "INSTALLED", value: fmt.Sprintf("%d", a.visibleInstalledCount(false)), lit: a.visibleInstalledCount(false) > 0},
 		}
 	case a.view == viewInstalled:
 		return []sheetSpecFact{
-			{label: "APPS", value: fmt.Sprintf("%d", len(a.installedApps))},
-			{label: "UPDATES", value: fmt.Sprintf("%d", len(a.updateApps)), lit: len(a.updateApps) > 0},
+			{label: "APPS", value: fmt.Sprintf("%d", a.visibleInstalledCount(false))},
+			{label: "UPDATES", value: fmt.Sprintf("%d", a.visibleInstalledCount(true)), lit: a.visibleInstalledCount(true) > 0},
 			{label: "HOST", value: distro},
 		}
 	case a.view == viewUpdates:
 		return []sheetSpecFact{
-			{label: "PENDING", value: fmt.Sprintf("%d", len(a.updateApps)), lit: len(a.updateApps) > 0},
-			{label: "INSTALLED", value: fmt.Sprintf("%d", len(a.installedApps))},
+			{label: "PENDING", value: fmt.Sprintf("%d", a.visibleInstalledCount(true)), lit: a.visibleInstalledCount(true) > 0},
+			{label: "INSTALLED", value: fmt.Sprintf("%d", a.visibleInstalledCount(false))},
 			{label: "HOST", value: distro},
 		}
 	case a.view == viewPreferences:

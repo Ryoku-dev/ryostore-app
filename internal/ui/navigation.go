@@ -120,6 +120,9 @@ func (a *App) navigation(gtx layout.Context, compact bool) layout.Dimensions {
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.brand(gtx, compact) }),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				if !a.marketplaceEnabled() {
+					return layout.Dimensions{}
+				}
 				if compact {
 					if a.compactSearchBtn.Clicked(gtx) {
 						a.collapsed = false
@@ -250,6 +253,16 @@ func (a *App) shortcuts(gtx layout.Context) {
 				}
 			}
 		case "F":
+			if !a.marketplaceEnabled() {
+				continue
+			}
+			if !a.softwareEnabled() {
+				a.navigate(desktopPrefix + "all")
+				a.collapsed = false
+				a.navigationExpanded = true
+				gtx.Execute(key.FocusCmd{Tag: &a.query})
+				continue
+			}
 			if event.Modifiers.Contain(key.ModShift) {
 				if a.view != viewBrowse || a.selectedID != "" {
 					a.navigate(viewBrowse)

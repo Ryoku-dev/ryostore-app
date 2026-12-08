@@ -34,6 +34,26 @@ func outlinedSurface(gtx layout.Context, bg, border color.NRGBA, radius unit.Dp,
 	return dims
 }
 
+// cardSurface is outlinedSurface with a cut per corner (px), for the creator
+// cards whose one deep foot corner is their signature.
+func cardSurface(gtx layout.Context, bg, border color.NRGBA, northwest, northeast, southeast, southwest unit.Dp, content layout.Widget) layout.Dimensions {
+	record := op.Record(gtx.Ops)
+	dims := content(gtx)
+	call := record.Stop()
+	bounds := image.Rectangle{Max: dims.Size}
+	limit := min(dims.Size.X, dims.Size.Y) / 2
+	nw, ne := min(gtx.Dp(northwest), limit), min(gtx.Dp(northeast), limit)
+	se, sw := min(gtx.Dp(southeast), limit), min(gtx.Dp(southwest), limit)
+	kit.FillCorners(gtx, sharedTheme, bounds, nw, ne, se, sw, bg)
+	mask := clip.Outline{Path: kit.Shape(gtx, sharedTheme, bounds, nw, ne, se, sw)}.Op().Push(gtx.Ops)
+	call.Add(gtx.Ops)
+	mask.Pop()
+	if border.A != 0 {
+		kit.StrokeCorners(gtx, sharedTheme, bounds, nw, ne, se, sw, max(1, gtx.Dp(1)), border)
+	}
+	return dims
+}
+
 func mediaBorder() color.NRGBA {
 	return blendColor(colors.surface2, colors.bright, 0.28)
 }

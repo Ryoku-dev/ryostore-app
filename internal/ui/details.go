@@ -294,7 +294,7 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 	if len(similar) > 0 {
 		rows = append(rows, similarBlock(gtx))
 	}
-	return a.detailList.Layout(gtx, len(rows), func(gtx layout.Context, i int) layout.Dimensions {
+	return a.scrollList(gtx, &a.detailList, len(rows), func(gtx layout.Context, i int) layout.Dimensions {
 		if i == 0 {
 			return layout.Inset{Bottom: 14}.Layout(gtx, rows[i])
 		}

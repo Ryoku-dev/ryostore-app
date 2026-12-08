@@ -332,7 +332,7 @@ func (a *App) marketNavRows(gtx layout.Context, compact bool) layout.Dimensions 
 		}
 		return layout.Dimensions{Size: size}
 	}, func(gtx layout.Context) layout.Dimensions {
-		return a.navigationList.Layout(gtx, len(rows), func(gtx layout.Context, index int) layout.Dimensions {
+		return a.scrollList(gtx, &a.navigationList, len(rows), func(gtx layout.Context, index int) layout.Dimensions {
 			entry := rows[index]
 			if a.navButtons == nil {
 				a.navButtons = map[string]*widget.Clickable{}
@@ -639,7 +639,7 @@ func (a *App) desktopPage(gtx layout.Context) layout.Dimensions {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			cols := max(1, min(3, gtx.Constraints.Max.X/gtx.Dp(270)))
-			return a.desktopList.Layout(gtx, (len(entries)+cols-1)/cols, func(gtx layout.Context, row int) layout.Dimensions {
+			return a.scrollList(gtx, &a.desktopList, (len(entries)+cols-1)/cols, func(gtx layout.Context, row int) layout.Dimensions {
 				gtx.Constraints.Min.Y = 0
 				children := make([]layout.FlexChild, 0, cols)
 				for col := 0; col < cols; col++ {
@@ -965,7 +965,7 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 	}
 
 	rows := buildPrimaryRows(gtx)
-	return a.desktopDetailList.Layout(gtx, len(rows), func(gtx layout.Context, i int) layout.Dimensions {
+	return a.scrollList(gtx, &a.desktopDetailList, len(rows), func(gtx layout.Context, i int) layout.Dimensions {
 		if i == 0 {
 			return layout.Inset{Bottom: 14}.Layout(gtx, rows[i])
 		}
@@ -1523,7 +1523,7 @@ func (a *App) desktopInstalled(gtx layout.Context) layout.Dimensions {
 			if a.installedTabMotion.After(listStart) {
 				listStart = a.installedTabMotion
 			}
-			return a.desktopList.Layout(gtx, len(rows), func(gtx layout.Context, row int) layout.Dimensions {
+			return a.scrollList(gtx, &a.desktopList, len(rows), func(gtx layout.Context, row int) layout.Dimensions {
 				return a.staggerReveal(gtx, listStart, row, 0, 14, 260*time.Millisecond, 28*time.Millisecond, rows[row])
 			})
 		}),

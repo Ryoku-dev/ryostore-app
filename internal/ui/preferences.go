@@ -60,7 +60,7 @@ func (a *App) preferences(gtx layout.Context) layout.Dimensions {
 					return a.settingsGroup(gtx, "Advanced appearance", a.advancedColours)
 				},
 			}
-			return a.detailList.Layout(gtx, len(sections), func(gtx layout.Context, index int) layout.Dimensions { return sections[index](gtx) })
+			return a.scrollList(gtx, &a.detailList, len(sections), func(gtx layout.Context, index int) layout.Dimensions { return sections[index](gtx) })
 		}),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			if a.saveAppearanceButton.Clicked(gtx) {

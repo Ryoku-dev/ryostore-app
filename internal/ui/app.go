@@ -115,6 +115,8 @@ type App struct {
 	desktopEntries                                 []desktopcatalog.Entry
 	desktopSelected                                string
 	creatorSelected                                string
+	creatorFilter                                  string
+	creatorShown                                   int
 	creatorName                                    string
 	creatorList                                    layout.List
 	desktopList                                    layout.List
@@ -894,7 +896,7 @@ func (a *App) appGrid(gtx layout.Context, apps []model.Application) layout.Dimen
 		columns = 1
 	}
 	rows := (len(apps) + columns - 1) / columns
-	return a.list.Layout(gtx, rows, func(gtx layout.Context, row int) layout.Dimensions {
+	return a.scrollList(gtx, &a.list, rows, func(gtx layout.Context, row int) layout.Dimensions {
 		gtx.Constraints.Min.Y = 0
 		gtx.Constraints.Max.Y = gtx.Dp(unit.Dp(250))
 		children := make([]layout.FlexChild, 0, columns)

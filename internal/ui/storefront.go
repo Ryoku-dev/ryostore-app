@@ -126,7 +126,7 @@ func (a *App) editorialStorefront(gtx layout.Context) layout.Dimensions {
 	for i, b := range blocks {
 		sections = append(sections, b.build(kit.Ordinal(i+1, len(blocks))))
 	}
-	return a.storefrontList.Layout(gtx, len(sections), func(gtx layout.Context, index int) layout.Dimensions {
+	return a.scrollList(gtx, &a.storefrontList, len(sections), func(gtx layout.Context, index int) layout.Dimensions {
 		return layout.Inset{Bottom: unit.Dp(28)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			return a.staggerReveal(gtx, a.motionStart, index, 0, 14, 280*time.Millisecond, 42*time.Millisecond, sections[index])
 		})

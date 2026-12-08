@@ -68,7 +68,7 @@ func TestOfficialEntriesUseHyperionWithoutPackagingEnvironment(t *testing.T) {
 		if app.Ecosystem == nil || app.Ecosystem.Reason == "" || app.Homepage == "" {
 			t.Fatalf("incomplete metadata %s", app.ID)
 		}
-		if runtime.GOOS == "linux" && runtime.GOARCH == "amd64" && len(app.Variants) != len(model.SupportedDistros()) {
+		if app.Ecosystem.Status == "Available" && len(app.Variants) != len(model.SupportedDistros()) {
 			t.Fatalf("missing native host support: %s", app.ID)
 		}
 		if _, ok := c.App(app.ID); !ok {
@@ -107,6 +107,7 @@ func TestEveryEditionUsesOnlyHyperionPackages(t *testing.T) {
 			expected := map[string]bool{
 				"ryoku:ryotunes": true, "ryoku:ryomanager": true, "ryoku:ryoport": true,
 				"ryoku:waifu2x-ncnn-vulkan": true, "ryoku:qmk-hid": true,
+				"ryoku:ryostore": true, "ryoku:ryoku-settings": true, "ryoku:ryoku-hub": true,
 			}
 			items := RyokuApplications()
 			if len(items) != len(expected) {
@@ -120,6 +121,12 @@ func TestEveryEditionUsesOnlyHyperionPackages(t *testing.T) {
 					t.Fatalf("unexpected or retired app %s", item.ID)
 				}
 				delete(expected, item.ID)
+				if item.Ecosystem.Status == "Installed" || item.Ecosystem.Status == "Bundled" {
+					if len(item.Variants) != 0 {
+						t.Fatal("bundled application offered redundant installation")
+					}
+					continue
+				}
 				if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
 					if len(item.Variants) != 0 {
 						t.Fatal("unsupported architecture offered an installation")

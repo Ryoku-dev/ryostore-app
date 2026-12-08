@@ -176,7 +176,7 @@ func (a *App) heroControl(gtx layout.Context, click *widget.Clickable, text stri
 }
 
 func (a *App) officialShowcaseApps() []model.Application {
-	return a.curatedApps([]string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryoport", "ryoku:waifu2x-ncnn-vulkan", "ryoku:qmk-hid"})
+	return a.curatedApps([]string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryoport", "ryoku:waifu2x-ncnn-vulkan", "ryoku:qmk-hid", "ryoku:ryostore", "ryoku:ryoku-settings", "ryoku:ryoku-hub"})
 }
 
 func (a *App) officialShowcase(gtx layout.Context, mark string) layout.Dimensions {

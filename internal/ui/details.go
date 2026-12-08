@@ -117,7 +117,7 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 		activeVariant = variants[selected]
 		sourceLabel = strings.ToUpper(methodName(activeVariant.Kind))
 	} else if item.Ecosystem != nil && !item.Supports(a.selected) {
-		sourceLabel = "UPCOMING"
+		sourceLabel = strings.ToUpper(item.Ecosystem.Status)
 	}
 
 	installed := a.appInstalled(item.ID)
@@ -209,7 +209,7 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 					statusFg = colors.ok
 					statusBg = blendColor(colors.surface2, colors.ok, 0.14)
 				} else if item.Ecosystem != nil && !item.Supports(a.selected) {
-					statusText = "Upcoming"
+					statusText = item.Ecosystem.Status
 				}
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
@@ -237,7 +237,7 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 					layout.Rigid(layout.Spacer{Height: unit.Dp(14)}.Layout),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						if item.Ecosystem != nil && !item.Supports(a.selected) {
-							return label(a.theme, unit.Sp(12), "Independent installation is not available yet.", colors.subtle).Layout(gtx)
+							return label(a.theme, unit.Sp(12), item.Ecosystem.Reason, colors.subtle).Layout(gtx)
 						}
 						return a.actionArea(gtx, item, selected)
 					}),

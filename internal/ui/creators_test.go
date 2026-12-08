@@ -19,7 +19,7 @@ func TestCreatorDirectoryUsesSubmissionPRs(t *testing.T) {
 	}
 	a.desktopEntries = entries
 	profiles := a.creatorProfiles()
-	expected := map[string]int{"aethctl": 21, "dodo986": 3, "feelyourwarmth": 2, "neur0map": 9, "lhenr1que": 1, "eduardoaugustolb": 1}
+	expected := map[string]int{"aethctl": 22, "dodo986": 3, "feelyourwarmth": 2, "neur0map": 9, "lhenr1que": 1, "eduardoaugustolb": 1}
 	if len(profiles) != len(expected) {
 		t.Fatalf("unexpected profiles: %d", len(profiles))
 	}
@@ -37,7 +37,7 @@ func TestCreatorDirectoryUsesSubmissionPRs(t *testing.T) {
 	for _, p := range profiles {
 		for _, app := range p.apps {
 			want := "neur0map"
-			if app.ID == "ryoku:ryomanager" {
+			if app.ID == "ryoku:ryomanager" || app.ID == "ryoku:ryostore" {
 				want = "aethctl"
 			}
 			if p.name != want {

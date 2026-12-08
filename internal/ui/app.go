@@ -950,7 +950,7 @@ func (a *App) appCard(gtx layout.Context, item model.Application) layout.Dimensi
 										text = "Installed"
 									}
 									if item.Ecosystem != nil && !item.Supports(a.selected) {
-										text = "Upcoming"
+										text = item.Ecosystem.Status
 									}
 									return layout.E.Layout(gtx, label(a.theme, unit.Sp(11), text, colors.subtle).Layout)
 								}),

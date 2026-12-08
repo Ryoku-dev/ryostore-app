@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/Ryoku-dev/ryomarket/internal/contentfs"
 	"io"
 	"math"
 	"net/http"
@@ -1191,7 +1192,7 @@ func fetchProductFileLive(ctx context.Context, cache *Cache, rel string, limit i
 
 func fetchProductFileLiveProgress(ctx context.Context, cache *Cache, rel string, limit, base, total int64) ([]byte, error) {
 	if root, ok := localBase(cache.base); ok {
-		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		data, err := contentfs.ReadFile(root, rel)
 		if err != nil {
 			return nil, err
 		}

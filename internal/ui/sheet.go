@@ -294,7 +294,7 @@ func (a *App) headerSpecFacts() []sheetSpecFact {
 		subshells := 0
 		components := 0
 		for _, e := range a.desktopEntries {
-			if e.Category == "fastfetch" {
+			if e.ProductCategory() != "subshells" {
 				continue
 			}
 			if e.Part == "" {

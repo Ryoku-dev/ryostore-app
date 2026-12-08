@@ -82,6 +82,7 @@ func (a *App) creatorAvatar(gtx layout.Context, name string, side unit.Dp) layou
 		if avatar, ok := creatorAvatars[creatorKey(name)]; ok {
 			return widget.Image{Src: avatar, Fit: widget.Contain, Position: layout.Center}.Layout(gtx)
 		}
+		creatorMicrographics(gtx, gtx.Constraints.Max, name, colors.subtle)
 		return layout.Center.Layout(gtx, monoMediumLabel(a.theme, 14, initials(name), colors.accent).Layout)
 	})
 }
@@ -273,13 +274,44 @@ func (a *App) creatorCard(gtx layout.Context, p creatorProfile) layout.Dimension
 						}),
 						layout.Rigid(layout.Spacer{Height: 14}.Layout),
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							return button(a.theme, open, "View submissions", true).Layout(gtx)
+							return a.creatorActions(gtx, p, open)
 						}),
 					)
 				})
 			})
 		})
 	})
+}
+
+// creatorActions is the card's foot: the profile action and a small GitHub
+// mark that opens the creator's page in the browser.
+func (a *App) creatorActions(gtx layout.Context, p creatorProfile, open *widget.Clickable) layout.Dimensions {
+	gh := a.desktopClickable("creator-github:" + creatorKey(p.name))
+	if gh.Clicked(gtx) {
+		openLink(creatorGitHubURL(p.name))
+	}
+	return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+		layout.Flexed(1, button(a.theme, open, "View submissions", true).Layout),
+		layout.Rigid(layout.Spacer{Width: 8}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			side := gtx.Dp(38)
+			gtx.Constraints = layout.Exact(image.Pt(side, side))
+			return gh.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				semantic.LabelOp("Open " + p.name + " on GitHub").Add(gtx.Ops)
+				pointer.CursorPointer.Add(gtx.Ops)
+				ink, edge := colors.subtle, withAlpha(colors.line, 160)
+				if gh.Hovered() || gtx.Focused(gh) {
+					ink, edge = colors.accent, colors.accent
+				}
+				return cardSurface(gtx, color.NRGBA{}, edge, 8, 8, 8, 8, func(gtx layout.Context) layout.Dimensions {
+					gtx.Constraints = layout.Exact(image.Pt(side, side))
+					return layout.UniformInset(10).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+						return navIcon(gtx, "github", ink)
+					})
+				})
+			})
+		}),
+	)
 }
 
 func (a *App) creatorPage(gtx layout.Context) layout.Dimensions {

@@ -3,15 +3,11 @@ package ui
 import (
 	"fmt"
 	"image"
-	"math"
 	"strings"
 	"time"
 
-	"gioui.org/f32"
 	"gioui.org/layout"
 	"gioui.org/op"
-	"gioui.org/op/clip"
-	"gioui.org/op/paint"
 	"gioui.org/unit"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
@@ -23,30 +19,24 @@ import (
 func (a *App) previewImage(gtx layout.Context, item model.Application, index int) layout.Dimensions {
 	a.loadLocalPreview(item.ID)
 	if shot, ok := a.screenshot(item.ID, index); ok {
-		bounds := gtx.Constraints.Max
-		rect, scale := screenshotPlacement(shot.Size(), bounds)
-		if scale == 0 {
+		size := previewFrameSize(gtx.Constraints.Max)
+		if size.X <= 0 || size.Y <= 0 {
 			return layout.Dimensions{}
 		}
-		defer clip.Rect(rect).Push(gtx.Ops).Pop()
-		defer op.Affine(f32.Affine2D{}.Scale(f32.Point{}, f32.Pt(scale, scale)).Offset(layout.FPt(rect.Min))).Push(gtx.Ops).Pop()
-		shot.Add(gtx.Ops)
-		paint.PaintOp{}.Add(gtx.Ops)
-		return layout.Dimensions{Size: bounds}
+		return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints = layout.Exact(size)
+			return widget.Image{Src: shot, Fit: widget.Fill}.Layout(gtx)
+		})
 	}
 	return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.applicationIcon(gtx, item, 96) })
 }
 
-func screenshotPlacement(source, bounds image.Point) (image.Rectangle, float32) {
-	if source.X <= 0 || source.Y <= 0 || bounds.X <= 0 || bounds.Y <= 0 {
-		return image.Rectangle{}, 0
+func previewFrameSize(bounds image.Point) image.Point {
+	if bounds.X <= 0 || bounds.Y <= 0 {
+		return image.Point{}
 	}
-	available := image.Pt(max(1, bounds.X-2), max(1, bounds.Y-2))
-	scale := min(float32(available.X)/float32(source.X), float32(available.Y)/float32(source.Y))
-	// Round the clip outwards so fractional scaling preserves the final row and column.
-	size := image.Pt(int(math.Ceil(float64(float32(source.X)*scale))), int(math.Ceil(float64(float32(source.Y)*scale))))
-	origin := image.Pt((bounds.X-size.X)/2, (bounds.Y-size.Y)/2)
-	return image.Rectangle{Min: origin, Max: origin.Add(size)}, scale
+	width := min(bounds.X, bounds.Y*16/9)
+	return image.Pt(width, (width*9+8)/16)
 }
 
 func (a *App) galleryThumbButton(id string, index int) *widget.Clickable {

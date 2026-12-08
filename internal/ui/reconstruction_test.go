@@ -198,18 +198,14 @@ func TestSkipSetupPreservesExistingPreferences(t *testing.T) {
 	}
 }
 
-func TestScreenshotPlacementKeepsEveryEdge(t *testing.T) {
-	for _, source := range []image.Point{{1418, 997}, {1432, 996}, {1430, 990}, {997, 1418}} {
-		for _, bounds := range []image.Point{{560, 240}, {713, 399}, {273, 221}, {640, 400}} {
-			rect, scale := screenshotPlacement(source, bounds)
-			if scale <= 0 || rect.Min.X < 0 || rect.Min.Y < 0 || rect.Max.X > bounds.X || rect.Max.Y > bounds.Y {
-				t.Fatalf("image outside viewport: %v in %v: %v", source, bounds, rect)
-			}
-			if float32(rect.Dx()) < float32(source.X)*scale || float32(rect.Dy()) < float32(source.Y)*scale {
-				t.Fatalf("source edge clipped: %v in %v: %v at %f", source, bounds, rect, scale)
-			}
+func TestScreenshotPreviewUsesWideFrame(t *testing.T) {
+	for _, bounds := range []image.Point{{560, 240}, {713, 399}, {273, 221}, {640, 400}} {
+		size := previewFrameSize(bounds)
+		if size.X <= 0 || size.Y <= 0 || size.X > bounds.X || size.Y > bounds.Y || size.Y != (size.X*9+8)/16 {
+			t.Fatalf("invalid 16:9 preview frame: %v in %v", size, bounds)
 		}
 	}
+
 	a := storefrontFixture(t)
 	a.loadLocalPreview("ryoku:ryotunes")
 	if got := a.screenshotIndices("ryoku:ryotunes"); len(got) != 4 {

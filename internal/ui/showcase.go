@@ -35,7 +35,7 @@ func (a *App) listingHero(gtx layout.Context, id, name, creator, version string,
 			a.setGalleryIndex(a.galleryIndex+1, count, gtx.Now)
 		}
 	}
-	fit := widget.Contain
+	fit := widget.Fill
 	gtx.Constraints = layout.Exact(size)
 	return outlinedSurface(gtx, colors.surface2, color.NRGBA{}, 0, func(gtx layout.Context) layout.Dimensions {
 		draw := func(index int) layout.Widget {

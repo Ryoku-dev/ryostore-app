@@ -16,6 +16,9 @@ var registry []byte
 //go:embed fastfetch.json
 var fastfetchRegistry []byte
 
+//go:embed lockscreens.json
+var lockscreenRegistry []byte
+
 //go:embed artwork.json
 var artworkRegistry []byte
 
@@ -125,7 +128,34 @@ func Load() ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	return append(entries, fastfetch...), nil
+	locks, err := ParseLockscreens(lockscreenRegistry)
+	if err != nil {
+		return nil, err
+	}
+	return append(append(entries, fastfetch...), locks...), nil
+}
+
+func ParseLockscreens(data []byte) ([]Entry, error) {
+	var doc struct {
+		Schema      int
+		Lockscreens []Release
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return nil, err
+	}
+	if doc.Schema != 1 || len(doc.Lockscreens) == 0 {
+		return nil, fmt.Errorf("invalid lockscreen catalogue")
+	}
+	seen := map[string]bool{}
+	var entries []Entry
+	for _, r := range doc.Lockscreens {
+		if !validPath(r.ID) || strings.Contains(r.ID, "/") || r.Name == "" || r.Version == "" || r.Path != "lockscreens/"+r.ID || !validPath(r.Manifest) || !digest(r.ManifestSHA) || seen[r.ID] || len(r.Parts) > 0 || r.ID == "clockwork-orbital" {
+			return nil, fmt.Errorf("invalid lockscreen release %q", r.ID)
+		}
+		seen[r.ID] = true
+		entries = append(entries, Entry{Release: r, Category: "lockscreen", Name: r.Name})
+	}
+	return entries, nil
 }
 
 func ParseFastfetch(data []byte) ([]Entry, error) {
@@ -189,6 +219,9 @@ func Parse(data []byte) ([]Entry, error) {
 }
 
 func (e Entry) ProductCategory() string {
+	if e.Category == "lockscreen" && e.Part == "" {
+		return "lockscreens"
+	}
 	if e.Category == "fastfetch" {
 		return "fastfetch"
 	}
@@ -196,6 +229,9 @@ func (e Entry) ProductCategory() string {
 }
 
 func (e Entry) CreditID() string {
+	if e.ProductCategory() == "lockscreens" {
+		return "lockscreens:" + e.Release.ID
+	}
 	if e.Category == "fastfetch" {
 		return "fastfetch:" + e.Release.ID
 	}
@@ -203,6 +239,9 @@ func (e Entry) CreditID() string {
 }
 
 func (e Entry) ID() string {
+	if e.ProductCategory() == "lockscreens" {
+		return "lockscreens:" + e.Release.ID
+	}
 	if e.Category == "fastfetch" {
 		return "fastfetch:" + e.Release.ID
 	}

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Ryoku-dev/ryomarket/internal/contentfs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -49,6 +50,15 @@ func verifyContentRoot(root string) (string, error) {
 	if !bytes.Equal(data, registry) {
 		return "", fmt.Errorf("Ryostore catalogue and content versions differ")
 	}
+	for _, category := range []struct {
+		name     string
+		registry []byte
+	}{{"fastfetch", fastfetchRegistry}, {"lockscreens", lockscreenRegistry}} {
+		data, err := os.ReadFile(filepath.Join(root, category.name, "registry.json"))
+		if err != nil || !bytes.Equal(data, category.registry) {
+			return "", fmt.Errorf("%s catalogue and content versions differ", category.name)
+		}
+	}
 	return root, nil
 }
 
@@ -60,23 +70,11 @@ func ArtworkPath(rel string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	base, err := filepath.EvalSymlinks(root)
-	if err != nil {
-		return "", err
-	}
-	file, err := filepath.EvalSymlinks(filepath.Join(base, filepath.FromSlash(rel)))
-	if err != nil {
-		return "", err
-	}
-	relative, err := filepath.Rel(base, file)
-	if err != nil || !filepath.IsLocal(relative) {
-		return "", fmt.Errorf("media outside content root")
-	}
-	return file, nil
+	return contentfs.Resolve(root, rel)
 }
 
 func InstallParts(e Entry) ([]string, error) {
-	if e.Category == "fastfetch" {
+	if e.ProductCategory() != "subshells" {
 		return nil, nil
 	}
 	if e.Part != "" {
@@ -127,6 +125,9 @@ func Install(ctx context.Context, e Entry) error {
 			return fmt.Errorf("Fastfetch catalogue and content versions differ")
 		}
 	}
+	if e.ProductCategory() == "lockscreens" {
+		command = "install-lockscreen"
+	}
 	args := []string{command, root, e.Release.ID, e.Release.Version, e.Release.ManifestSHA}
 	args = append(args, parts...)
 	return runContentHelper(ctx, args...)
@@ -167,6 +168,12 @@ func Apply(ctx context.Context, e Entry, receipts []Receipt) error {
 	r, ok := matchingReceipt(e, receipts)
 	if !ok {
 		return fmt.Errorf("%s is not installed", e.Name)
+	}
+	if e.ProductCategory() == "lockscreens" {
+		if r.Source != "" {
+			return fmt.Errorf("Apply this lockscreen from Ryoku Settings")
+		}
+		return runCommand(ctx, "ryoku-hub", "lock", "set", e.Release.ID)
 	}
 	switch e.Category {
 	case "subshells":
@@ -246,6 +253,9 @@ func Remove(ctx context.Context, e Entry, receipts []Receipt) error {
 	}
 	if e.Category == "fastfetch" {
 		return runContentHelper(ctx, "remove-fastfetch", root, e.Release.ID)
+	}
+	if e.ProductCategory() == "lockscreens" {
+		return runContentHelper(ctx, "remove-lockscreen", root, e.Release.ID)
 	}
 	args := []string{"remove", root, e.Release.ID}
 	if e.Part != "" {

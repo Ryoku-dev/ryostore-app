@@ -1,0 +1,930 @@
+{
+  "schema": 1,
+  "lockscreens": [
+    {
+      "id": "clockwork-tape",
+      "name": "Tape",
+      "version": "1.0.1",
+      "path": "lockscreens/clockwork-tape",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "Clockwork mechanics drift across warm magnetic tape.",
+      "description": "A complete qylock scene with a tactile clock face, deep shadow, and an amber tape-era palette.",
+      "tags": [
+        "clockwork",
+        "retro",
+        "warm"
+      ],
+      "accent": "#d7a45f",
+      "surface": "#101010",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "11a60cd3d278410f5190ccb0f2c32aea4c8a25e52a0b734b87f4434dd0bcdec8"
+    },
+    {
+      "id": "dog-samurai",
+      "name": "Dog Samurai",
+      "version": "1.0.1",
+      "path": "lockscreens/dog-samurai",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A painterly samurai hound under drifting red petals.",
+      "description": "A cinematic video lock: a straw-hatted samurai dog with a sheathed katana as crimson petals fall, paired with a bold clock and a minimal login.",
+      "tags": [
+        "samurai",
+        "painterly",
+        "cinematic"
+      ],
+      "accent": "#945a46",
+      "surface": "#141612",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "54826230392a934d84540ce49efb551887b17fe686ea29b39d57707c9d838858"
+    },
+    {
+      "id": "enfield",
+      "name": "Enfield",
+      "version": "1.0.1",
+      "path": "lockscreens/enfield",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "Golden hour spilling through a plant-framed window.",
+      "description": "A warm, atmospheric lock: late sun pours past ivy and a weathered window frame, with a quiet login.",
+      "tags": [
+        "cozy",
+        "warm",
+        "scenic"
+      ],
+      "accent": "#111418",
+      "surface": "#111418",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "fe783667c7cbb41dae2bfc504ec229e8a952050531443fc501097529901ef9a7"
+    },
+    {
+      "id": "field",
+      "name": "Field",
+      "version": "1.0.1",
+      "path": "lockscreens/field",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "An open pasture under soft light with a feather-light clock.",
+      "description": "A serene qylock scene: a wide field, a thin Orbitron clock, and a quiet amber login tucked into the corner.",
+      "tags": [
+        "scenic",
+        "minimal",
+        "calm"
+      ],
+      "accent": "#3c6678",
+      "surface": "#19180f",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "bbb9b935172ebb20c88080c79cf3544bb847dd2bdbf11e768550eec572a7347a"
+    },
+    {
+      "id": "forest",
+      "name": "Forest",
+      "version": "1.0.1",
+      "path": "lockscreens/forest",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "Sunbeams pouring through a misty autumn canopy.",
+      "description": "A tranquil video lock: light rays drift over an aerial autumn forest wrapped in fog, with a soft clock and an unobtrusive login.",
+      "tags": [
+        "scenic",
+        "nature",
+        "calm"
+      ],
+      "accent": "#051612",
+      "surface": "#051612",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "8bc584880aa8a90e3ed74814615f3608d9a67fba62e4e54bbe6967113ad3b631"
+    },
+    {
+      "id": "genshin",
+      "name": "Genshin Impact",
+      "version": "1.0.0",
+      "path": "lockscreens/genshin",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A moonlit abyss of drifting pillars in deep blue.",
+      "description": "A Genshin Impact inspired lock: towering ruins beneath a pale moon, slow-drifting clouds, and a clean login on the descending path.",
+      "tags": [
+        "game",
+        "anime",
+        "night"
+      ],
+      "accent": "#192e6d",
+      "surface": "#07101f",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "124a8617386a1642aab24d0b9f4e2053898bac4576e9ff977ee3223c12e0d5f5"
+    },
+    {
+      "id": "girl-coffee",
+      "name": "Coffee Break",
+      "version": "1.0.1",
+      "path": "lockscreens/girl-coffee",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A cosy hand-drawn morning with a warm mug in hand.",
+      "description": "A lo-fi illustrated character taking a coffee break, paired with the rounded Itim typeface and a soft, unobtrusive login.",
+      "tags": [
+        "anime",
+        "cozy",
+        "illustrated"
+      ],
+      "accent": "#8eb9b6",
+      "surface": "#695b76",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "09f19abf7bdceb7f45acac83d6162f01b59d0d9851c4681e8746595b5d945dcb"
+    },
+    {
+      "id": "girl-pillow",
+      "name": "Lazy Sunday",
+      "version": "1.0.1",
+      "path": "lockscreens/girl-pillow",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A soft illustrated scene, curled up and half awake.",
+      "description": "A relaxed lo-fi illustration with the rounded Itim font and a gentle right-aligned login - quiet, warm, and unhurried.",
+      "tags": [
+        "anime",
+        "cozy",
+        "illustrated"
+      ],
+      "accent": "#737588",
+      "surface": "#625f6c",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "afdf8f48c8f3ad9c85ead82d3bb99f4631c9f4b5a86e2477499b7a9e6509b0d9"
+    },
+    {
+      "id": "last-of-us",
+      "name": "The Last of Us",
+      "version": "1.0.1",
+      "path": "lockscreens/last-of-us",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A lone blossom tree adrift in cold grey mist.",
+      "description": "A The Last of Us inspired lock: a solitary cherry tree on a rocky outcrop among fog-veiled cliffs, with a spare, moody login.",
+      "tags": [
+        "game",
+        "scenic",
+        "moody"
+      ],
+      "accent": "#88683b",
+      "surface": "#131210",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "4275f8f34b41467cb1fbb951f4446d2c5e0db6a3d93cf706aad5ab83cce04741"
+    },
+    {
+      "id": "man-bicycle",
+      "name": "Evening Ride",
+      "version": "1.0.1",
+      "path": "lockscreens/man-bicycle",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A lone cyclist against a wide illustrated sky.",
+      "description": "A cinematic lo-fi ride with the Itim typeface and a minimal login tucked into the frame.",
+      "tags": [
+        "scenic",
+        "illustrated",
+        "calm"
+      ],
+      "accent": "#2e8692",
+      "surface": "#395551",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "c438f4ca692627d0be9bda623ceb6c3c37cd24b183fe6beb6247a5bb2249fc9e"
+    },
+    {
+      "id": "material-you",
+      "name": "Material You",
+      "version": "1.0.1",
+      "path": "lockscreens/material-you",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "Google's Material You language, clean and adaptive.",
+      "description": "A crisp Material You lock with the Google Sans typeface, rounded surfaces, and a tidy centred login.",
+      "tags": [
+        "material",
+        "clean",
+        "modern"
+      ],
+      "accent": "#1a3c32",
+      "surface": "#1a3c32",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "6d88ef855096c9dc20dba1cb2c98c21ece8d3ce44552238e11de9d2ede1b01f9"
+    },
+    {
+      "id": "material-you-dark",
+      "name": "Material You Dark",
+      "version": "1.0.1",
+      "path": "lockscreens/material-you-dark",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "The Material You language in a deep, quiet dark palette.",
+      "description": "The dark sibling of the Material You lock: the Google Sans typeface and rounded surfaces over a low-light palette, with a tidy centred login.",
+      "tags": [
+        "material",
+        "dark",
+        "clean"
+      ],
+      "accent": "#291f48",
+      "surface": "#141316",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "61fbb398d0686689757fef5f24bbceed551041abeb3d6b4317eee1ad99da5e24"
+    },
+    {
+      "id": "minecraft",
+      "name": "Minecraft Menu",
+      "version": "1.0.1",
+      "path": "lockscreens/minecraft",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "The blocky main-menu look, splash text and all.",
+      "description": "A nostalgic Minecraft title-screen lock: stone-button widgets, a random yellow splash line, and the classic logo.",
+      "tags": [
+        "game",
+        "retro",
+        "playful"
+      ],
+      "accent": "#251b12",
+      "surface": "#0f0b08",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "08b84fff4f52b5bac5ce74437413a463fa63e4e5eb982a112e1f23bdb0769d90"
+    },
+    {
+      "id": "nier-automata",
+      "name": "NieR: Automata",
+      "version": "1.0.1",
+      "path": "lockscreens/nier-automata",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "The stark beige-and-black UI of YoRHa.",
+      "description": "A faithful NieR: Automata lock with bordered YoRHa buttons, the signature muted palette, and a precise login.",
+      "tags": [
+        "game",
+        "minimal",
+        "monochrome"
+      ],
+      "accent": "#1a1713",
+      "surface": "#1a1713",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "ed2e5386068bb817436fc8475bca37fb9add0935a5b72ed3866b287560059a21"
+    },
+    {
+      "id": "ninja-gaiden",
+      "name": "Ninja Gaiden",
+      "version": "1.0.1",
+      "path": "lockscreens/ninja-gaiden",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "High-contrast action styling with the Tektur face.",
+      "description": "A sharp Ninja Gaiden lock: bold Tektur type, a dark cinematic background, and a decisive login.",
+      "tags": [
+        "game",
+        "bold",
+        "dark"
+      ],
+      "accent": "#040201",
+      "surface": "#020101",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "00d44a363ad34ea5981e3ec165c35d712487370203a095aa3092e41c29aba4cf"
+    },
+    {
+      "id": "nothing",
+      "name": "Nothing OS",
+      "version": "1.0.1",
+      "path": "lockscreens/nothing",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "Dot-matrix minimalism in red and black.",
+      "description": "A Nothing-inspired lock: NDot dot-matrix numerals, twin rounded widgets, and a bright, airy backdrop.",
+      "tags": [
+        "minimal",
+        "monochrome",
+        "modern"
+      ],
+      "accent": "#b71c23",
+      "surface": "#0e0e0e",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "e1391225642d3541b332065c45680742609902feaed1584e2b97eff922f4bedd"
+    },
+    {
+      "id": "osu",
+      "name": "osu!",
+      "version": "1.0.0",
+      "path": "lockscreens/osu",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "The osu! rhythm game, tap-circles and all.",
+      "description": "An osu! inspired lock with difficulty menus, neon tap-circles, and a playful, score-driven login.",
+      "tags": [
+        "game",
+        "rhythm",
+        "playful"
+      ],
+      "accent": "#84fa04",
+      "surface": "#060504",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "5ed08b2fb24c74ca56d667aafebb653e75aedceedd670f94a3a8dc5bb218ce9f"
+    },
+    {
+      "id": "osumania",
+      "name": "osu!mania",
+      "version": "1.0.1",
+      "path": "lockscreens/osumania",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A four-key note highway glowing in neon green.",
+      "description": "An osu!mania inspired lock: vertical scrolling notes, key-binding widgets, and PERFECT combos over a dark stage.",
+      "tags": [
+        "game",
+        "rhythm",
+        "neon"
+      ],
+      "accent": "#050902",
+      "surface": "#050902",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "c439d3905a203abe682bba9dfb73f3f20727ab37dcde87add962bdbc682841a0"
+    },
+    {
+      "id": "pdp11-panel",
+      "name": "PDP-11 Panel",
+      "version": "1.0.1",
+      "path": "lockscreens/pdp11-panel",
+      "author": "root-sec",
+      "upstream": "https://github.com/root-secyrity/lockscreen-design",
+      "summary": "A PDP-11 front panel lamp console lock for Ryoku.",
+      "description": "A full-screen lock shaped like a PDP-11/70 front panel: two rows of sixteen address and data lamps, a 22 paddle switch register, the five console keys (LOAD ADRS, EXAM, DEP, CONT, START), an ENABLE/HALT lever and a LOCK knob. Keystrokes shift the DATA register one bit at a time. A refused password makes the machine fault instead of flashing red: one red lamp sweeps the DATA row in 560 ms, the row blinks twice, then the panel returns to normal while the status line reports the attempt count. Power keys arm on a first press and execute on a second press within three seconds. Password entry happens in the hidden field the qylock engine owns.",
+      "tags": [
+        "pdp11",
+        "retro",
+        "hardware",
+        "panel",
+        "dark"
+      ],
+      "accent": "#C62828",
+      "surface": "#121110",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "8bb88da32c37b62563faa94c269a3aeea5de0136d219a284eb75483fda0e9bf8",
+      "official": false,
+      "lastUpdated": "2026-10-26"
+    },
+    {
+      "id": "pixel-coffee",
+      "name": "Pixel Coffee",
+      "version": "1.0.1",
+      "path": "lockscreens/pixel-coffee",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A warm pixel cafe glowing after dark.",
+      "description": "A cosy pixel-art lock: amber lamps over a late-night cafe, city lights through the window, and a tidy login.",
+      "tags": [
+        "pixel",
+        "cozy",
+        "night"
+      ],
+      "accent": "#090811",
+      "surface": "#090811",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "c43a46e539c6a1d93566e7059e54e064e311d4ae877f8bd6b11404e1f496dcda"
+    },
+    {
+      "id": "pixel-cyberpunk",
+      "name": "Pixel Cyberpunk",
+      "version": "1.0.1",
+      "path": "lockscreens/pixel-cyberpunk",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A neon pixel-art cityscape humming with rain and signage.",
+      "description": "An animated pixel-art cyberpunk street, all neon reflections and drizzle, with a crisp login.",
+      "tags": [
+        "pixel",
+        "cyberpunk",
+        "neon"
+      ],
+      "accent": "#070e18",
+      "surface": "#070e18",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "4e66c4a0ec892607ea7d75a04fa514d3c51a1ea79ee14de022f92b954508e2d3"
+    },
+    {
+      "id": "pixel-dusk-city",
+      "name": "Pixel Dusk City",
+      "version": "1.0.1",
+      "path": "lockscreens/pixel-dusk-city",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A red-lit pixel skyline smouldering at dusk.",
+      "description": "A pixel-art lock: a silhouetted city under a burning dusk sky, framed by dark leaves and tangled wires, with a minimal login.",
+      "tags": [
+        "pixel",
+        "city",
+        "dusk"
+      ],
+      "accent": "#894a45",
+      "surface": "#0c0e0f",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "ce1eb0f7ccb05ea2d9551dd3ac577c7cfc99dd400266ef5781dcd16726bd25ef"
+    },
+    {
+      "id": "pixel-emerald",
+      "name": "Pixel Emerald",
+      "version": "1.0.1",
+      "path": "lockscreens/pixel-emerald",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A seaside cycling route in bright pixel green.",
+      "description": "A Pokemon inspired pixel lock: a cyclist on a fenced coastal path amid lush fields and creatures, with a cheerful login.",
+      "tags": [
+        "pixel",
+        "game",
+        "nostalgic"
+      ],
+      "accent": "#78a13c",
+      "surface": "#3b5649",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "fbc413c8050fe5d9d9cf194363ca5a8567626d09b389e4d706af66e1a04d8b95"
+    },
+    {
+      "id": "pixel-hollowknight",
+      "name": "Pixel Hollow Knight",
+      "version": "1.0.1",
+      "path": "lockscreens/pixel-hollowknight",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A horned knight silhouetted against embered dark.",
+      "description": "A Hollow Knight inspired pixel lock: a pale-horned figure above drifting orange embers in the deep, with a stark login.",
+      "tags": [
+        "game",
+        "pixel",
+        "dark"
+      ],
+      "accent": "#070604",
+      "surface": "#070604",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "08229f989eb67440a7b4a89bc740224b191189eacd586ac03a727534c5fd3457"
+    },
+    {
+      "id": "pixel-munchlax",
+      "name": "Pixel Munchlax",
+      "version": "1.0.1",
+      "path": "lockscreens/pixel-munchlax",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A little companion on a grassy hill under summer clouds.",
+      "description": "A bright pixel-art lock: a small creature resting on green grass beneath towering white clouds, with a clean login.",
+      "tags": [
+        "pixel",
+        "cute",
+        "calm"
+      ],
+      "accent": "#5cacf0",
+      "surface": "#0e1213",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "14fe1b056a0313891e664dc5700f28a87cecdba26c73f2aeec7baced0d554591"
+    },
+    {
+      "id": "pixel-night-city",
+      "name": "Pixel Night City",
+      "version": "1.0.1",
+      "path": "lockscreens/pixel-night-city",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A glittering pixel skyline humming after dark.",
+      "description": "A pixel-art lock: dense neon-lit towers over shadowed rooftops, cool and electric, with a crisp login.",
+      "tags": [
+        "pixel",
+        "city",
+        "night"
+      ],
+      "accent": "#0e0e19",
+      "surface": "#0e0e19",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "8309764bbb01ea7f8d75fa7d8047fe3242ed7a6eca17ca29a568869a2e356717"
+    },
+    {
+      "id": "pixel-rainyroom",
+      "name": "Pixel Rainy Room",
+      "version": "1.0.1",
+      "path": "lockscreens/pixel-rainyroom",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A rainy night at the desk, monitor aglow.",
+      "description": "A lo-fi pixel lock: rain on the window and a blue monitor glow across a dim bedroom, with a quiet login.",
+      "tags": [
+        "pixel",
+        "cozy",
+        "rain"
+      ],
+      "accent": "#02050c",
+      "surface": "#02050c",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "5e1dbca41aefccaceae52bd60a72f9e346260c3eacf9ab472d9bc5a5c6b3893d"
+    },
+    {
+      "id": "pixel-sakura",
+      "name": "Pixel Sakura",
+      "version": "1.0.1",
+      "path": "lockscreens/pixel-sakura",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A pixel-art courtyard under drifting cherry blossom.",
+      "description": "An animated pixel-art scene of falling sakura petals, warm and unhurried, with a tidy login.",
+      "tags": [
+        "pixel",
+        "anime",
+        "calm"
+      ],
+      "accent": "#2e3949",
+      "surface": "#2e3949",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "8b3c615fe6f4ba9d85c2f9d4054b740c82a1f2e39545715629e08a132bfb4ddd"
+    },
+    {
+      "id": "pixel-skyscrapers",
+      "name": "Pixel Skyscrapers",
+      "version": "1.0.1",
+      "path": "lockscreens/pixel-skyscrapers",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A pastel dawn washing over a layered skyline.",
+      "description": "A pixel-art lock: peach-and-mauve skies and a soft sun behind stacked skyscrapers, with a calm login.",
+      "tags": [
+        "pixel",
+        "city",
+        "pastel"
+      ],
+      "accent": "#020e11",
+      "surface": "#020e11",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "7902d84cd0987477910f36d36b85b836ce0893265c709c866d2d4f3eb5a50727"
+    },
+    {
+      "id": "pixel-waterfall",
+      "name": "Pixel Waterfall",
+      "version": "1.0.1",
+      "path": "lockscreens/pixel-waterfall",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A tranquil pixel-art waterfall in a mossy glen.",
+      "description": "An animated pixel-art waterfall scene, cool and green, with a calm minimal login.",
+      "tags": [
+        "pixel",
+        "nature",
+        "calm"
+      ],
+      "accent": "#106e97",
+      "surface": "#040e15",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "b81a57cdc9834a7986b88c2fbcc5d24181d7da4e44e7d151aa281e2d844e115f"
+    },
+    {
+      "id": "r1999-1",
+      "name": "Reverse: 1999",
+      "version": "1.0.1",
+      "path": "lockscreens/r1999-1",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A pensive period portrait bathed in soft sepia light.",
+      "description": "A Reverse: 1999 inspired lock centred on a wistful character portrait in warm vintage tones, with an understated login.",
+      "tags": [
+        "game",
+        "anime",
+        "vintage"
+      ],
+      "accent": "#422a1f",
+      "surface": "#121011",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "cd84d8ef04bc010b37b1c7ab6b3404b7e61f8f932e34b5ab50ade04c832520c1"
+    },
+    {
+      "id": "r1999-2",
+      "name": "Reverse: 1999",
+      "version": "1.0.1",
+      "path": "lockscreens/r1999-2",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "Vintage flourish with an animated period backdrop.",
+      "description": "A Reverse: 1999 inspired lock with an animated vintage backdrop, a period logo, and an elegant login.",
+      "tags": [
+        "game",
+        "anime",
+        "vintage"
+      ],
+      "accent": "#88725b",
+      "surface": "#101011",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "b0cc7dae39e4ffc8236b31b7b75b5dcca51ffbc2867d7f389a52ce5a02cf794d"
+    },
+    {
+      "id": "star-rail",
+      "name": "Star Rail",
+      "version": "1.0.0",
+      "path": "lockscreens/star-rail",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "An astral, animated backdrop for the trailblazers.",
+      "description": "A Honkai: Star Rail inspired lock with an animated cosmic backdrop and a clean, modern login.",
+      "tags": [
+        "game",
+        "anime",
+        "space"
+      ],
+      "accent": "#060b15",
+      "surface": "#060b15",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "12783e13a7c75b32b608957fac0aff56fd6843f11b013a32f46d7845a3506a74"
+    },
+    {
+      "id": "sword",
+      "name": "Sword",
+      "version": "1.0.1",
+      "path": "lockscreens/sword",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A lone blade planted in a misty grove.",
+      "description": "A moody, near-monochrome lock: a katana standing point-down among blurred dark trees, with a spare login.",
+      "tags": [
+        "dark",
+        "minimal",
+        "cinematic"
+      ],
+      "accent": "#08090f",
+      "surface": "#08090f",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "b3de053d5fdb19d962c43f05a716f77eac83686d392b023128509c1dd51aa002"
+    },
+    {
+      "id": "terminal",
+      "name": "Terminal",
+      "version": "1.2.2",
+      "path": "lockscreens/terminal",
+      "author": "root-sec",
+      "upstream": "https://github.com/root-secyrity/lockscreen-design",
+      "summary": "A phosphor CRT console lock for Ryoku.",
+      "description": "A full-screen terminal lock: phosphor-style console type on a near-black surface, a live status readout (host, uptime, lock age, load, temperature) and a sortable process table, under a CRT post-effect. Password entry happens in the hidden field the qylock engine owns.",
+      "tags": [
+        "terminal",
+        "crt",
+        "dark",
+        "console",
+        "minimal"
+      ],
+      "accent": "#bb2626",
+      "surface": "#161616",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "c32d67ed87e45fed4ab2799a406d3b397647d96827fadc9d078d61b5bf475e5a",
+      "official": false,
+      "lastUpdated": "2026-10-26"
+    },
+    {
+      "id": "terraria",
+      "name": "Terraria",
+      "version": "1.0.0",
+      "path": "lockscreens/terraria",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "The Terraria main menu, pixel logo and all.",
+      "description": "A Terraria title-screen lock with the pixel logo, a tree-lined horizon, and wood-panel buttons.",
+      "tags": [
+        "game",
+        "pixel",
+        "retro"
+      ],
+      "accent": "#4e66c5",
+      "surface": "#1a2530",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "eb6c0ae67ddb9e059aaa8f64cff5b80f2873656e341f9dcaa3ff3a168d3ee654"
+    },
+    {
+      "id": "windows-7",
+      "name": "Windows 7",
+      "version": "1.0.0",
+      "path": "lockscreens/windows-7",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "The nostalgic Windows 7 welcome screen.",
+      "description": "A throwback Windows 7 lock: a round avatar, a glassy credential field, and the familiar blue welcome mood.",
+      "tags": [
+        "os",
+        "retro",
+        "nostalgic"
+      ],
+      "accent": "#0755ad",
+      "surface": "#043979",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "3d77d8d9f27cb2196f1ed7acbc7b6bad18f6718e3044f3532e311ccfdf78eb07"
+    },
+    {
+      "id": "winter",
+      "name": "Winter",
+      "version": "1.0.1",
+      "path": "lockscreens/winter",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A quiet, animated snowfall in cold blue.",
+      "description": "A calm winter lock: soft, drifting snow over a cold-blue scene with an understated login.",
+      "tags": [
+        "scenic",
+        "winter",
+        "calm"
+      ],
+      "accent": "#0c1418",
+      "surface": "#0c1418",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "919d4faa16477356cb417ba9c0c8eceab5d0b2b356c6b799e7b72d15151b5c07"
+    },
+    {
+      "id": "women-umbrella",
+      "name": "Rainy Walk",
+      "version": "1.0.1",
+      "path": "lockscreens/women-umbrella",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "An illustrated figure under an umbrella in gentle rain.",
+      "description": "A moody lo-fi illustration of a walk in the rain, with a calm, understated login.",
+      "tags": [
+        "illustrated",
+        "rain",
+        "calm"
+      ],
+      "accent": "#a07f80",
+      "surface": "#3f3c38",
+      "preview": "assets/preview.webp",
+      "screenshots": [
+        "assets/shot-1.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "219ac4adddee9cdd89b901e9ead5fa4cf5dbf338d51515e06353e358cddddc47"
+    },
+    {
+      "id": "world-machine",
+      "name": "World Machine",
+      "version": "1.0.3",
+      "path": "lockscreens/world-machine",
+      "author": "CratusGod",
+      "upstream": "https://github.com/CratusGod/Oneshot-themed-Ryoku",
+      "summary": "Niko's lightbulb over a OneShot sunset, with music.",
+      "description": "A OneShot lock: Avolicis' pixel-art sunset animation (used with permission) with its soundtrack, Niko's lightbulb as your avatar, THE WORLD MACHINE wordmark, Terminus type and a Num Lock indicator. The matching shell reload cover and boot screen live at https://github.com/CratusGod/Oneshot-themed-Ryoku.",
+      "tags": [
+        "game",
+        "pixel",
+        "animated",
+        "music"
+      ],
+      "accent": "#FFD34A",
+      "surface": "#0B0A12",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "3a004309f5dc2d74d8b77b099a0abba477f0d9268cda7ab53edb8172c2fe519a",
+      "official": false,
+      "lastUpdated": "2026-11-30"
+    },
+    {
+      "id": "wuwa",
+      "name": "Wuthering Waves",
+      "version": "1.0.0",
+      "path": "lockscreens/wuwa",
+      "author": "Darkkal44",
+      "upstream": "https://github.com/Darkkal44/qylock",
+      "summary": "A lone figure amid drifting ruins under pale light.",
+      "description": "A Wuthering Waves inspired lock: a desolate greyscale expanse of floating debris cut by a single beam of light, with a modern login.",
+      "tags": [
+        "game",
+        "anime",
+        "monochrome"
+      ],
+      "accent": "#0e1018",
+      "surface": "#0e1018",
+      "preview": "assets/preview.webp",
+      "screenshots": [],
+      "manifest": "manifest.json",
+      "manifestSha256": "381f537b68fa27e6fc30fc4b7abfca3d3ecb512e626dd0fe265726b79707ac3c"
+    },
+    {
+      "id": "nothing-interface",
+      "name": "Nothing Interface",
+      "version": "0.1.2",
+      "path": "lockscreens/nothing-interface",
+      "author": "Ivan <254410104+venchik111@users.noreply.github.com>",
+      "upstream": "https://github.com/venchik111/ryoku-nothing-interface",
+      "summary": "Dot clock and live Ryoku status over your current wallpaper.",
+      "description": "A Nothing OS-inspired lockscreen with a dot clock, battery, daily screen time and MPRIS media controls. Uses the current Ryogami wallpaper during a locked session; no wallpaper is bundled.",
+      "tags": [
+        "nothing",
+        "monochrome",
+        "live",
+        "wallpaper"
+      ],
+      "accent": "#C2C4CB",
+      "surface": "#1C1D21",
+      "preview": "assets/preview.png",
+      "screenshots": [
+        "assets/preview.png"
+      ],
+      "manifest": "manifest.json",
+      "manifestSha256": "3d68e4934b6f4acffa8580a96705fd34fa76b20336326db5ff7585d4a3db8a59",
+      "official": false,
+      "license": "MIT",
+      "lastUpdated": "2026-10-25"
+    }
+  ]
+}

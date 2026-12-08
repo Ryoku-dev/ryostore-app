@@ -265,6 +265,12 @@ type App struct {
 	mu          sync.RWMutex
 }
 
+// WindowAppID is the toplevel app id of the Ryostore window: the class Ryoku's
+// Hyprland and niri window rules open maximized, and the StartupWMClass of
+// the desktop entry. The plain "ryostore" class belongs to the install
+// terminal and floats.
+const WindowAppID = "dev.ryoku.ryostore"
+
 func Run() error {
 	c, err := catalog.Load()
 	if err != nil {
@@ -299,6 +305,10 @@ func Run() error {
 		return err
 	}
 
+	// The toplevel app id is what compositor rules, the dock and the desktop
+	// entry match on, so it is fixed here rather than taken from the binary's
+	// name, and read when the window is created below.
+	app.ID = WindowAppID
 	win := new(app.Window)
 	win.Option(
 		app.Title("Ryostore"),

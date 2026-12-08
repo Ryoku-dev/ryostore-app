@@ -8,3 +8,4 @@ Terminal=false
 Categories=System;PackageManager;Utility;
 Keywords=apps;software;packages;flatpak;nix;dnf;pacman;xbps;
 StartupNotify=true
+StartupWMClass=dev.ryoku.ryostore

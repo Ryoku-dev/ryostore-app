@@ -51,7 +51,11 @@ func buildSourceCounts(total int, counts map[model.ProviderKind]int) map[string]
 }
 
 func (a *App) refreshCatalogStats() {
-	total, counts := a.catalog.ProviderCountsFor(a.selected, a.browseProviders())
+	total, counts := a.catalog.ProviderCountsFilteredFor(a.selected, a.browseProviders(), func(item model.Application) bool { return item.Ecosystem == nil && a.softwareVisible(item) })
+	if a.sourceChoices().Apps {
+		counts[model.ProviderNixFlake] = len(a.officialShowcaseApps())
+		total += counts[model.ProviderNixFlake]
+	}
 	a.catalogTotal = total
 	a.sourceCounts = buildSourceCounts(total, counts)
 }

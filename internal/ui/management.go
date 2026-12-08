@@ -23,6 +23,7 @@ func (a *App) management(gtx layout.Context, updatesOnly bool) layout.Dimensions
 			items = append(items, update.Installed)
 		}
 	}
+	items = a.visibleInstalled(items)
 	if len(items) == 0 {
 		if a.scanBusy {
 			return a.empty(gtx, "Checking applications", "Reading installed sources without changing your packages.")
@@ -88,7 +89,7 @@ func (a *App) managementRow(gtx layout.Context, entry service.Installed) layout.
 	}
 	var pendingUpdate *service.Installed
 	for _, u := range a.updates {
-		if u.App.ID == item.ID {
+		if u.App.ID == item.ID && a.installedSourceEnabled(u.Installed) {
 			copy := u.Installed
 			pendingUpdate = &copy
 			break

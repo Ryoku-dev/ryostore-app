@@ -366,7 +366,7 @@ func (a *App) installationPanel(gtx layout.Context, item model.Application, sele
 	variants := item.Variants[a.selected]
 	visibleCount := 0
 	for i := range variants {
-		if a.providerEnabled(variants[i].Kind) || a.service.VariantInstalled(item.ID, i) {
+		if a.variantEnabled(variants[i]) {
 			visibleCount++
 		}
 	}
@@ -377,7 +377,7 @@ func (a *App) installationPanel(gtx layout.Context, item model.Application, sele
 		layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 	}
 	for i := range variants {
-		if !a.providerEnabled(variants[i].Kind) && !a.service.VariantInstalled(item.ID, i) {
+		if !a.variantEnabled(variants[i]) {
 			continue
 		}
 		i := i

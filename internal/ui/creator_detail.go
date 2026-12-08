@@ -113,7 +113,7 @@ func (a *App) creatorTile(gtx layout.Context, it creatorItem) layout.Dimensions 
 // creatorChip is a filter in the group row: quiet at rest, the accent when it
 // is the one shown.
 func (a *App) creatorChip(gtx layout.Context, id, text string, count int, on bool) layout.Dimensions {
-	click := a.desktopClickable("creator-chip:" + id)
+	click := a.desktopClickable("creator-chip:x:" + id)
 	if click.Clicked(gtx) {
 		a.creatorFilter, a.creatorShown = id, creatorPageSize
 		gtx.Execute(op.InvalidateCmd{})
@@ -230,7 +230,7 @@ func (a *App) creatorDetail(gtx layout.Context, profiles []creatorProfile, query
 			}
 			children = append(children, func(gtx layout.Context) layout.Dimensions {
 				return layout.Inset{Right: 8, Bottom: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return a.creatorChip(gtx, "x:"+c.id, c.text, n, a.creatorFilter == c.id)
+					return a.creatorChip(gtx, c.id, c.text, n, a.creatorFilter == c.id)
 				})
 			})
 		}

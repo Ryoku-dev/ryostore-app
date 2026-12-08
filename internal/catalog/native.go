@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
 const nativeCacheVersion = 3

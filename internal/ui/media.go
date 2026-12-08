@@ -22,9 +22,9 @@ import (
 	"gioui.org/op/paint"
 	_ "golang.org/x/image/webp"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/metadata"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/metadata"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
 type imageResult struct {

@@ -13,11 +13,28 @@ import (
 )
 
 var modulePath = "/etc/nixos/ryostore-app.nix"
+
+// legacyModulePath is the module an installation made under the old name,
+// RyoMarket, keeps using.
+var legacyModulePath = "/etc/nixos/ryomarket.nix"
 var configPath = "/etc/nixos/configuration.nix"
 var flakePath = "/etc/nixos/flake.nix"
 var effectiveUID = os.Geteuid
 var systemHostname = os.Hostname
 var rebuildSystem = defaultRebuildSystem
+
+// moduleFile is the module in use: the one the configuration already imports.
+// A configuration that imports the old name keeps its file and its import, so
+// nothing in /etc/nixos is renamed or rewritten behind its owner's back.
+func moduleFile() string {
+	if b, err := os.ReadFile(configPath); err == nil {
+		text := string(b)
+		if strings.Contains(text, "ryomarket.nix") && !strings.Contains(text, "ryostore-app.nix") {
+			return legacyModulePath
+		}
+	}
+	return modulePath
+}
 
 const moduleTemplate = "{ pkgs, ... }:\n\n{\n  environment.systemPackages = with pkgs; [\n  ];\n}\n"
 
@@ -56,7 +73,7 @@ type moduleSnapshot struct {
 }
 
 func snapshotModule() (moduleSnapshot, error) {
-	data, err := os.ReadFile(modulePath)
+	data, err := os.ReadFile(moduleFile())
 	if errors.Is(err, os.ErrNotExist) {
 		return moduleSnapshot{}, nil
 	}
@@ -68,16 +85,16 @@ func snapshotModule() (moduleSnapshot, error) {
 
 func restoreModule(snapshot moduleSnapshot) error {
 	if !snapshot.exists {
-		if err := os.Remove(modulePath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := os.Remove(moduleFile()); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
 		return nil
 	}
-	tmp := modulePath + ".rollback"
+	tmp := moduleFile() + ".rollback"
 	if err := os.WriteFile(tmp, snapshot.data, 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, modulePath)
+	return os.Rename(tmp, moduleFile())
 }
 
 func Apply(pkg string, add bool) error {
@@ -109,14 +126,14 @@ func Setup() error {
 	if err != nil {
 		return err
 	}
-	moduleSnapshot, err := snapshotFile(modulePath)
+	moduleSnapshot, err := snapshotFile(moduleFile())
 	if err != nil {
 		return err
 	}
 
 	moduleCreated := false
 	if !moduleSnapshot.exists {
-		if err := os.WriteFile(modulePath, []byte(moduleTemplate), 0o644); err != nil {
+		if err := os.WriteFile(moduleFile(), []byte(moduleTemplate), 0o644); err != nil {
 			return err
 		}
 		moduleCreated = true
@@ -124,7 +141,7 @@ func Setup() error {
 
 	changed, err := ensureImport()
 	if err != nil {
-		_ = restoreFile(modulePath, moduleSnapshot)
+		_ = restoreFile(moduleFile(), moduleSnapshot)
 		return err
 	}
 	if !changed && !moduleCreated && Supported() {
@@ -133,7 +150,7 @@ func Setup() error {
 
 	if err := Rebuild(); err != nil {
 		configRestoreErr := restoreFile(configPath, configSnapshot)
-		moduleRestoreErr := restoreFile(modulePath, moduleSnapshot)
+		moduleRestoreErr := restoreFile(moduleFile(), moduleSnapshot)
 		if configRestoreErr != nil || moduleRestoreErr != nil {
 			return fmt.Errorf("setup rebuild failed: %v; rollback failed: config=%v module=%v", err, configRestoreErr, moduleRestoreErr)
 		}
@@ -181,7 +198,7 @@ func ensureImport() (bool, error) {
 		return false, err
 	}
 	text := string(data)
-	if strings.Contains(text, "./ryostore-app.nix") || strings.Contains(text, "ryostore-app.nix") {
+	if strings.Contains(text, "ryostore-app.nix") || strings.Contains(text, "ryomarket.nix") {
 		return false, nil
 	}
 
@@ -233,11 +250,11 @@ func Supported() bool {
 		return false
 	}
 	text := string(b)
-	return strings.Contains(text, "./ryostore-app.nix") || strings.Contains(text, "ryostore-app.nix")
+	return strings.Contains(text, "ryostore-app.nix") || strings.Contains(text, "ryomarket.nix")
 }
 
 func Packages() ([]string, error) {
-	f, err := os.Open(modulePath)
+	f, err := os.Open(moduleFile())
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
@@ -260,7 +277,7 @@ func Packages() ([]string, error) {
 		if inside && line != "" && !strings.HasPrefix(line, "#") {
 			pkg := strings.Fields(line)[0]
 			if !safePackage.MatchString(pkg) {
-				return nil, fmt.Errorf("%s contains an unmanaged package expression", modulePath)
+				return nil, fmt.Errorf("%s contains an unmanaged package expression", moduleFile())
 			}
 			packages = append(packages, pkg)
 		}
@@ -329,14 +346,14 @@ func writeModule(packages []string) error {
 		b.WriteByte('\n')
 	}
 	b.WriteString("  ];\n}\n")
-	if err := os.MkdirAll(filepath.Dir(modulePath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(moduleFile()), 0o755); err != nil {
 		return err
 	}
-	tmp := modulePath + ".tmp"
+	tmp := moduleFile() + ".tmp"
 	if err := os.WriteFile(tmp, []byte(b.String()), 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, modulePath)
+	return os.Rename(tmp, moduleFile())
 }
 
 func Rebuild() error {

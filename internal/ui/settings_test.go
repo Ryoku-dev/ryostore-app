@@ -16,8 +16,8 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/state"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/state"
 )
 
 func settingsFixture(t *testing.T) *App {
@@ -29,9 +29,11 @@ func settingsFixture(t *testing.T) *App {
 	}
 	// pressing across the page reaches Open Style settings: no test may start
 	// a real Ryoku Settings window on whoever's desktop runs it
-	launch := startDetached
+	launch, available := startDetached, styleSettingsAvailable
 	startDetached = func(string, ...string) error { return nil }
-	t.Cleanup(func() { startDetached = launch })
+	// whether Ryoku Settings is installed must not decide a test
+	styleSettingsAvailable = func() bool { return true }
+	t.Cleanup(func() { startDetached, styleSettingsAvailable = launch, available })
 	a := storefrontFixture(t)
 	a.state = st
 	a.detailList.Axis = layout.Vertical

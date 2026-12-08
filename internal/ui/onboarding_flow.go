@@ -12,8 +12,8 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/catalog"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
 func (a *App) softwareEnabled() bool {

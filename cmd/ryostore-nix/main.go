@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/nixconfig"
+	"github.com/Ryoku-dev/ryostore-app/internal/nixconfig"
 )
 
 func main() {

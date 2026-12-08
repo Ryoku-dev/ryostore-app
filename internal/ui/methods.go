@@ -9,8 +9,8 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 	"gioui.org/widget"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/catalog"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 )
 

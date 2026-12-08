@@ -27,6 +27,9 @@
         {
           default = ryostore-app;
           inherit ryostore-app;
+          # the name this package had before it was called Ryostore, kept so a
+          # flake or configuration that still asks for it keeps building
+          ryomarket = ryostore-app;
           ryostore-hyperion = pkgs.callPackage ./nix/package.nix {
             sourceRevision = self.rev or "development";
             hyperionEdition = true;
@@ -38,6 +41,7 @@
             flakeRef = "path:${self.outPath}?narHash=${builtins.replaceStrings [ "+" "=" ] [ "%2B" "%3D" ] self.narHash}";
           })) // {
           ryostore-nix-helper = ryostore-app.nixHelper;
+          ryomarket-nix-helper = ryostore-app.nixHelper;
         }
       );
     in

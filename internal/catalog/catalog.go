@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
 //go:embed seed.json

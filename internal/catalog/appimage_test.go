@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/metadata"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/metadata"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
 func TestAppImageApplicationsCreatesPortableVariant(t *testing.T) {

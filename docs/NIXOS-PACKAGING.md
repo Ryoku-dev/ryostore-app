@@ -25,7 +25,7 @@ For optional applications, use the corresponding package output in the module th
 
 ## Managed flake installs
 
-`nix run github:Ryoku-dev/ryostore-attempt-3#install-<name>` creates a separate profile generation under `$XDG_STATE_HOME/ryostore-app/flake-apps/<name>`. It builds before publishing the active generation, then registers desktop and command links. Existing unrelated files are never overwritten. `-- --remove` removes only the managed installation, retaining the application's own data.
+`nix run github:Ryoku-dev/ryostore-app#install-<name>` creates a separate profile generation under `$XDG_STATE_HOME/ryostore-app/flake-apps/<name>`. It builds before publishing the active generation, then registers desktop and command links. Existing unrelated files are never overwritten. `-- --remove` removes only the managed installation, retaining the application's own data.
 
 The managed CLI installers retain the pinned app package set. The store itself uses the normal user profile to match Hyperion's shipped-app service. Older separately managed installations are not automatically removed or migrated. No system rebuild is involved.
 

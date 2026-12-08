@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/contentfs"
+	"github.com/Ryoku-dev/ryostore-app/internal/contentfs"
 	"io"
 	"math"
 	"net/http"

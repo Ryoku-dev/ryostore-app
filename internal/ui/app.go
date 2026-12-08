@@ -24,15 +24,16 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/catalog"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/metadata"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/platform"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/provider"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/service"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/state"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/updater"
+	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/legacy"
+	"github.com/Ryoku-dev/ryostore-app/internal/metadata"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/platform"
+	"github.com/Ryoku-dev/ryostore-app/internal/provider"
+	"github.com/Ryoku-dev/ryostore-app/internal/service"
+	"github.com/Ryoku-dev/ryostore-app/internal/state"
+	"github.com/Ryoku-dev/ryostore-app/internal/updater"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	lithicpalette "github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
@@ -262,6 +263,8 @@ type App struct {
 const WindowAppID = "dev.ryoku.ryostore"
 
 func Run() error {
+	// what an older build saved under the name ryomarket comes along first
+	legacy.Migrate()
 	c, err := catalog.Load()
 	if err != nil {
 		return err

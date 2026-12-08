@@ -10,10 +10,10 @@ import (
 	"gioui.org/op/paint"
 	"gioui.org/unit"
 	"gioui.org/widget"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/metadata"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/state"
+	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/metadata"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/state"
 )
 
 func TestSetupBranches(t *testing.T) {

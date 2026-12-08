@@ -2,6 +2,10 @@ self:
 { config, lib, pkgs, ... }:
 let cfg = config.programs.ryostore-app;
 in {
+  # programs.ryomarket was this module's name before Ryostore; a configuration
+  # that still sets it keeps working and is told to move
+  imports = [ (lib.mkRenamedOptionModule [ "programs" "ryomarket" ] [ "programs" "ryostore-app" ]) ];
+
   options.programs.ryostore-app = {
     enable = lib.mkEnableOption "Ryostore application discovery and management";
     package = lib.mkOption {

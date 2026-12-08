@@ -5,13 +5,15 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/portable"
+	"github.com/Ryoku-dev/ryostore-app/internal/legacy"
+	"github.com/Ryoku-dev/ryostore-app/internal/portable"
 )
 
 func main() {
 	if len(os.Args) < 2 {
 		fail("usage: ryostore-portable <command> ...")
 	}
+	legacy.Migrate()
 	m := portable.New()
 	ctx := context.Background()
 

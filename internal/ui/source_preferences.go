@@ -4,9 +4,9 @@ import (
 	"time"
 
 	"gioui.org/layout"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/catalog"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/service"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/state"
+	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/service"
+	"github.com/Ryoku-dev/ryostore-app/internal/state"
 )
 
 func (a *App) marketplaceEnabled() bool {

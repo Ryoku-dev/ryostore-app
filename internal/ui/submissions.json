@@ -91,30 +91,30 @@
   },
   "ryoku:qmk-hid": {
     "login": "neur0map",
-    "repo": "Ryoku-dev/ryostore-attempt-3",
+    "repo": "Ryoku-dev/ryostore-app",
     "pr": 9,
     "submittedBy": "aethctl"
   },
   "ryoku:ryomanager": {
     "login": "aethctl",
-    "repo": "Ryoku-dev/ryostore-attempt-3",
+    "repo": "Ryoku-dev/ryostore-app",
     "pr": 9
   },
   "ryoku:ryoport": {
     "login": "neur0map",
-    "repo": "Ryoku-dev/ryostore-attempt-3",
+    "repo": "Ryoku-dev/ryostore-app",
     "pr": 9,
     "submittedBy": "aethctl"
   },
   "ryoku:ryotunes": {
     "login": "neur0map",
-    "repo": "Ryoku-dev/ryostore-attempt-3",
+    "repo": "Ryoku-dev/ryostore-app",
     "pr": 9,
     "submittedBy": "aethctl"
   },
   "ryoku:waifu2x-ncnn-vulkan": {
     "login": "neur0map",
-    "repo": "Ryoku-dev/ryostore-attempt-3",
+    "repo": "Ryoku-dev/ryostore-app",
     "pr": 9,
     "submittedBy": "aethctl"
   },
@@ -190,6 +190,6 @@
   },
   "ryoku:ryostore": {
     "login": "aethctl",
-    "repo": "Ryoku-dev/ryostore-attempt-3"
+    "repo": "Ryoku-dev/ryostore-app"
   }
 }

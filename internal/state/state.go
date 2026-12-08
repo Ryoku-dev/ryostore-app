@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/provider"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/provider"
 )
 
 type Transaction struct {

@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/catalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
 )
 
 func nixInstallCommand(systemd, selinux bool) string {

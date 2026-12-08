@@ -18,8 +18,8 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
 const viewCreators = "creators"

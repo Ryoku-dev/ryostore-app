@@ -7,11 +7,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/catalog"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/service"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/state"
+	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/service"
+	"github.com/Ryoku-dev/ryostore-app/internal/state"
 )
 
 func sourceFixture(t *testing.T) *App {

@@ -105,7 +105,7 @@ buildGoModule rec {
 
   meta = {
     description = "Ryoku-native application marketplace";
-    homepage = "https://github.com/Ryoku-dev/ryostore-attempt-3";
+    homepage = "https://github.com/Ryoku-dev/ryostore-app";
     license = lib.licenses.gpl3Only;
     platforms = lib.platforms.linux;
     mainProgram = "ryostore-app";

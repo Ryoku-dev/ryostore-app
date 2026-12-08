@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/contentfs"
+	"github.com/Ryoku-dev/ryostore-app/internal/contentfs"
 	"io"
 	"net/http"
 	"os"

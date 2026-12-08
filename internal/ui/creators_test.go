@@ -8,7 +8,7 @@ import (
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 )
 
 func TestCreatorDirectoryUsesSubmissionPRs(t *testing.T) {

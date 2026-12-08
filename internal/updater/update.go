@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const repo = "Ryoku-dev/ryostore-attempt-3"
+const repo = "Ryoku-dev/ryostore-app"
 const interval = 30 * time.Minute
 const maxArchive = 512 << 20
 const maxExpanded = 1024 << 20

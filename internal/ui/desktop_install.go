@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"gioui.org/layout"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 )
 
 type desktopInstallResult struct {

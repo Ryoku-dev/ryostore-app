@@ -1,4 +1,4 @@
-module github.com/Ryoku-dev/ryostore-attempt-3
+module github.com/Ryoku-dev/ryostore-app
 
 go 1.26
 

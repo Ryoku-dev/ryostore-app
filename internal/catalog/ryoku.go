@@ -1,7 +1,7 @@
 package catalog
 
 import (
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 	"runtime"
 )
 
@@ -38,7 +38,7 @@ func RyokuApplications() []model.Application {
 		apps = append(apps, item)
 	}
 	for _, e := range []struct{ id, name, summary, description, status, reason, homepage string }{
-		{"ryostore", "Ryostore", "The marketplace for Ryoku.", "Discover, install and manage Ryoku applications and desktop customisations in one Lithic storefront.", "Installed", "You are already running Ryostore. Manage its updates in Preferences.", "https://github.com/Ryoku-dev/ryostore-attempt-3"},
+		{"ryostore", "Ryostore", "The marketplace for Ryoku.", "Discover, install and manage Ryoku applications and desktop customisations in one Lithic storefront.", "Installed", "You are already running Ryostore. Manage its updates in Settings.", "https://github.com/Ryoku-dev/ryostore-app"},
 		{"ryoku-settings", "Ryoku Settings", "Make Ryoku your own.", "Configure desktop appearance, devices, shortcuts and shell behaviour from the Ryoku Hub.", "Bundled", "Part of the Ryoku desktop. Open Ryoku Settings from your application launcher.", "https://github.com/Ryoku-dev/ryoku"},
 		{"ryoku-hub", "Ryoku Hub", "The centre of the Ryoku desktop.", "The integrated hub for desktop configuration and Ryoku's shell features.", "Bundled", "Part of the Ryoku desktop, not a separate downloadable application.", "https://github.com/Ryoku-dev/ryoku"},
 	} {

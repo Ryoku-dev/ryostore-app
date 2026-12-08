@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/Ryoku-dev/ryostore-attempt-3/internal/contentfs"
+	"github.com/Ryoku-dev/ryostore-app/internal/contentfs"
 	"os"
 	"os/exec"
 	"path/filepath"

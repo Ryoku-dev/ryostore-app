@@ -683,11 +683,7 @@ func (a *App) desktopArtwork(gtx layout.Context, e desktopcatalog.Entry, height 
 		defer artClip(gtx, size).Push(gtx.Ops).Pop()
 	}
 	if art, ok := a.screenshot(id, index); ok && len(urls) > index {
-		fit := widget.Cover
-		if a.desktopSelected == e.ID() {
-			fit = widget.Contain
-		}
-		return widget.Image{Src: art, Fit: fit, Position: layout.Center}.Layout(gtx)
+		return widget.Image{Src: art, Fit: widget.Fill, Position: layout.Center}.Layout(gtx)
 	}
 	fill(gtx, colors.surface2)
 	return layout.Center.Layout(gtx, heading(a.theme, 15, e.Release.Name, colors.subtle).Layout)

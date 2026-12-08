@@ -33,7 +33,7 @@ func RyokuApplications() []model.Application {
 		case "ryoport":
 			item.Homepage = "https://github.com/Ryoku-dev/ryoport/tree/hyperion"
 		case "ryomanager":
-			item.Homepage = "https://github.com/aethctl/ryomanager"
+			item.Homepage = "https://github.com/Ryoku-dev/ryomanager"
 		}
 		apps = append(apps, item)
 	}

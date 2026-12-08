@@ -570,7 +570,7 @@ catalogue:
 				} else if result.source == "Nixpkgs" {
 					delete(a.softwareStarted, model.ProviderNixProfile)
 				}
-				a.status = result.source + " catalogue unavailable: " + result.err.Error()
+				a.status = result.source + " is not answering right now; it will be tried again when you open Software. (" + shortError(result.err) + ")"
 				a.statusBad = true
 				continue
 			}
@@ -1604,4 +1604,19 @@ func errorText(err error) string {
 		return ""
 	}
 	return err.Error()
+}
+
+// shortError keeps the cause of a failed request to one short phrase.
+func shortError(err error) string {
+	text := err.Error()
+	switch {
+	case strings.Contains(text, "deadline exceeded"), strings.Contains(text, "Timeout"):
+		return "timed out"
+	case strings.Contains(text, "no such host"), strings.Contains(text, "network is unreachable"):
+		return "offline"
+	}
+	if len(text) > 80 {
+		text = text[:80] + "…"
+	}
+	return text
 }

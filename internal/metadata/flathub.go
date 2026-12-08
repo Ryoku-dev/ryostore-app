@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"io"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -182,7 +183,7 @@ func (c FlathubClient) SearchAll(ctx context.Context) ([]FlathubSearchApp, int, 
 		req.Header.Set("Referer", "https://flathub.org/")
 		req.Header.Set("User-Agent", "Ryostore (+https://github.com/Ryoku-dev)")
 
-		res, err := client.Do(req)
+		res, err := doWithRetry(ctx, client, req, body)
 		if err != nil {
 			return nil, total, err
 		}
@@ -394,4 +395,30 @@ func cleanHTML(value string) string {
 		}
 	}
 	return strings.Join(out, "\n\n")
+}
+
+// doWithRetry sends a search page up to three times: Flathub's large pages
+// sometimes miss the header deadline once and succeed straight after.
+func doWithRetry(ctx context.Context, client *http.Client, req *http.Request, body []byte) (*http.Response, error) {
+	var res *http.Response
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(time.Duration(attempt) * 1500 * time.Millisecond):
+			}
+			req = req.Clone(ctx)
+			req.Body = io.NopCloser(bytes.NewReader(body))
+		}
+		res, err = client.Do(req)
+		if err == nil && res.StatusCode < 500 {
+			return res, nil
+		}
+		if err == nil && attempt < 2 {
+			res.Body.Close()
+		}
+	}
+	return res, err
 }

@@ -206,7 +206,7 @@ func (a *App) creatorDetail(gtx layout.Context, profiles []creatorProfile, query
 
 	if len(items) == 0 {
 		return append(rows, func(gtx layout.Context) layout.Dimensions {
-			return a.empty(gtx, "No matching submissions", "Try a different search or enable the relevant source in Preferences.")
+			return a.empty(gtx, "No matching submissions", "Try a different search or turn on the relevant source in Settings.")
 		})
 	}
 

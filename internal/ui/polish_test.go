@@ -2,8 +2,6 @@ package ui
 
 import (
 	"image"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -78,29 +76,6 @@ func TestSetupBranches(t *testing.T) {
 				t.Fatal("unrequested provider exposed")
 			}
 		})
-	}
-}
-
-func TestMatugenDefaultOverridesSignature(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	wall, shell, _ := themePaths()
-	for _, p := range []string{wall, shell} {
-		if err := os.MkdirAll(filepath.Dir(p), 0700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := os.WriteFile(wall, []byte(`{"surface":"#16202a","primary":"#90caff","onSurface":"#ffffff","surfaceContainer":"#26323a"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(shell, []byte(`{"theme":{"colours":"ryoku"}}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	original, look, theme, preview := colors, desktopLook, sharedTheme, wallpaperPreview
-	defer func() { colors, desktopLook, sharedTheme, wallpaperPreview = original, look, theme, preview }()
-	p := marketPalette(state.Appearance{})
-	if p.bg != hex(0x16202a) || p.accent != hex(0x90caff) || p.surface2 != hex(0x26323a) {
-		t.Fatal("Matugen was ignored")
 	}
 }
 
@@ -324,13 +299,6 @@ func TestSheetChromeAndMaximalism(t *testing.T) {
 	}()
 
 	desktopLook.Gloss = true
-	p := neutralPalette(false)
-	p.accent = hex(0xe2342a)
-	syncSharedTheme(p)
-	if sharedTheme.R.Sel != p.accent || sharedTheme.R.Ground != p.bg || !sharedTheme.R.Dark {
-		t.Fatalf("syncSharedTheme did not propagate palette: %+v", sharedTheme.R)
-	}
-
 	// Verify sheetPageMeta across views.
 	a.navigate(viewDiscover)
 	m := a.currentSheetMeta()

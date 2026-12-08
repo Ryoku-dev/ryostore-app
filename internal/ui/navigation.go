@@ -144,7 +144,7 @@ func (a *App) navigation(gtx layout.Context, compact bool) layout.Dimensions {
 				if a.preferencesButton.Clicked(gtx) {
 					a.navigate(viewPreferences)
 				}
-				return a.railAction(gtx, &a.preferencesButton, viewPreferences, "Preferences", compact, a.view == viewPreferences)
+				return a.railAction(gtx, &a.preferencesButton, viewPreferences, "Settings", compact, a.view == viewPreferences)
 			}),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				if a.collapseButton.Clicked(gtx) {

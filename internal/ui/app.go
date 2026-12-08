@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"gioui.org/app"
@@ -33,6 +34,7 @@ import (
 	"github.com/Ryoku-dev/ryostore-attempt-3/internal/updater"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
+	lithicpalette "github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 )
 
 const (
@@ -68,8 +70,8 @@ type catalogResult struct {
 }
 
 type App struct {
-	updateToggle  widget.Clickable
-	updateCheck   widget.Clickable
+	settings      settingsPage
+	pendingLook   atomic.Pointer[lithicpalette.Desktop]
 	updateBusy    bool
 	updateDone    chan error
 	updateMessage string
@@ -138,7 +140,6 @@ type App struct {
 	desktopButtons                                 map[string]*widget.Clickable
 	desktopBack                                    widget.Clickable
 	setupCustom, setupApps, setupNix, setupFlatpak widget.Bool
-	setupEdit                                      widget.Clickable
 	setupSaved                                     state.SourceChoices
 	softwareStarted                                map[model.ProviderKind]bool
 
@@ -149,10 +150,6 @@ type App struct {
 	featureNext        widget.Clickable
 	featureOpen        widget.Clickable
 	featureDots        map[string]*widget.Clickable
-	themeButtons       map[string]*widget.Clickable
-	preferenceButtons  map[string]*widget.Clickable
-	overrides          widget.Bool
-	advancedAppearance widget.Bool
 	skipWelcome        widget.Clickable
 	welcomeContinue    widget.Clickable
 	welcomeBack        widget.Clickable
@@ -178,39 +175,33 @@ type App struct {
 	host               platform.Info
 	selected           model.Distro
 
-	view                  string
-	category              string
-	source                string
-	selectedID            string
-	lastQuery             string
-	query                 widget.Editor
-	advanced              widget.Bool
-	preference            widget.Enum
-	preferencesButton     widget.Clickable
-	collapseButton        widget.Clickable
-	searchButton          widget.Clickable
-	filtersButton         widget.Clickable
-	moreCategoriesButton  widget.Clickable
-	welcomeButton         widget.Clickable
-	saveAppearanceButton  widget.Clickable
-	resetAppearanceButton widget.Clickable
-	sourcesOpen           bool
-	moreCategories        bool
-	collapsed             bool
-	welcome               bool
-	reducedMotion         widget.Bool
-	appearanceMode        widget.Enum
-	accentEditor          widget.Editor
-	surfaceEditor         widget.Editor
-	galleryPrevious       widget.Clickable
-	galleryNext           widget.Clickable
-	galleryIndex          int
-	motionStart           time.Time
-	motionFrom            string
-	storefrontList        layout.List
-	list                  layout.List
-	detailList            layout.List
-	categoryList          layout.List
+	view                 string
+	category             string
+	source               string
+	selectedID           string
+	lastQuery            string
+	query                widget.Editor
+	advanced             widget.Bool
+	preferencesButton    widget.Clickable
+	collapseButton       widget.Clickable
+	searchButton         widget.Clickable
+	filtersButton        widget.Clickable
+	moreCategoriesButton widget.Clickable
+	welcomeButton        widget.Clickable
+	sourcesOpen          bool
+	moreCategories       bool
+	collapsed            bool
+	welcome              bool
+	reducedMotion        widget.Bool
+	galleryPrevious      widget.Clickable
+	galleryNext          widget.Clickable
+	galleryIndex         int
+	motionStart          time.Time
+	motionFrom           string
+	storefrontList       layout.List
+	list                 layout.List
+	detailList           layout.List
+	categoryList         layout.List
 
 	navButtons        map[string]*widget.Clickable
 	categoryButtons   map[string]*widget.Clickable
@@ -236,7 +227,6 @@ type App struct {
 	screenshots          map[string]map[int]paint.ImageOp
 	imageLoading         map[string]bool
 	imageFailedAt        map[string]time.Time
-	themeKey             string
 	installed            []service.Installed
 	installedApps        []model.Application
 	updates              []service.Update
@@ -362,11 +352,6 @@ func Run() error {
 		imageCh:           make(chan imageResult, 4),
 		catalogCh:         make(chan catalogResult, 4),
 	}
-	a.preference.Value = string(st.Data.PreferredProvider)
-	a.appearanceMode.Value = st.Data.Appearance.Mode
-	a.accentEditor.SingleLine, a.surfaceEditor.SingleLine = true, true
-	a.accentEditor.SetText(st.Data.Appearance.Accent)
-	a.surfaceEditor.SetText(st.Data.Appearance.Surface)
 	a.reducedMotion.Value = st.Data.Appearance.ReducedMotion
 	a.welcome = st.Data.Sources == nil
 	a.loadSetupChoices()
@@ -377,17 +362,12 @@ func Run() error {
 		a.view = viewWelcome
 	}
 	a.featureDots = map[string]*widget.Clickable{}
-	a.themeButtons = map[string]*widget.Clickable{}
-	a.preferenceButtons = map[string]*widget.Clickable{}
 	a.managementButtons = map[string]*widget.Clickable{}
 	a.launchErrors = make(chan error, 4)
-	a.overrides.Value = st.Data.Appearance.Accent != "" || st.Data.Appearance.Surface != ""
 	a.storefrontList.Axis = layout.Vertical
 	a.navigationList.Axis = layout.Vertical
-	colors = marketPalette(st.Data.Appearance)
 	a.theme = newTheme()
 	a.refreshCatalogStats()
-	a.themeKey = themeStateKey()
 	a.query.SingleLine = true
 	for _, key := range []string{viewDiscover, viewBrowse, viewInstalled, viewUpdates} {
 		a.navButtons[key] = new(widget.Clickable)
@@ -398,7 +378,7 @@ func Run() error {
 	if !a.welcome {
 		a.startCatalogRefresh()
 	}
-	go a.watchTheme()
+	go a.watchTheme(context.Background())
 
 	go func() {
 		err := a.loop()
@@ -600,17 +580,17 @@ catalogue:
 	}
 }
 
-func (a *App) refreshTheme(gtx layout.Context) {
-	key := themeStateKey()
-	if key != a.themeKey {
-		colors = marketPalette(a.state.Data.Appearance)
+// refreshTheme applies a look the watcher found. It runs on the window's
+// goroutine, so the shared theme and the palette are only ever replaced here.
+func (a *App) refreshTheme() {
+	if d := a.pendingLook.Swap(nil); d != nil {
+		applyDesktop(*d)
 		a.theme = newTheme()
-		a.themeKey = key
 	}
 }
 
 func (a *App) layout(gtx layout.Context) layout.Dimensions {
-	a.refreshTheme(gtx)
+	a.refreshTheme()
 	a.syncMotion()
 	a.shortcuts(gtx)
 	fill(gtx, colors.rail)
@@ -631,7 +611,7 @@ func (a *App) layout(gtx layout.Context) layout.Dimensions {
 		currentWidth = a.sidebarWidthMotion.Value(gtx)
 	}
 	compact := currentWidth < 140
-	return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
+	dims := layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			w := gtx.Dp(unit.Dp(currentWidth))
 			gtx.Constraints.Min.X = w
@@ -643,6 +623,8 @@ func (a *App) layout(gtx layout.Context) layout.Dimensions {
 			return layout.Inset{Top: unit.Dp(8), Right: unit.Dp(8), Bottom: unit.Dp(8)}.Layout(gtx, a.framedSheet)
 		}),
 	)
+	a.noticeLayer(gtx)
+	return dims
 }
 
 func (a *App) searchBox(gtx layout.Context) layout.Dimensions {
@@ -761,7 +743,7 @@ func (a *App) framedSheet(gtx layout.Context) layout.Dimensions {
 }
 
 func (a *App) header(gtx layout.Context) layout.Dimensions {
-	if a.selectedID != "" || a.desktopSelected != "" {
+	if a.selectedID != "" || a.desktopSelected != "" || a.view == viewPreferences {
 		return layout.Dimensions{}
 	}
 	title := "Discover"
@@ -779,7 +761,7 @@ func (a *App) header(gtx layout.Context) layout.Dimensions {
 	case viewUpdates:
 		title = "Updates"
 	case viewPreferences:
-		title = "Preferences"
+		title = "Settings"
 	}
 	return layout.Inset{Bottom: 18}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
@@ -882,14 +864,14 @@ func (a *App) body(gtx layout.Context) layout.Dimensions {
 	case viewCreators:
 		return a.creatorPage(gtx)
 	case viewPreferences:
-		return a.preferences(gtx)
+		return a.settingsView(gtx)
 	case viewInstalled:
 		return a.installedView(gtx)
 	case viewUpdates:
 		return a.updatesView(gtx)
 	case viewBrowse:
 		if !a.softwareEnabled() {
-			return a.empty(gtx, "Software disabled", "Enable application downloads in Preferences.")
+			return a.empty(gtx, "Software disabled", "Turn on a software source in Settings.")
 		}
 		return a.browse(gtx)
 	default:

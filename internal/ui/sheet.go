@@ -217,7 +217,7 @@ func (a *App) currentSheetMeta() sheetPageMeta {
 		meta.code = "UPDATES"
 	case a.view == viewPreferences:
 		meta.number = "04"
-		meta.where = "Preferences"
+		meta.where = "Settings"
 		meta.gloss = "設定"
 		meta.categoryGloss = "設定"
 		meta.code = "PREFS"

@@ -204,7 +204,7 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 						return button(a.theme, &a.welcomeBack, "Back", false).Layout(gtx)
 					}),
 					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: gtx.Constraints.Min} }),
-					layout.Rigid(label(a.theme, unit.Sp(12), "Change these choices anytime in Preferences", colors.subtle).Layout))
+					layout.Rigid(label(a.theme, unit.Sp(12), "Change these choices anytime in Settings", colors.subtle).Layout))
 			}),
 		)
 	})
@@ -223,4 +223,25 @@ func (a *App) startNixBootstrap() {
 		a.bootstrapResult <- err
 		a.win.Invalidate()
 	}()
+}
+
+func (a *App) onboarding(gtx layout.Context) layout.Dimensions {
+	return a.sourceOnboarding(gtx)
+}
+
+func (a *App) skipOnboarding() {
+	if a.bootstrapBusy {
+		return
+	}
+	a.loadSetupChoices()
+	if a.host.Distro != model.DistroNixOS && !a.setupNix.Value {
+		a.setupApps.Value = false
+	}
+	a.finishSetup()
+}
+
+func (a *App) advanceOnboarding() {
+	if !a.bootstrapBusy {
+		a.setupChoice(true)
+	}
 }

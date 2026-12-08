@@ -54,19 +54,6 @@ func TestFeaturedLayoutFitsDesktopAndCompactWidths(t *testing.T) {
 	}
 }
 
-func TestAppearanceModesHaveReadableContrast(t *testing.T) {
-	for _, mode := range []string{"dark", "light"} {
-		p := applyAppearance(loadPalette(), state.Appearance{Mode: mode})
-		if contrastRatio(p.bright, p.bg) < 7 || contrastRatio(p.subtle, p.bg) < 4.5 || contrastRatio(p.accentInk, p.accent) < 4.5 || contrastRatio(p.accent, p.surface2) < 4.5 {
-			t.Fatalf("insufficient %s contrast", mode)
-		}
-	}
-	p := applyAppearance(neutralPalette(false), state.Appearance{Surface: "#f6f5f1", Accent: "#73483b"})
-	if contrastRatio(p.bright, p.bg) < 7 {
-		t.Fatal("surface override did not adapt foregrounds")
-	}
-}
-
 func TestPreferredProviderFallbackExplanation(t *testing.T) {
 	if preferredFallbackText(model.ProviderFlatpak, model.ProviderFlatpak) != "" {
 		t.Fatal("unexpected fallback")
@@ -88,32 +75,6 @@ func TestEmbeddedTypographyAndArtwork(t *testing.T) {
 		if _, ok := a.screenshot(id, 0); !ok {
 			t.Fatal("missing authentic preview", id)
 		}
-	}
-}
-
-func TestAppearanceSaveUsesOnlyApplicationState(t *testing.T) {
-	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	st, err := state.Open()
-	if err != nil {
-		t.Fatal(err)
-	}
-	old := colors
-	defer func() { colors = old }()
-	a := &App{state: st, theme: newTheme()}
-	a.appearanceMode.Value = "light"
-	a.accentEditor.SetText("#73483b")
-	a.surfaceEditor.SetText("#f6f5f1")
-	a.reducedMotion.Value = true
-	a.saveAppearance()
-	restored, err := state.Open()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if restored.Data.Appearance.Mode != "light" || !restored.Data.Appearance.ReducedMotion || !restored.Data.WelcomeDone {
-		t.Fatal("appearance and welcome state not saved")
-	}
-	if contrastRatio(colors.bright, colors.bg) < 7 {
-		t.Fatal("saved surface is not readable")
 	}
 }
 
@@ -184,16 +145,14 @@ func TestSkipSetupPreservesExistingPreferences(t *testing.T) {
 		t.Fatal(err)
 	}
 	st.Data.PreferredProvider = model.ProviderNixProfile
-	st.Data.Appearance.Mode = "dark"
+	st.Data.Appearance.ReducedMotion = true
 	a := &App{state: st, welcome: true}
-	a.appearanceMode.Value = "light"
-	a.preference.Value = string(model.ProviderFlatpak)
 	a.skipOnboarding()
 	restored, err := state.Open()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !restored.Data.WelcomeDone || restored.Data.PreferredProvider != model.ProviderNixProfile || restored.Data.Appearance.Mode != "dark" {
+	if !restored.Data.WelcomeDone || restored.Data.PreferredProvider != model.ProviderNixProfile || !restored.Data.Appearance.ReducedMotion {
 		t.Fatal("skip setup changed saved preferences")
 	}
 }
@@ -244,19 +203,6 @@ func TestMethodSelectionUpdatesBeforeDetailLayout(t *testing.T) {
 	a.updateMethodSelection(gtx, item)
 	if a.variantSelection[item.ID] != 1 {
 		t.Fatal("selection changed during a transaction")
-	}
-}
-
-func TestPreferenceSelectionUpdatesBeforeCardsLayout(t *testing.T) {
-	a := storefrontFixture(t)
-	a.preference.Value = ""
-	a.preferenceButtons = map[string]*widget.Clickable{string(model.ProviderNixConfig): new(widget.Clickable)}
-	var ops op.Ops
-	gtx := layout.Context{Ops: &ops}
-	a.preferenceButtons[string(model.ProviderNixConfig)].Click()
-	a.updatePreferenceSelection(gtx, []model.ProviderKind{"", model.ProviderNixConfig})
-	if a.preference.Value != string(model.ProviderNixConfig) {
-		t.Fatal("preferred method did not change in the input frame")
 	}
 }
 

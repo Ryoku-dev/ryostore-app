@@ -614,7 +614,7 @@ func (a *App) treeRow(gtx layout.Context, click *widget.Clickable, animRow anima
 
 func (a *App) desktopPage(gtx layout.Context) layout.Dimensions {
 	if !a.sourceChoices().Customisations {
-		return a.empty(gtx, "Customisation disabled", "Enable customisations in Preferences.")
+		return a.empty(gtx, "Customisation disabled", "Turn on Customisations in Settings.")
 	}
 	if a.desktopSelected != "" {
 		for _, entry := range a.desktopEntries {

@@ -23,11 +23,12 @@ type Transaction struct {
 	Error     string             `json:"error,omitempty"`
 }
 
+// Appearance is the one look choice the application keeps. Design, colours,
+// light or dark, contrast and tint belong to the desktop (Settings, Style) and
+// are read from it; older files that saved a mode or colours of their own load
+// without them.
 type Appearance struct {
-	Mode          string `json:"mode,omitempty"`
-	Accent        string `json:"accent,omitempty"`
-	Surface       string `json:"surface,omitempty"`
-	ReducedMotion bool   `json:"reduced_motion,omitempty"`
+	ReducedMotion bool `json:"reduced_motion,omitempty"`
 }
 
 type SourceChoices struct {

@@ -13,16 +13,18 @@ import (
 	"gioui.org/unit"
 
 	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 )
 
 const creatorPageSize = 12
 
-// creatorItem is one submission as a square tile: an application or one
-// customisation, with the group it filters under.
+// creatorItem is one submission: an application, which is drawn as a square
+// tile, or one customisation, which keeps the media card it has everywhere
+// else so its pictures are not cropped. group is what the filter chips match.
 type creatorItem struct {
-	key, group, name, meta string
-	art                    func(gtx layout.Context, side int) layout.Dimensions
-	open                   func(gtx layout.Context)
+	key, group, name string
+	app              *model.Application
+	entry            *desktopcatalog.Entry
 }
 
 func (a *App) creatorItems(p creatorProfile, query string) []creatorItem {
@@ -32,46 +34,22 @@ func (a *App) creatorItems(p creatorProfile, query string) []creatorItem {
 			continue
 		}
 		app := app
-		items = append(items, creatorItem{
-			key: "app:" + app.ID, group: "apps", name: app.Name, meta: "Application",
-			art: func(gtx layout.Context, side int) layout.Dimensions {
-				gtx.Constraints = layout.Exact(image.Pt(side, side))
-				fill(gtx, colors.surface2)
-				return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return a.applicationIcon(gtx, app, unit.Dp(float32(side)/max(gtx.Metric.PxPerDp, 1)*0.42))
-				})
-			},
-			open: func(layout.Context) { a.openDetail(app) },
-		})
+		items = append(items, creatorItem{key: "app:" + app.ID, group: "apps", name: app.Name, app: &app})
 	}
 	all := append(append([]desktopcatalog.Entry(nil), p.desktop...), p.components...)
 	for _, e := range desktopcatalog.Filter(all, "", query) {
 		e := e
-		label := e.Category
-		for _, c := range desktopcatalog.Categories {
-			if c.ID == e.Category {
-				label = c.Label
-			}
-		}
-		meta := label
-		if e.Release.Version != "" {
-			meta += "  ·  " + e.Release.Version
-		}
-		items = append(items, creatorItem{
-			key: e.ID(), group: e.Category, name: e.Name, meta: meta,
-			art: func(gtx layout.Context, side int) layout.Dimensions {
-				return a.desktopArtwork(gtx, e, unit.Dp(float32(side)/max(gtx.Metric.PxPerDp, 1)), 0)
-			},
-			open: func(gtx layout.Context) { a.openDesktopEntry(e, gtx.Now) },
-		})
+		items = append(items, creatorItem{key: e.ID(), group: e.Category, name: e.Name, entry: &e})
 	}
 	return items
 }
 
+// creatorTile is an application as a square tile.
 func (a *App) creatorTile(gtx layout.Context, it creatorItem) layout.Dimensions {
+	app := *it.app
 	click := a.desktopClickable("creator-tile:" + it.key)
 	if click.Clicked(gtx) {
-		it.open(gtx)
+		a.openDetail(app)
 		gtx.Execute(op.InvalidateCmd{})
 	}
 	border := withAlpha(colors.line, 160)
@@ -79,7 +57,7 @@ func (a *App) creatorTile(gtx layout.Context, it creatorItem) layout.Dimensions 
 		border = colors.accent
 	}
 	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		semantic.LabelOp(it.name + ", " + it.meta).Add(gtx.Ops)
+		semantic.LabelOp(it.name + ", Application").Add(gtx.Ops)
 		pointer.CursorPointer.Add(gtx.Ops)
 		return a.hoverLift(gtx, "ctile:"+it.key, click, func(gtx layout.Context) layout.Dimensions {
 			return cardSurface(gtx, colors.surface, border, 8, 8, 18, 8, func(gtx layout.Context) layout.Dimensions {
@@ -89,7 +67,10 @@ func (a *App) creatorTile(gtx layout.Context, it creatorItem) layout.Dimensions 
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 							gtx.Constraints = layout.Exact(image.Pt(side, side))
 							defer artClip(gtx, image.Pt(side, side)).Push(gtx.Ops).Pop()
-							return it.art(gtx, side)
+							fill(gtx, colors.surface2)
+							return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+								return a.applicationIcon(gtx, app, unit.Dp(float32(side)/max(gtx.Metric.PxPerDp, 1)*0.42))
+							})
 						}),
 						layout.Rigid(layout.Spacer{Height: 10}.Layout),
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
@@ -99,7 +80,7 @@ func (a *App) creatorTile(gtx layout.Context, it creatorItem) layout.Dimensions 
 						}),
 						layout.Rigid(layout.Spacer{Height: 3}.Layout),
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							l := monoLabel(a.theme, 10, it.meta, colors.subtle)
+							l := monoLabel(a.theme, 10, "Application", colors.subtle)
 							l.MaxLines = 1
 							return l.Layout(gtx)
 						}),
@@ -237,9 +218,19 @@ func (a *App) creatorDetail(gtx layout.Context, profiles []creatorProfile, query
 		return wrapRow(gtx, children)
 	})
 
-	cols := max(1, min(4, gtx.Constraints.Max.X/gtx.Dp(200)))
-	for start := 0; start < len(shown); start += cols {
-		batch := shown[start:min(start+cols, len(shown))]
+	// a row holds one kind of tile: applications are square and a few more to
+	// a row, customisations are the media cards of the rest of the store
+	appCols := max(1, min(4, gtx.Constraints.Max.X/gtx.Dp(200)))
+	entryCols := max(1, min(3, gtx.Constraints.Max.X/gtx.Dp(270)))
+	for start := 0; start < len(shown); {
+		isApp := shown[start].app != nil
+		cols := choose(isApp, appCols, entryCols)
+		end := start
+		for end < len(shown) && end-start < cols && (shown[end].app != nil) == isApp {
+			end++
+		}
+		batch := shown[start:end]
+		start = end
 		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
 			children := make([]layout.FlexChild, 0, cols)
 			for i := 0; i < cols; i++ {
@@ -247,6 +238,9 @@ func (a *App) creatorDetail(gtx layout.Context, profiles []creatorProfile, query
 				children = append(children, layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 					if i >= len(batch) {
 						return layout.Dimensions{}
+					}
+					if batch[i].entry != nil {
+						return layout.Inset{Right: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.desktopTile(gtx, *batch[i].entry) })
 					}
 					return layout.Inset{Right: 12}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.creatorTile(gtx, batch[i]) })
 				}))

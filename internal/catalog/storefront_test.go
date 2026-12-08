@@ -2,7 +2,7 @@ package catalog
 
 import (
 	"fmt"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 	"runtime"
 	"testing"
 )
@@ -58,8 +58,8 @@ func TestCuratedLandingKeepsFullSearch(t *testing.T) {
 }
 
 func TestOfficialEntriesUseHyperionWithoutPackagingEnvironment(t *testing.T) {
-	t.Setenv("RYOMARKET_EDITION", "default")
-	t.Setenv("RYOMARKET_APPS_FLAKE", "")
+	t.Setenv("RYOSTORE_APP_EDITION", "default")
+	t.Setenv("RYOSTORE_APP_APPS_FLAKE", "")
 	c, err := Load()
 	if err != nil {
 		t.Fatal(err)
@@ -85,8 +85,8 @@ func BenchmarkHostBrowse(b *testing.B) {
 }
 
 func TestNameCollisionCannotEnableOfficialInstallation(t *testing.T) {
-	t.Setenv("RYOMARKET_EDITION", "default")
-	t.Setenv("RYOMARKET_APPS_FLAKE", "")
+	t.Setenv("RYOSTORE_APP_EDITION", "default")
+	t.Setenv("RYOSTORE_APP_APPS_FLAKE", "")
 	c, _ := Load()
 	c.Merge([]model.Application{{ID: "nixpkgs:untrusted-ryotunes", Name: "Ryotunes", Variants: map[model.Distro][]model.Variant{model.DistroNixOS: {{Kind: model.ProviderNixProfile, Package: "untrusted-ryotunes"}}}}})
 	app, _ := c.App("ryoku:ryotunes")
@@ -102,8 +102,8 @@ func TestNameCollisionCannotEnableOfficialInstallation(t *testing.T) {
 func TestEveryEditionUsesOnlyHyperionPackages(t *testing.T) {
 	for _, edition := range []string{"", "default", "hyperion"} {
 		t.Run(edition, func(t *testing.T) {
-			t.Setenv("RYOMARKET_EDITION", edition)
-			t.Setenv("RYOMARKET_APPS_FLAKE", "github:example/legacy")
+			t.Setenv("RYOSTORE_APP_EDITION", edition)
+			t.Setenv("RYOSTORE_APP_APPS_FLAKE", "github:example/legacy")
 			expected := map[string]bool{
 				"ryoku:ryotunes": true, "ryoku:ryomanager": true, "ryoku:ryoport": true,
 				"ryoku:waifu2x-ncnn-vulkan": true, "ryoku:qmk-hid": true,

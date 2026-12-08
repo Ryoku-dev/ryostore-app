@@ -47,15 +47,15 @@ func archive(t *testing.T, headers ...tar.Header) []byte {
 }
 
 func TestArchiveExtraction(t *testing.T) {
-	data := archive(t, tar.Header{Name: "bin/ryomarket", Mode: 0755, Size: 3}, tar.Header{Name: "share/ryostore/registry.json", Mode: 0644, Size: 2})
+	data := archive(t, tar.Header{Name: "bin/ryostore-app", Mode: 0755, Size: 3}, tar.Header{Name: "share/ryostore/registry.json", Mode: 0644, Size: 2})
 	root := t.TempDir()
 	if err := unpack(bytes.NewReader(data), root); err != nil {
 		t.Fatal(err)
 	}
-	if b, err := os.ReadFile(filepath.Join(root, "bin", "ryomarket")); err != nil || string(b) != "aaa" {
+	if b, err := os.ReadFile(filepath.Join(root, "bin", "ryostore-app")); err != nil || string(b) != "aaa" {
 		t.Fatalf("wrong extracted binary: %q, %v", b, err)
 	}
-	if info, err := os.Stat(filepath.Join(root, "bin", "ryomarket")); err != nil || info.Mode().Perm()&0111 == 0 {
+	if info, err := os.Stat(filepath.Join(root, "bin", "ryostore-app")); err != nil || info.Mode().Perm()&0111 == 0 {
 		t.Fatal("not executable")
 	}
 	for _, h := range []tar.Header{
@@ -70,7 +70,7 @@ func TestArchiveExtraction(t *testing.T) {
 			t.Fatalf("accepted unsafe archive entry: %s", h.Name)
 		}
 	}
-	duplicate := tar.Header{Name: "bin/ryomarket", Mode: 0755, Size: 1}
+	duplicate := tar.Header{Name: "bin/ryostore-app", Mode: 0755, Size: 1}
 	if err := unpack(bytes.NewReader(archive(t, duplicate, duplicate)), t.TempDir()); err == nil {
 		t.Fatal("accepted duplicate file")
 	}
@@ -150,7 +150,7 @@ func TestUpdateStagesOnlyNewerMainRevision(t *testing.T) {
 	if runtime.GOOS != "linux" || os.Geteuid() == 0 {
 		t.Skip("user-level Linux updater")
 	}
-	t.Setenv("RYOMARKET_PREVIEW", "")
+	t.Setenv("RYOSTORE_APP_PREVIEW", "")
 	t.Setenv("RYOSTORE_NO_UPDATE", "")
 	c := Config{Root: t.TempDir(), Revision: oldRev, Base: oldRev, Edition: "hyperion", Mode: "nix"}
 	published := newRev
@@ -189,11 +189,11 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 mkdir -p "$out/bin"
-cat > "$out/bin/ryomarket" <<'FIXTURE'
+cat > "$out/bin/ryostore-app" <<'FIXTURE'
 #!%s
 printf '%%s\n' %s
 FIXTURE
-chmod +x "$out/bin/ryomarket"
+chmod +x "$out/bin/ryostore-app"
 `, bash, bash, newRev)
 	if err = os.WriteFile(nix, []byte(script), 0755); err != nil {
 		t.Fatal(err)
@@ -238,7 +238,7 @@ func TestLaunchFailureFallsBack(t *testing.T) {
 	if runtime.GOOS != "linux" || os.Geteuid() == 0 {
 		t.Skip("user-level Linux updater")
 	}
-	t.Setenv("RYOMARKET_PREVIEW", "")
+	t.Setenv("RYOSTORE_APP_PREVIEW", "")
 	t.Setenv("RYOSTORE_NO_UPDATE", "")
 	c := Config{Root: t.TempDir(), Revision: oldRev, Base: oldRev, Edition: "default", Mode: "nix"}
 	bash, err := exec.LookPath("bash")
@@ -268,7 +268,7 @@ func TestUnpublishedMainIsNotUpToDate(t *testing.T) {
 	if runtime.GOOS != "linux" || os.Geteuid() == 0 {
 		t.Skip("user-level Linux updater")
 	}
-	t.Setenv("RYOMARKET_PREVIEW", "")
+	t.Setenv("RYOSTORE_APP_PREVIEW", "")
 	t.Setenv("RYOSTORE_NO_UPDATE", "")
 	c := Config{Root: t.TempDir(), Revision: oldRev, Base: oldRev, Edition: "hyperion", Mode: "nix"}
 	for _, tc := range []struct{ main, want string }{

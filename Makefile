@@ -11,21 +11,21 @@ all: build
 build:
 	mkdir -p build
 	$(GO) build -trimpath -o build/ryostore-content ./cmd/ryostore-content
-	$(GO) build -trimpath -o build/ryomarket ./cmd/ryomarket
-	$(GO) build -trimpath -o build/ryomarket-nix ./cmd/ryomarket-nix
-	$(GO) build -trimpath -o build/ryomarket-portable ./cmd/ryomarket-portable
+	$(GO) build -trimpath -o build/ryostore-app ./cmd/ryostore-app
+	$(GO) build -trimpath -o build/ryostore-nix ./cmd/ryostore-nix
+	$(GO) build -trimpath -o build/ryostore-portable ./cmd/ryostore-portable
 
 test:
 	$(GO) test ./...
 
 test-core:
-	$(GO) test ./internal/catalog ./internal/metadata ./internal/model ./internal/nixconfig ./internal/platform ./internal/portable ./internal/provider ./internal/service ./internal/state ./cmd/ryomarket-nix ./cmd/ryomarket-portable
+	$(GO) test ./internal/catalog ./internal/metadata ./internal/model ./internal/nixconfig ./internal/platform ./internal/portable ./internal/provider ./internal/service ./internal/state ./cmd/ryostore-nix ./cmd/ryostore-portable
 
 vet:
 	$(GO) vet ./...
 
 vet-core:
-	$(GO) vet ./internal/catalog ./internal/metadata ./internal/model ./internal/nixconfig ./internal/platform ./internal/portable ./internal/provider ./internal/service ./internal/state ./cmd/ryomarket-nix ./cmd/ryomarket-portable
+	$(GO) vet ./internal/catalog ./internal/metadata ./internal/model ./internal/nixconfig ./internal/platform ./internal/portable ./internal/provider ./internal/service ./internal/state ./cmd/ryostore-nix ./cmd/ryostore-portable
 
 check-core: test-core vet-core
 
@@ -33,19 +33,19 @@ install: build
 	install -d "$(DATADIR)/ryostore"
 	cp -R content/. "$(DATADIR)/ryostore/"
 	install -Dm755 build/ryostore-content $(BINDIR)/ryostore-content
-	install -Dm755 build/ryomarket $(BINDIR)/ryomarket
-	install -Dm755 build/ryomarket-nix $(BINDIR)/ryomarket-nix
-	install -Dm755 build/ryomarket-portable $(BINDIR)/ryomarket-portable
-	install -Dm644 packaging/dev.ryoku.Ryomarket.desktop $(DATADIR)/applications/dev.ryoku.Ryomarket.desktop
-	install -Dm644 packaging/dev.ryoku.Ryomarket.metainfo.xml $(DATADIR)/metainfo/dev.ryoku.Ryomarket.metainfo.xml
-	install -Dm644 assets/ryomarket.svg $(DATADIR)/icons/hicolor/scalable/apps/dev.ryoku.Ryomarket.svg
+	install -Dm755 build/ryostore-app $(BINDIR)/ryostore-app
+	install -Dm755 build/ryostore-nix $(BINDIR)/ryostore-nix
+	install -Dm755 build/ryostore-portable $(BINDIR)/ryostore-portable
+	install -Dm644 packaging/dev.ryoku.Ryostore.desktop $(DATADIR)/applications/dev.ryoku.Ryostore.desktop
+	install -Dm644 packaging/dev.ryoku.Ryostore.metainfo.xml $(DATADIR)/metainfo/dev.ryoku.Ryostore.metainfo.xml
+	install -Dm644 assets/ryostore-app.svg $(DATADIR)/icons/hicolor/scalable/apps/dev.ryoku.Ryostore.svg
 
 uninstall:
 	rm -f $(BINDIR)/ryostore-content
-	rm -f $(BINDIR)/ryomarket $(BINDIR)/ryomarket-nix $(BINDIR)/ryomarket-portable
-	rm -f $(DATADIR)/applications/dev.ryoku.Ryomarket.desktop
-	rm -f $(DATADIR)/metainfo/dev.ryoku.Ryomarket.metainfo.xml
-	rm -f $(DATADIR)/icons/hicolor/scalable/apps/dev.ryoku.Ryomarket.svg
+	rm -f $(BINDIR)/ryostore-app $(BINDIR)/ryostore-nix $(BINDIR)/ryostore-portable
+	rm -f $(DATADIR)/applications/dev.ryoku.Ryostore.desktop
+	rm -f $(DATADIR)/metainfo/dev.ryoku.Ryostore.metainfo.xml
+	rm -f $(DATADIR)/icons/hicolor/scalable/apps/dev.ryoku.Ryostore.svg
 
 clean:
 	rm -rf build

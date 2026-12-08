@@ -2,8 +2,8 @@
 Type=Application
 Name=Ryostore
 Comment=Find and manage Linux applications across package sources
-Exec=ryomarket
-Icon=dev.ryoku.Ryomarket
+Exec=ryostore-app
+Icon=dev.ryoku.Ryostore
 Terminal=false
 Categories=System;PackageManager;Utility;
 Keywords=apps;software;packages;flatpak;nix;dnf;pacman;xbps;

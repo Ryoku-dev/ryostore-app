@@ -5,9 +5,9 @@ import (
 	"gioui.org/layout"
 	"gioui.org/unit"
 	"gioui.org/widget"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
-	"github.com/Ryoku-dev/ryomarket/internal/provider"
-	"github.com/Ryoku-dev/ryomarket/internal/service"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/provider"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/service"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -175,9 +175,9 @@ func launchCommand(item model.Application, variant model.Variant) ([]string, boo
 	}
 	roots := []string{dataHome, filepath.Join(home, ".nix-profile", "share")}
 	roots = append(roots, filepath.SplitList(os.Getenv("XDG_DATA_DIRS"))...)
-	ids := []string{item.ID, flatpakID(item), variant.Package, "ryomarket-" + item.ID}
+	ids := []string{item.ID, flatpakID(item), variant.Package, "ryostore-app-" + item.ID}
 	if variant.Kind == model.ProviderNixFlake {
-		ids = append([]string{"dev.ryoku.ryomarket." + strings.TrimPrefix(item.ID, "ryoku:")}, ids...)
+		ids = append([]string{"dev.ryoku.ryostore-app." + strings.TrimPrefix(item.ID, "ryoku:")}, ids...)
 	}
 	for _, root := range roots {
 		if root == "" {

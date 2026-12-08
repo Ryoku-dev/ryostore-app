@@ -81,7 +81,7 @@ func (c AppImageClient) All(ctx context.Context) ([]AppImageItem, error) {
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "Ryomarket (+https://github.com/Ryoku-dev)")
+	req.Header.Set("User-Agent", "Ryostore (+https://github.com/Ryoku-dev)")
 	res, err := client.Do(req)
 	if err != nil {
 		return nil, err

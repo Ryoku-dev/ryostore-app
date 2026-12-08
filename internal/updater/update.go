@@ -76,7 +76,7 @@ func Init(ctx context.Context, revision, mode string) Config {
 			root = filepath.Join(home, ".local", "share")
 		}
 	}
-	edition := os.Getenv("RYOMARKET_EDITION")
+	edition := os.Getenv("RYOSTORE_APP_EDITION")
 	if edition != "hyperion" {
 		edition = "default"
 	}
@@ -94,7 +94,7 @@ func Init(ctx context.Context, revision, mode string) Config {
 func (c Config) usable() bool {
 	return runtime.GOOS == "linux" && os.Geteuid() != 0 && c.Root != "" && shaPattern.MatchString(c.Revision) &&
 		(c.Mode == "nix" || (c.Mode == "native" && runtime.GOARCH == "amd64")) &&
-		os.Getenv("RYOMARKET_PREVIEW") != "1" && os.Getenv("RYOSTORE_NO_UPDATE") != "1"
+		os.Getenv("RYOSTORE_APP_PREVIEW") != "1" && os.Getenv("RYOSTORE_NO_UPDATE") != "1"
 }
 
 func Available() bool { return current.usable() }
@@ -253,7 +253,7 @@ func (c Config) executable(revision string) string {
 	if c.Mode == "nix" {
 		dir = filepath.Join(dir, "package")
 	}
-	return filepath.Join(dir, "bin", "ryomarket")
+	return filepath.Join(dir, "bin", "ryostore-app")
 }
 
 func launchEnvironment(base string) []string {

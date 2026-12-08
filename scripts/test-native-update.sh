@@ -19,7 +19,7 @@ test_image() {
       sh -ec "$1"
       setpriv --reuid=65534 --regid=65534 --clear-groups \
         sh -euc "
-          test \"\$(/bundle/bin/ryomarket --verify-update)\" = \"\$RYOSTORE_TEST_REVISION\"
+          test \"\$(/bundle/bin/ryostore-app --verify-update)\" = \"\$RYOSTORE_TEST_REVISION\"
           python3 /repo/tools/test-content.py /bundle/bin/ryostore-content /bundle/share/ryostore
         "
     ' sh "$packages"

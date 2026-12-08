@@ -3,7 +3,7 @@ package provider
 import (
 	"context"
 	"fmt"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -32,7 +32,7 @@ func flakeAppRoot(name string) string {
 		home, _ := os.UserHomeDir()
 		base = filepath.Join(home, ".local", "state")
 	}
-	return filepath.Join(base, "ryomarket", "flake-apps", name)
+	return filepath.Join(base, "ryostore-app", "flake-apps", name)
 }
 func (nixFlakeBackend) Installed(_ context.Context, v model.Variant) bool {
 	if !validFlakeApp(v.Package) || v.Entrypoint == "" {
@@ -40,7 +40,7 @@ func (nixFlakeBackend) Installed(_ context.Context, v model.Variant) bool {
 	}
 	root := flakeAppRoot(v.Package)
 	owner, err := os.ReadFile(filepath.Join(root, "managed-by"))
-	if err != nil || strings.TrimSpace(string(owner)) != "ryomarket:"+v.Package {
+	if err != nil || strings.TrimSpace(string(owner)) != "ryostore-app:"+v.Package {
 		return false
 	}
 	info, err := os.Stat(filepath.Join(root, "current", "profile", "bin", v.Entrypoint))

@@ -12,7 +12,7 @@ func (a *App) watchTheme() {
 	if err != nil {
 		return
 	}
-	file := os.NewFile(uintptr(fd), "ryomarket-theme")
+	file := os.NewFile(uintptr(fd), "ryostore-app-theme")
 	defer file.Close()
 	wall, shell, theme := themePaths()
 	watched := map[string]bool{}

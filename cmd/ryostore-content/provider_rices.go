@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ryoku-dev/ryomarket/cmd/ryostore-content/compat"
+	"github.com/Ryoku-dev/ryostore-attempt-3/cmd/ryostore-content/compat"
 )
 
 type riceRegistryEntry struct {

@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Ryoku-dev/ryomarket/internal/model"
-	"github.com/Ryoku-dev/ryomarket/internal/provider"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/provider"
 )
 
 type Transaction struct {
@@ -61,7 +61,7 @@ func Open() (*Store, error) {
 		}
 		base = filepath.Join(home, ".local", "state")
 	}
-	path := filepath.Join(base, "ryomarket", "state.json")
+	path := filepath.Join(base, "ryostore-app", "state.json")
 	s := &Store{path: path}
 	b, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {

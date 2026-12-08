@@ -79,7 +79,7 @@ func runBundledContent(args []string) error {
 		}
 		return nil
 	}
-	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
+	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
 		return fmt.Errorf("installation disabled in preview")
 	}
 	switch args[0] {

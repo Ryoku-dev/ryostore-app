@@ -21,7 +21,7 @@
 }:
 
 buildGoModule rec {
-  pname = "ryomarket";
+  pname = "ryostore-app";
   version = lib.removeSuffix "\n" (builtins.readFile ../VERSION);
   src = lib.cleanSource ../.;
 
@@ -31,9 +31,9 @@ buildGoModule rec {
 
   outputs = [ "out" "nixHelper" "content" ];
   subPackages = [
-    "cmd/ryomarket"
-    "cmd/ryomarket-portable"
-    "cmd/ryomarket-nix"
+    "cmd/ryostore-app"
+    "cmd/ryostore-portable"
+    "cmd/ryostore-nix"
     "cmd/ryostore-content"
   ];
 
@@ -63,31 +63,31 @@ buildGoModule rec {
     cmp internal/desktopcatalog/registry.json "$content/share/ryostore/subshells/registry.json"
     cmp internal/desktopcatalog/fastfetch.json "$content/share/ryostore/fastfetch/registry.json"
     RYOSTORE_SHIPPED_ROOT="$PWD/cmd/ryostore-content/testdata" "$out/bin/ryostore-content" verify "$content/share/ryostore"
-    install -Dm644 internal/ui/assets/FLATPAK-ATTRIBUTION.txt "$out/share/licenses/ryomarket/FLATPAK-ATTRIBUTION.txt"
-    install -Dm644 cmd/ryostore-content/LICENSE "$out/share/licenses/ryomarket/Content-engine-LICENSE"
-    install -Dm644 internal/ui/assets/NIX-SNOWFLAKE-ATTRIBUTION.txt "$out/share/licenses/ryomarket/NIX-SNOWFLAKE-ATTRIBUTION.txt"
-    install -Dm644 third_party/lithic/fonts/Geologica-OFL.txt "$out/share/licenses/ryomarket/Geologica-OFL.txt"
-    install -Dm644 third_party/lithic/fonts/MartianMono-OFL.txt "$out/share/licenses/ryomarket/MartianMono-OFL.txt"
-    install -Dm644 third_party/lithic/LICENSE "$out/share/licenses/ryomarket/Lithic-LICENSE"
-    install -Dm644 internal/ui/assets/FRAUNCES-OFL.txt "$out/share/licenses/ryomarket/FRAUNCES-OFL.txt"
+    install -Dm644 internal/ui/assets/FLATPAK-ATTRIBUTION.txt "$out/share/licenses/ryostore-app/FLATPAK-ATTRIBUTION.txt"
+    install -Dm644 cmd/ryostore-content/LICENSE "$out/share/licenses/ryostore-app/Content-engine-LICENSE"
+    install -Dm644 internal/ui/assets/NIX-SNOWFLAKE-ATTRIBUTION.txt "$out/share/licenses/ryostore-app/NIX-SNOWFLAKE-ATTRIBUTION.txt"
+    install -Dm644 third_party/lithic/fonts/Geologica-OFL.txt "$out/share/licenses/ryostore-app/Geologica-OFL.txt"
+    install -Dm644 third_party/lithic/fonts/MartianMono-OFL.txt "$out/share/licenses/ryostore-app/MartianMono-OFL.txt"
+    install -Dm644 third_party/lithic/LICENSE "$out/share/licenses/ryostore-app/Lithic-LICENSE"
+    install -Dm644 internal/ui/assets/FRAUNCES-OFL.txt "$out/share/licenses/ryostore-app/FRAUNCES-OFL.txt"
     install -Dm644 internal/ui/assets/SPACE-GROTESK-OFL.txt \
-      "$out/share/licenses/ryomarket/SPACE-GROTESK-OFL.txt"
-    install -Dm644 packaging/dev.ryoku.Ryomarket.desktop \
-      "$out/share/applications/dev.ryoku.Ryomarket.desktop"
-    install -Dm644 packaging/dev.ryoku.Ryomarket.metainfo.xml \
-      "$out/share/metainfo/dev.ryoku.Ryomarket.metainfo.xml"
-    install -Dm644 assets/ryomarket.svg \
-      "$out/share/icons/hicolor/scalable/apps/dev.ryoku.Ryomarket.svg"
+      "$out/share/licenses/ryostore-app/SPACE-GROTESK-OFL.txt"
+    install -Dm644 packaging/dev.ryoku.Ryostore.desktop \
+      "$out/share/applications/dev.ryoku.Ryostore.desktop"
+    install -Dm644 packaging/dev.ryoku.Ryostore.metainfo.xml \
+      "$out/share/metainfo/dev.ryoku.Ryostore.metainfo.xml"
+    install -Dm644 assets/ryostore-app.svg \
+      "$out/share/icons/hicolor/scalable/apps/dev.ryoku.Ryostore.svg"
 
-    install -Dm755 "$out/bin/ryomarket-nix" \
-      "$nixHelper/bin/ryomarket-nix"
-    rm "$out/bin/ryomarket-nix"
+    install -Dm755 "$out/bin/ryostore-nix" \
+      "$nixHelper/bin/ryostore-nix"
+    rm "$out/bin/ryostore-nix"
   '';
 
   postFixup = ''
-    wrapProgram "$out/bin/ryomarket" \
-      --set RYOMARKET_APPS_FLAKE "${appsFlakeRef}" \
-      --set RYOMARKET_EDITION "${if hyperionEdition then "hyperion" else "default"}" \
+    wrapProgram "$out/bin/ryostore-app" \
+      --set RYOSTORE_APP_APPS_FLAKE "${appsFlakeRef}" \
+      --set RYOSTORE_APP_EDITION "${if hyperionEdition then "hyperion" else "default"}" \
       --set RYOSTORE_CONTENT_ROOT "$content/share/ryostore" \
       --set RYOSTORE_CONTENT_HELPER "$out/bin/ryostore-content" \
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath [
@@ -107,6 +107,6 @@ buildGoModule rec {
     homepage = "https://github.com/Ryoku-dev/ryostore-attempt-3";
     license = lib.licenses.gpl3Only;
     platforms = lib.platforms.linux;
-    mainProgram = "ryomarket";
+    mainProgram = "ryostore-app";
   };
 }

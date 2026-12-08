@@ -21,9 +21,9 @@ import (
 	"gioui.org/op/paint"
 	_ "golang.org/x/image/webp"
 
-	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
-	"github.com/Ryoku-dev/ryomarket/internal/metadata"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/metadata"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 )
 
 type imageResult struct {
@@ -303,7 +303,7 @@ func fetchImage(ctx context.Context, rawURL string) (paint.ImageOp, bool) {
 	}
 	req.Header.Set("Accept", "image/webp,image/png,image/jpeg,image/*;q=0.8")
 	req.Header.Set("Referer", "https://flathub.org/")
-	req.Header.Set("User-Agent", "Ryomarket (+https://github.com/Ryoku-dev)")
+	req.Header.Set("User-Agent", "Ryostore (+https://github.com/Ryoku-dev)")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return paint.ImageOp{}, false
@@ -351,7 +351,7 @@ func imageCachePath(rawURL string) string {
 		cacheHome = filepath.Join(home, ".cache")
 	}
 	sum := sha256.Sum256([]byte(rawURL))
-	return filepath.Join(cacheHome, "ryomarket", "media", hexenc.EncodeToString(sum[:])+".img")
+	return filepath.Join(cacheHome, "ryostore-app", "media", hexenc.EncodeToString(sum[:])+".img")
 }
 
 func (a *App) loadLocalPreview(id string) {

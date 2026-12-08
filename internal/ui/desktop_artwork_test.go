@@ -3,7 +3,7 @@ package ui
 import (
 	"testing"
 
-	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
 )
 
 func TestDesktopArtworkCacheSeparatesDifferentGalleries(t *testing.T) {

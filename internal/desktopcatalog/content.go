@@ -105,7 +105,7 @@ func InstallParts(e Entry) ([]string, error) {
 }
 
 func Install(ctx context.Context, e Entry) error {
-	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
+	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
 		return fmt.Errorf("Installation is disabled in the isolated preview. Open the normal Ryostore build to install.")
 	}
 	if e.Release.DownloadPaused {
@@ -161,7 +161,7 @@ func CanRemove(e Entry, receipts []Receipt) bool {
 
 // Apply activates an installed desktop entry on the live Ryoku desktop.
 func Apply(ctx context.Context, e Entry, receipts []Receipt) error {
-	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
+	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
 		return fmt.Errorf("Applying desktop items is disabled in the isolated preview.")
 	}
 	r, ok := matchingReceipt(e, receipts)
@@ -220,7 +220,7 @@ func Apply(ctx context.Context, e Entry, receipts []Receipt) error {
 
 // Remove uninstalls an installed desktop entry or split-installed component.
 func Remove(ctx context.Context, e Entry, receipts []Receipt) error {
-	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
+	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
 		return fmt.Errorf("Removing desktop items is disabled in the isolated preview.")
 	}
 	r, ok := matchingReceipt(e, receipts)

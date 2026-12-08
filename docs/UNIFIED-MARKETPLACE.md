@@ -2,9 +2,9 @@
 
 ## Product decision
 
-Replace the separate RyoStore and RyoMarket experiences on NixOS with one flagship storefront. Keep the working Nixstore Go/Gio software stack and replace the fragile desktop-content catalogue path. The application must browse, install, update, activate, repair and remove supported content without bouncing users between two storefronts.
+Replace the separate RyoStore and Ryostore experiences on NixOS with one flagship storefront. Keep the working Nixstore Go/Gio software stack and replace the fragile desktop-content catalogue path. The application must browse, install, update, activate, repair and remove supported content without bouncing users between two storefronts.
 
-Working name: RyoMarket. Branding and the destination repository remain open.
+Working name: Ryostore. Branding and the destination repository remain open.
 
 ## Source baseline
 
@@ -90,7 +90,7 @@ Validation: full Go unit suite (headless tags), focused catalogue/receipt and ra
 For an isolated visual test, run:
 ```sh
 preview=$(mktemp -d)
-RYOMARKET_PREVIEW=1 XDG_STATE_HOME="$preview/state" XDG_CACHE_HOME="$preview/cache" nix run "path:$PWD#"
+RYOSTORE_APP_PREVIEW=1 XDG_STATE_HOME="$preview/state" XDG_CACHE_HOME="$preview/cache" nix run "path:$PWD#"
 ```
 
 The preview flag blocks software transactions. Desktop component actions are intentionally read-only until their replacement lifecycle is implemented. The standalone software recipes still point to the baseline pinned flakes; update and validate them against current Hyperion before publishing. Search is scoped to the active desktop category or software browse page; cross-source search is not finished.
@@ -142,7 +142,7 @@ Official packages embed the exact source revision. The main-branch CI workflow p
 
 The updater accepts only a newer tested main-branch descendant. Native x86_64 Linux packages download the release asset and validate its size and SHA-256 against GitHub's release metadata before extracting a bounded regular-file archive. Nix packages build the corresponding pinned flake output with a user-owned GC root, preserving the Hyperion edition when applicable. The new executable validates its embedded revision and matching local catalogue/installer before activation. Neither path uses sudo or overwrites the package manager's files, the legacy Ryoku CLI, existing desktop installations, or application preferences.
 
-The active-generation record is replaced atomically. Updates are used on the next launch through the original packaged executable. A missing or broken candidate, or a nonzero exit in the first ten seconds, falls back to that executable. System package upgrades supersede older user-local generations. Old generations are pruned after successful staging, retaining the previous and running versions and skipping any in-use generation. Set RYOSTORE_NO_UPDATE=1 when launching ryomarket to bypass the overlay for troubleshooting; disabling automatic downloads in Preferences does not discard an already staged update.
+The active-generation record is replaced atomically. Updates are used on the next launch through the original packaged executable. A missing or broken candidate, or a nonzero exit in the first ten seconds, falls back to that executable. System package upgrades supersede older user-local generations. Old generations are pruned after successful staging, retaining the previous and running versions and skipping any in-use generation. Set RYOSTORE_NO_UPDATE=1 when launching ryostore-app to bypass the overlay for troubleshooting; disabling automatic downloads in Preferences does not discard an already staged update.
 
 The release channel trusts the official GitHub repository and its release asset digest over HTTPS; it is not a separately signed update framework. Native release builds target glibc-based x86_64 distributions with the existing Gio runtime libraries. Non-native architectures require the Nix package path. Development and preview builds do not self-update. The first delivery of this updater requires an ordinary Ryoku package update, with the package pinned to a commit that is on main. Newer tested commits then arrive independently. No user-side source checkout is required.
 

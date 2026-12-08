@@ -22,15 +22,15 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
-	"github.com/Ryoku-dev/ryomarket/internal/catalog"
-	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
-	"github.com/Ryoku-dev/ryomarket/internal/metadata"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
-	"github.com/Ryoku-dev/ryomarket/internal/platform"
-	"github.com/Ryoku-dev/ryomarket/internal/provider"
-	"github.com/Ryoku-dev/ryomarket/internal/service"
-	"github.com/Ryoku-dev/ryomarket/internal/state"
-	"github.com/Ryoku-dev/ryomarket/internal/updater"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/catalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/metadata"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/platform"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/provider"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/service"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/state"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/updater"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
@@ -1339,7 +1339,7 @@ func (a *App) execute(plan provider.Plan) {
 		a.status, a.statusBad = "This installation source is disabled.", true
 		return
 	}
-	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
+	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
 		a.status, a.statusBad = "Software changes are disabled in the preview build.", true
 		return
 	}

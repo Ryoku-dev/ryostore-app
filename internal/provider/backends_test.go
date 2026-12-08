@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 )
 
 func TestPacmanPlanDoesNotUseShell(t *testing.T) {
@@ -79,7 +79,7 @@ func TestUpstreamArchivePlanUsesManagedHelper(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(plan.Steps) != 1 || plan.Steps[0].Executable != "ryomarket-portable" || plan.Steps[0].Elevated {
+	if len(plan.Steps) != 1 || plan.Steps[0].Executable != "ryostore-portable" || plan.Steps[0].Elevated {
 		t.Fatalf("unexpected portable plan: %#v", plan.Steps)
 	}
 }
@@ -150,7 +150,7 @@ func TestXBPSUpdateTargetsOnlySelectedPackage(t *testing.T) {
 
 func TestTrustedHelperRejectsWritableBinary(t *testing.T) {
 	dir := t.TempDir()
-	path := dir + "/ryomarket-nix"
+	path := dir + "/ryostore-nix"
 	if err := os.WriteFile(path, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}

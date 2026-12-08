@@ -1,4 +1,4 @@
-module github.com/Ryoku-dev/ryomarket
+module github.com/Ryoku-dev/ryostore-attempt-3
 
 go 1.26
 

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 )
 
 const nativeCacheVersion = 3
@@ -178,10 +178,10 @@ func nativeCachePath(distro model.Distro) string {
 
 func cacheRoot() string {
 	if value := os.Getenv("XDG_CACHE_HOME"); value != "" {
-		return filepath.Join(value, "ryomarket")
+		return filepath.Join(value, "ryostore-app")
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".cache", "ryomarket")
+	return filepath.Join(home, ".cache", "ryostore-app")
 }
 
 func queryNix(ctx context.Context) ([]repoPackage, error) {
@@ -360,7 +360,7 @@ func nixPackagesToApps(packages []repoPackage) []model.Application {
 					{
 						Kind: model.ProviderNixConfig, Package: pkg.Package, Label: "NixOS configuration",
 						Version: pkg.Version, Official: true, Recommended: true,
-						Notes: "Managed declaratively by Ryomarket when NixOS integration is enabled.",
+						Notes: "Managed declaratively by Ryostore when NixOS integration is enabled.",
 					},
 					profile,
 				}

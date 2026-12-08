@@ -28,7 +28,7 @@ func TestInstallAppImageManagesDesktopAndManifest(t *testing.T) {
 	if err := m.InstallAppImage(context.Background(), "test.app", "Test App", Source{URL: server.URL}); err != nil {
 		t.Fatal(err)
 	}
-	appImage := filepath.Join(data, "ryomarket", "appimages", "test.app.AppImage")
+	appImage := filepath.Join(data, "ryostore-app", "appimages", "test.app.AppImage")
 	info, err := os.Stat(appImage)
 	if err != nil {
 		t.Fatal(err)
@@ -39,7 +39,7 @@ func TestInstallAppImageManagesDesktopAndManifest(t *testing.T) {
 	if !m.Installed("test.app", "appimage") {
 		t.Fatal("managed appimage was not detected")
 	}
-	if _, err := os.Stat(filepath.Join(data, "applications", "ryomarket-test.app.desktop")); err != nil {
+	if _, err := os.Stat(filepath.Join(data, "applications", "ryostore-app-test.app.desktop")); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.Remove("test.app"); err != nil {

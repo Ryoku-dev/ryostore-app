@@ -22,9 +22,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 
-	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
-	"github.com/Ryoku-dev/ryomarket/internal/state"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/state"
 )
 
 const desktopPrefix = "desktop:"

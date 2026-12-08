@@ -10,10 +10,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Ryoku-dev/ryomarket/internal/catalog"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
-	"github.com/Ryoku-dev/ryomarket/internal/portable"
-	"github.com/Ryoku-dev/ryomarket/internal/provider"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/catalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/portable"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/provider"
 )
 
 type Installed struct {

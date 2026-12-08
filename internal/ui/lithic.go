@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"github.com/Ryoku-dev/ryomarket/internal/state"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/state"
 	"image"
 	"image/color"
 

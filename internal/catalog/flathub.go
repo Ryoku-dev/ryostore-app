@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ryoku-dev/ryomarket/internal/metadata"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/metadata"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 )
 
 const flathubCacheVersion = 2
@@ -87,7 +87,7 @@ func flathubCachePath() string {
 	if cacheHome == "" {
 		cacheHome = filepath.Join(home, ".cache")
 	}
-	return filepath.Join(cacheHome, "ryomarket", "catalog", "flathub.json")
+	return filepath.Join(cacheHome, "ryostore-app", "catalog", "flathub.json")
 }
 
 func normalizeFlathubCategories(item metadata.FlathubSearchApp) []string {

@@ -151,7 +151,6 @@ func listSources(ctx context.Context) []sourceEntry {
 	return entries
 }
 
-
 // describeOfficialSource reads one registry of an official store to tell
 // whether it answers now.
 func describeOfficialSource(ctx context.Context, id, name, base, probe string, categories []string) sourceEntry {

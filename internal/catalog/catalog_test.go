@@ -5,8 +5,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Ryoku-dev/ryomarket/internal/metadata"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/metadata"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 )
 
 func TestCatalogLoadsAndDeduplicatesProviders(t *testing.T) {
@@ -112,7 +112,7 @@ func TestFlathubApplicationsSupportEveryDistro(t *testing.T) {
 	}
 }
 
-func TestFlathubCategoryMappingUsesRyomarketVocabulary(t *testing.T) {
+func TestFlathubCategoryMappingUsesRyostoreVocabulary(t *testing.T) {
 	apps := FlathubApplications([]metadata.FlathubSearchApp{
 		{
 			AppID:         "org.example.Chat",

@@ -110,7 +110,7 @@ func (c FlathubClient) App(ctx context.Context, id string) (FlathubApp, error) {
 	req.Header.Set("Accept-Language", "en-US,en;q=0.9")
 	req.Header.Set("Origin", "https://flathub.org")
 	req.Header.Set("Referer", "https://flathub.org/")
-	req.Header.Set("User-Agent", "Ryomarket (+https://github.com/Ryoku-dev)")
+	req.Header.Set("User-Agent", "Ryostore (+https://github.com/Ryoku-dev)")
 	res, err := client.Do(req)
 	if err != nil {
 		return FlathubApp{}, err
@@ -180,7 +180,7 @@ func (c FlathubClient) SearchAll(ctx context.Context) ([]FlathubSearchApp, int, 
 		req.Header.Set("Accept-Language", "en-US,en;q=0.9")
 		req.Header.Set("Origin", "https://flathub.org")
 		req.Header.Set("Referer", "https://flathub.org/")
-		req.Header.Set("User-Agent", "Ryomarket (+https://github.com/Ryoku-dev)")
+		req.Header.Set("User-Agent", "Ryostore (+https://github.com/Ryoku-dev)")
 
 		res, err := client.Do(req)
 		if err != nil {

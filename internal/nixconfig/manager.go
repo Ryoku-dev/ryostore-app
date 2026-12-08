@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-var modulePath = "/etc/nixos/ryomarket.nix"
+var modulePath = "/etc/nixos/ryostore-app.nix"
 var configPath = "/etc/nixos/configuration.nix"
 var flakePath = "/etc/nixos/flake.nix"
 var effectiveUID = os.Geteuid
@@ -95,14 +95,14 @@ func Apply(pkg string, add bool) error {
 		if rollbackErr := Rebuild(); rollbackErr != nil {
 			return fmt.Errorf("rebuild failed: %v; configuration restored but rollback rebuild failed: %v", err, rollbackErr)
 		}
-		return fmt.Errorf("rebuild failed and the Ryomarket change was rolled back: %w", err)
+		return fmt.Errorf("rebuild failed and the Ryostore change was rolled back: %w", err)
 	}
 	return nil
 }
 
 func Setup() error {
 	if effectiveUID() != 0 {
-		return errors.New("ryomarket-nix must run as root")
+		return errors.New("ryostore-nix must run as root")
 	}
 
 	configSnapshot, err := snapshotFile(configPath)
@@ -181,7 +181,7 @@ func ensureImport() (bool, error) {
 		return false, err
 	}
 	text := string(data)
-	if strings.Contains(text, "./ryomarket.nix") || strings.Contains(text, "ryomarket.nix") {
+	if strings.Contains(text, "./ryostore-app.nix") || strings.Contains(text, "ryostore-app.nix") {
 		return false, nil
 	}
 
@@ -192,7 +192,7 @@ func ensureImport() (bool, error) {
 		trimmed := strings.TrimSpace(line)
 		if strings.HasPrefix(trimmed, "imports") && strings.Contains(trimmed, "=") && strings.Contains(trimmed, "[") {
 			if strings.Contains(trimmed, "];") {
-				return false, fmt.Errorf("%s uses an inline imports list Ryomarket will not rewrite automatically", configPath)
+				return false, fmt.Errorf("%s uses an inline imports list Ryostore will not rewrite automatically", configPath)
 			}
 			importsStart = i
 			indent = line[:len(line)-len(strings.TrimLeft(line, " \t"))]
@@ -200,7 +200,7 @@ func ensureImport() (bool, error) {
 		}
 	}
 	if importsStart == -1 {
-		return false, fmt.Errorf("%s has no imports list Ryomarket can safely extend", configPath)
+		return false, fmt.Errorf("%s has no imports list Ryostore can safely extend", configPath)
 	}
 
 	importsEnd := -1
@@ -211,13 +211,13 @@ func ensureImport() (bool, error) {
 		}
 	}
 	if importsEnd == -1 {
-		return false, fmt.Errorf("%s has an imports list Ryomarket could not parse safely", configPath)
+		return false, fmt.Errorf("%s has an imports list Ryostore could not parse safely", configPath)
 	}
 
 	entryIndent := indent + "  "
-	entry := entryIndent + "./ryomarket.nix"
+	entry := entryIndent + "./ryostore-app.nix"
 	lines = append(lines[:importsEnd], append([]string{entry}, lines[importsEnd:]...)...)
-	tmp := configPath + ".ryomarket.tmp"
+	tmp := configPath + ".ryostore-app.tmp"
 	if err := os.WriteFile(tmp, []byte(strings.Join(lines, "\n")), 0o644); err != nil {
 		return false, err
 	}
@@ -233,7 +233,7 @@ func Supported() bool {
 		return false
 	}
 	text := string(b)
-	return strings.Contains(text, "./ryomarket.nix") || strings.Contains(text, "ryomarket.nix")
+	return strings.Contains(text, "./ryostore-app.nix") || strings.Contains(text, "ryostore-app.nix")
 }
 
 func Packages() ([]string, error) {
@@ -294,10 +294,10 @@ func mutate(pkg string, add bool) error {
 		return fmt.Errorf("invalid Nix package attribute %q", pkg)
 	}
 	if effectiveUID() != 0 {
-		return errors.New("ryomarket-nix must run as root")
+		return errors.New("ryostore-nix must run as root")
 	}
 	if !Supported() {
-		return fmt.Errorf("%s must import ./ryomarket.nix before declarative installs are enabled", configPath)
+		return fmt.Errorf("%s must import ./ryostore-app.nix before declarative installs are enabled", configPath)
 	}
 	packages, err := Packages()
 	if err != nil {
@@ -341,7 +341,7 @@ func writeModule(packages []string) error {
 
 func Rebuild() error {
 	if effectiveUID() != 0 {
-		return errors.New("ryomarket-nix must run as root")
+		return errors.New("ryostore-nix must run as root")
 	}
 	return rebuildSystem()
 }

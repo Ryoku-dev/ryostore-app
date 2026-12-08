@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/Ryoku-dev/ryomarket/internal/catalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/catalog"
 )
 
 func nixInstallCommand(systemd, selinux bool) string {
@@ -25,7 +25,7 @@ func hostNixInstallCommand() string {
 }
 
 func installNix() error {
-	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
+	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
 		return fmt.Errorf("Installation detection is disabled in this preview.")
 	}
 	if !catalog.DiscoverNix() {

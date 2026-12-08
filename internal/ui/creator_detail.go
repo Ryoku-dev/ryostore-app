@@ -12,7 +12,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
-	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
 )
 
 const creatorPageSize = 12

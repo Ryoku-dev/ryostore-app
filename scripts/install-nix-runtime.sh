@@ -19,7 +19,7 @@ elif [[ "$id" == "void" || "$like" == *" void "* ]]; then
   sudo xbps-install -Sy nix
   sudo ln -sfn /etc/sv/nix-daemon /var/service/nix-daemon
 else
-  printf 'Unsupported distro for Ryomarket Nix runtime bootstrap: %s\n' "${PRETTY_NAME:-$id}" >&2
+  printf 'Unsupported distro for Ryostore Nix runtime bootstrap: %s\n' "${PRETTY_NAME:-$id}" >&2
   exit 1
 fi
 

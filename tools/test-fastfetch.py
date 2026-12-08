@@ -15,7 +15,7 @@ styles = json.loads((content / "fastfetch/registry.json").read_text())["fastfetc
 with tempfile.TemporaryDirectory(prefix="ryostore-fastfetch-test-") as directory:
     root = Path(directory)
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("RYOKU_", "RYOSTORE_", "RYOMARKET_", "DBUS_", "WAYLAND_"))}
+           if not k.startswith(("RYOKU_", "RYOSTORE_", "RYOSTORE_APP_", "DBUS_", "WAYLAND_"))}
     env.update(HOME=directory, PATH=str(root / "bin"),
                XDG_RUNTIME_DIR=str(root / "runtime"))
     (root / "runtime").mkdir(mode=0o700)

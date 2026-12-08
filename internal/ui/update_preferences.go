@@ -3,7 +3,7 @@ package ui
 import (
 	"gioui.org/layout"
 	"gioui.org/op"
-	"github.com/Ryoku-dev/ryomarket/internal/updater"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/updater"
 	"strings"
 	"time"
 )

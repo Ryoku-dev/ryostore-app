@@ -19,7 +19,7 @@ def run_matrix(helper):
     with tempfile.TemporaryDirectory(prefix="ryostore-content-test-") as directory:
         root = Path(directory)
         env = {k: v for k, v in os.environ.items()
-               if not k.startswith(("RYOKU_", "RYOSTORE_", "RYOMARKET_", "DBUS_", "WAYLAND_"))
+               if not k.startswith(("RYOKU_", "RYOSTORE_", "RYOSTORE_APP_", "DBUS_", "WAYLAND_"))
                and k not in ("DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP")}
         env.update(HOME=directory, PATH=str(root / "bin"),
                    XDG_RUNTIME_DIR=str(root / "runtime"),

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ryoku-dev/ryomarket/internal/metadata"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/metadata"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 )
 
 const appImageCacheVersion = 1
@@ -40,7 +40,7 @@ func AppImageApplications(items []metadata.AppImageItem) []model.Application {
 			AssetPattern: `(?i)\.appimage$`,
 			Official:     false,
 			Verified:     false,
-			Notes:        "Community AppImage catalogue entry. Ryomarket resolves the latest matching GitHub release asset.",
+			Notes:        "Community AppImage catalogue entry. Ryostore resolves the latest matching GitHub release asset.",
 		}
 		if strings.TrimSpace(item.GlibcRequired) != "" || (strings.EqualFold(strings.TrimSpace(item.Libc), "host") && !item.SelfContained) {
 			variant.Libcs = []string{"glibc"}

@@ -1241,7 +1241,7 @@
           "recommended": true,
           "official": true,
           "verified": true,
-          "notes": "Official upstream x86_64 AppImage managed by Ryomarket. · glibc hosts",
+          "notes": "Official upstream x86_64 AppImage managed by Ryostore. · glibc hosts",
           "architectures": [
             "amd64"
           ],
@@ -1266,7 +1266,7 @@
           "recommended": true,
           "official": true,
           "verified": true,
-          "notes": "Official upstream x86_64 AppImage managed by Ryomarket. · glibc hosts",
+          "notes": "Official upstream x86_64 AppImage managed by Ryostore. · glibc hosts",
           "architectures": [
             "amd64"
           ],
@@ -1291,7 +1291,7 @@
           "recommended": true,
           "official": true,
           "verified": true,
-          "notes": "Official upstream x86_64 AppImage managed by Ryomarket. · glibc hosts",
+          "notes": "Official upstream x86_64 AppImage managed by Ryostore. · glibc hosts",
           "architectures": [
             "amd64"
           ],
@@ -1322,7 +1322,7 @@
           "asset_pattern": "^LosslessCut-linux-x86_64\\.AppImage$",
           "official": true,
           "verified": true,
-          "notes": "Official upstream x86_64 AppImage managed by Ryomarket. · glibc hosts",
+          "notes": "Official upstream x86_64 AppImage managed by Ryostore. · glibc hosts",
           "architectures": [
             "amd64"
           ],

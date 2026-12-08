@@ -511,7 +511,6 @@ func TestFlatpakRemoveTargetsTheHoldingInstallation(t *testing.T) {
 	}
 }
 
-
 func TestInstallationFlag(t *testing.T) {
 	for installation, want := range map[string]string{
 		"user": "--user", "system": "--system", "": "--system", "extra": "--installation=extra",

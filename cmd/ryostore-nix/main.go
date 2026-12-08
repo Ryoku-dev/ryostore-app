@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Ryoku-dev/ryomarket/internal/nixconfig"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/nixconfig"
 )
 
 func main() {
 	if len(os.Args) < 2 {
-		fail("usage: ryomarket-nix <supported|setup|has|add|remove|rebuild> [package]")
+		fail("usage: ryostore-nix <supported|setup|has|add|remove|rebuild> [package]")
 	}
 	var err error
 	switch os.Args[1] {

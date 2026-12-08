@@ -12,8 +12,8 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
-	"github.com/Ryoku-dev/ryomarket/internal/catalog"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/catalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 )
 
 func (a *App) softwareEnabled() bool {
@@ -65,7 +65,7 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 	if step == 2 && !a.bootstrapBusy && a.win != nil {
 		if !gtx.Now.Before(a.nixCheckAt) {
 			a.nixCheckAt = gtx.Now.Add(5 * time.Second)
-			if os.Getenv("RYOMARKET_PREVIEW") != "1" && catalog.DiscoverNix() {
+			if os.Getenv("RYOSTORE_APP_PREVIEW") != "1" && catalog.DiscoverNix() {
 				a.startNixBootstrap()
 			}
 		}

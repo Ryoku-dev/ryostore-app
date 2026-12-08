@@ -30,7 +30,7 @@ func TestBundledInstallIntegration(t *testing.T) {
 	for _, variable := range os.Environ() {
 		key, _, _ := strings.Cut(variable, "=")
 		if strings.HasPrefix(key, "RYOKU_") || strings.HasPrefix(key, "RYOSTORE_") ||
-			strings.HasPrefix(key, "RYOMARKET_") || strings.HasPrefix(key, "DBUS_") ||
+			strings.HasPrefix(key, "RYOSTORE_APP_") || strings.HasPrefix(key, "DBUS_") ||
 			strings.HasPrefix(key, "WAYLAND_") || key == "DISPLAY" ||
 			key == "XDG_CURRENT_DESKTOP" || key == "XDG_SESSION_DESKTOP" {
 			t.Setenv(key, "")

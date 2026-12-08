@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"gioui.org/layout"
-	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
 )
 
 type desktopInstallResult struct {
@@ -99,7 +99,7 @@ func (a *App) desktopAction(e desktopcatalog.Entry) desktopActionState {
 		state.removeEnabled = false
 		state.message = a.desktopJobText()
 	}
-	if os.Getenv("RYOMARKET_PREVIEW") == "1" {
+	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
 		state.enabled = false
 		state.removeEnabled = false
 		state.message = "Installation is disabled in this isolated visual preview."

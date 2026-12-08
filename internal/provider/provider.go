@@ -9,7 +9,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 )
 
 type Operation string
@@ -70,7 +70,7 @@ type ExecRunner struct{}
 func (ExecRunner) Run(ctx context.Context, step Step) ([]byte, error) {
 	name := step.Executable
 	args := append([]string(nil), step.Args...)
-	if name == "ryomarket-portable" {
+	if name == "ryostore-portable" {
 		resolved, err := localHelper(name)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", step.Title, err)
@@ -80,7 +80,7 @@ func (ExecRunner) Run(ctx context.Context, step Step) ([]byte, error) {
 	if step.Elevated {
 		program := name
 		var err error
-		if name == "ryomarket-nix" {
+		if name == "ryostore-nix" {
 			program, err = trustedHelper(name)
 		} else if !filepath.IsAbs(name) {
 			program, err = exec.LookPath(name)

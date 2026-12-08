@@ -14,7 +14,7 @@ Item {
     readonly property var starter: Apps.starter(apps, [
         ["firefox","librewolf","zen","chromium","google-chrome"],
         ["org.gnome.Nautilus","thunar","org.kde.dolphin","pcmanfm"],
-        ["ryoku-hub"],["ryostore","ryomarket"],["ryotunes"],
+        ["ryoku-hub"],["ryostore","ryostore-app"],["ryotunes"],
         ["vesktop","discord"],["steam"],["mpv"],["obs-studio","com.obsproject.Studio"],["kitty","foot","alacritty","ghostty"],
         ["org.pulseaudio.pavucontrol"]
     ])

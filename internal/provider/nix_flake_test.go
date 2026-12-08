@@ -2,7 +2,7 @@ package provider
 
 import (
 	"context"
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 	"os"
 	"path/filepath"
 	"testing"
@@ -47,7 +47,7 @@ func TestNixFlakeDetectionRequiresOwnedExecutable(t *testing.T) {
 	if b.Installed(context.Background(), v) {
 		t.Fatal("unmanaged executable counted as installed")
 	}
-	if err := os.WriteFile(filepath.Join(root, "managed-by"), []byte("ryomarket:ryotunes\n"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "managed-by"), []byte("ryostore-app:ryotunes\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if !b.Installed(context.Background(), v) {

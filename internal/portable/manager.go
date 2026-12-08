@@ -90,7 +90,7 @@ func (m *Manager) InstallArchive(ctx context.Context, id, name, entrypoint strin
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp("", "ryomarket-*.tar.gz")
+	tmp, err := os.CreateTemp("", "ryostore-app-*.tar.gz")
 	if err != nil {
 		return err
 	}
@@ -222,7 +222,7 @@ func (m *Manager) Resolve(ctx context.Context, source Source) (string, error) {
 		return "", err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "Ryomarket")
+	req.Header.Set("User-Agent", "Ryostore")
 	resp, err := m.Client.Do(req)
 	if err != nil {
 		return "", err
@@ -301,7 +301,7 @@ func (m *Manager) download(ctx context.Context, url, target string, mode os.File
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "Ryomarket")
+	req.Header.Set("User-Agent", "Ryostore")
 	resp, err := m.Client.Do(req)
 	if err != nil {
 		return err
@@ -319,7 +319,7 @@ func (m *Manager) download(ctx context.Context, url, target string, mode os.File
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
-	file, err := os.CreateTemp(filepath.Dir(target), ".ryomarket-download-*")
+	file, err := os.CreateTemp(filepath.Dir(target), ".ryostore-app-download-*")
 	if err != nil {
 		return err
 	}
@@ -446,22 +446,22 @@ func stateHome() (string, error) {
 
 func appImageRoot() (string, error) {
 	root, err := dataHome()
-	return filepath.Join(root, "ryomarket", "appimages"), err
+	return filepath.Join(root, "ryostore-app", "appimages"), err
 }
 
 func archiveRoot() (string, error) {
 	root, err := dataHome()
-	return filepath.Join(root, "ryomarket", "apps"), err
+	return filepath.Join(root, "ryostore-app", "apps"), err
 }
 
 func desktopPath(id string) (string, error) {
 	root, err := dataHome()
-	return filepath.Join(root, "applications", "ryomarket-"+id+".desktop"), err
+	return filepath.Join(root, "applications", "ryostore-app-"+id+".desktop"), err
 }
 
 func manifestPath(id string) (string, error) {
 	root, err := stateHome()
-	return filepath.Join(root, "ryomarket", "portable", id+".json"), err
+	return filepath.Join(root, "ryostore-app", "portable", id+".json"), err
 }
 
 func writeDesktop(id, name, executable string) error {
@@ -474,7 +474,7 @@ func writeDesktop(id, name, executable string) error {
 	}
 	name = strings.NewReplacer("\n", " ", "\r", " ").Replace(name)
 	executable = strings.NewReplacer(`\`, `\\`, `"`, `\"`, `%`, `%%`).Replace(executable)
-	content := "[Desktop Entry]\nType=Application\nName=" + name + "\nExec=\"" + executable + "\"\nIcon=application-x-executable\nTerminal=false\nCategories=Utility;\nX-Ryomarket-Managed=true\n"
+	content := "[Desktop Entry]\nType=Application\nName=" + name + "\nExec=\"" + executable + "\"\nIcon=application-x-executable\nTerminal=false\nCategories=Utility;\nX-Ryostore-Managed=true\n"
 	return os.WriteFile(path, []byte(content), 0o644)
 }
 
@@ -523,7 +523,7 @@ func ListManifests() ([]Manifest, error) {
 	if err != nil {
 		return nil, err
 	}
-	dir := filepath.Join(root, "ryomarket", "portable")
+	dir := filepath.Join(root, "ryostore-app", "portable")
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil

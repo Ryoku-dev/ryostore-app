@@ -103,7 +103,7 @@ func TestInstalledContentIndependentOfWorkingDirectory(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "subshells", "registry.json"), registry, 0644); err != nil {
 		t.Fatal(err)
 	}
-	exe := filepath.Join(prefix, "bin", "ryomarket")
+	exe := filepath.Join(prefix, "bin", "ryostore-app")
 	found, err := contentRootForExecutable(exe)
 	if err != nil || found != root {
 		t.Fatalf("found %s: %v", found, err)

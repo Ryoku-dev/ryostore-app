@@ -27,11 +27,11 @@ f=p/'ryotunes'; f.write_text('#!/bin/sh\\nexit 0\\n');f.chmod(0o755)
         nix.chmod(0o755)
         self.env = dict(os.environ, PATH=str(tools)+os.pathsep+os.environ['PATH'],
                         XDG_STATE_HOME=str(self.base/'state'), XDG_DATA_HOME=str(self.base/'data'), XDG_BIN_HOME=str(self.base/'commands'),
-                        RYOMARKET_APP_NAME='ryotunes', RYOMARKET_APP_TITLE='Ryotunes',
-                        RYOMARKET_APP_PROGRAM='ryotunes', RYOMARKET_APP_FLAKE='path:/test-source',
-                        RYOMARKET_APP_ICON='/test/icon.png')
-        self.root = self.base/'state/ryomarket/flake-apps/ryotunes'
-        self.desktop = self.base/'data/applications/dev.ryoku.ryomarket.ryotunes.desktop'
+                        RYOSTORE_APP_NAME='ryotunes', RYOSTORE_APP_TITLE='Ryotunes',
+                        RYOSTORE_APP_PROGRAM='ryotunes', RYOSTORE_APP_FLAKE='path:/test-source',
+                        RYOSTORE_APP_ICON='/test/icon.png')
+        self.root = self.base/'state/ryostore-app/flake-apps/ryotunes'
+        self.desktop = self.base/'data/applications/dev.ryoku.ryostore-app.ryotunes.desktop'
 
     def run_installer(self, *args, fail=False):
         env = dict(self.env)

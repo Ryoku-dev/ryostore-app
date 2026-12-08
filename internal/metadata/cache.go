@@ -21,7 +21,7 @@ func appCachePath(id string) string {
 		return ""
 	}
 	sum := sha256.Sum256([]byte(id))
-	return filepath.Join(root, "ryomarket", "appstream", hex.EncodeToString(sum[:])+".json")
+	return filepath.Join(root, "ryostore-app", "appstream", hex.EncodeToString(sum[:])+".json")
 }
 
 func LoadAppCache(id string) (FlathubApp, bool) {

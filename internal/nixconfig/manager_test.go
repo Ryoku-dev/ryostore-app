@@ -32,10 +32,10 @@ func TestApplyRollsBackFailedRebuild(t *testing.T) {
 		effectiveUID, rebuildSystem = oldUID, oldRebuild
 	}()
 
-	modulePath = temp + "/ryomarket.nix"
+	modulePath = temp + "/ryostore-app.nix"
 	configPath = temp + "/configuration.nix"
 	effectiveUID = func() int { return 0 }
-	if err := os.WriteFile(configPath, []byte("{ ... }: { imports = [ ./ryomarket.nix ]; }\n"), 0o644); err != nil {
+	if err := os.WriteFile(configPath, []byte("{ ... }: { imports = [ ./ryostore-app.nix ]; }\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	original := []byte("{ pkgs, ... }:\n\n{\n  environment.systemPackages = with pkgs; [\n    firefox\n  ];\n}\n")
@@ -75,7 +75,7 @@ func TestSetupAddsManagedModuleAndImport(t *testing.T) {
 		effectiveUID, rebuildSystem = oldUID, oldRebuild
 	}()
 
-	modulePath = temp + "/ryomarket.nix"
+	modulePath = temp + "/ryostore-app.nix"
 	configPath = temp + "/configuration.nix"
 	effectiveUID = func() int { return 0 }
 	original := "{ ... }:\n{\n  imports = [\n    ./hardware-configuration.nix\n  ];\n}\n"
@@ -95,7 +95,7 @@ func TestSetupAddsManagedModuleAndImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(config), "./ryomarket.nix") {
+	if !strings.Contains(string(config), "./ryostore-app.nix") {
 		t.Fatalf("setup did not add import:\n%s", config)
 	}
 	module, err := os.ReadFile(modulePath)
@@ -126,7 +126,7 @@ func TestSetupRollsBackFailedRebuild(t *testing.T) {
 		effectiveUID, rebuildSystem = oldUID, oldRebuild
 	}()
 
-	modulePath = temp + "/ryomarket.nix"
+	modulePath = temp + "/ryostore-app.nix"
 	configPath = temp + "/configuration.nix"
 	effectiveUID = func() int { return 0 }
 	original := []byte("{ ... }:\n{\n  imports = [\n    ./hardware-configuration.nix\n  ];\n}\n")
@@ -169,7 +169,7 @@ func TestSetupRefusesInlineImportsList(t *testing.T) {
 		effectiveUID, rebuildSystem = oldUID, oldRebuild
 	}()
 
-	modulePath = temp + "/ryomarket.nix"
+	modulePath = temp + "/ryostore-app.nix"
 	configPath = temp + "/configuration.nix"
 	effectiveUID = func() int { return 0 }
 	if err := os.WriteFile(configPath, []byte("{ ... }: { imports = [ ./hardware.nix ]; }\n"), 0o644); err != nil {

@@ -7,9 +7,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Ryoku-dev/ryomarket/internal/desktopcatalog"
-	"github.com/Ryoku-dev/ryomarket/internal/ui"
-	"github.com/Ryoku-dev/ryomarket/internal/updater"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/ui"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/updater"
 )
 
 var version = "development"

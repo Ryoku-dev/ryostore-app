@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Ryoku-dev/ryomarket/internal/model"
+	"github.com/Ryoku-dev/ryostore-attempt-3/internal/model"
 )
 
 type commandBackend struct {
@@ -224,7 +224,7 @@ func flatpakBootstrap(distro model.Distro) (Step, error) {
 	case model.DistroVoid:
 		return Step{"Install Flatpak", "xbps-install", []string{"-Sy", "flatpak"}, true}, nil
 	default:
-		return Step{}, fmt.Errorf("Flatpak is not installed and Ryomarket cannot bootstrap it on %s", distro.DisplayName())
+		return Step{}, fmt.Errorf("Flatpak is not installed and Ryostore cannot bootstrap it on %s", distro.DisplayName())
 	}
 }
 
@@ -314,20 +314,20 @@ func nixProfileElementsContain(elements map[string]nixProfileElement, packageNam
 
 func NixConfig() Backend {
 	return commandBackend{
-		kind: model.ProviderNixConfig, binary: "ryomarket-nix",
+		kind: model.ProviderNixConfig, binary: "ryostore-nix",
 		available: func() bool {
-			helper, err := trustedHelper("ryomarket-nix")
+			helper, err := trustedHelper("ryostore-nix")
 			return err == nil && exec.Command(helper, "supported").Run() == nil
 		},
 		install: func(v model.Variant) Step {
-			return Step{"Add " + v.Package + " to NixOS configuration", "ryomarket-nix", []string{"add", v.Package}, true}
+			return Step{"Add " + v.Package + " to NixOS configuration", "ryostore-nix", []string{"add", v.Package}, true}
 		},
 		remove: func(v model.Variant) Step {
-			return Step{"Remove " + v.Package + " from NixOS configuration", "ryomarket-nix", []string{"remove", v.Package}, true}
+			return Step{"Remove " + v.Package + " from NixOS configuration", "ryostore-nix", []string{"remove", v.Package}, true}
 		},
-		update: func(v model.Variant) Step { return Step{"Rebuild NixOS", "ryomarket-nix", []string{"rebuild"}, true} },
+		update: func(v model.Variant) Step { return Step{"Rebuild NixOS", "ryostore-nix", []string{"rebuild"}, true} },
 		isInstalled: func(ctx context.Context, v model.Variant) bool {
-			helper, err := trustedHelper("ryomarket-nix")
+			helper, err := trustedHelper("ryostore-nix")
 			return err == nil && exec.CommandContext(ctx, helper, "has", v.Package).Run() == nil
 		},
 	}
@@ -351,7 +351,7 @@ func (b portableBackend) AvailableVariant(v model.Variant) bool {
 	return true
 }
 func (b portableBackend) Available() bool {
-	helper, err := localHelper("ryomarket-portable")
+	helper, err := localHelper("ryostore-portable")
 	return err == nil && exec.Command(helper, "supported").Run() == nil
 }
 func (b portableBackend) Installed(ctx context.Context, v model.Variant) bool {
@@ -362,14 +362,14 @@ func (b portableBackend) Installed(ctx context.Context, v model.Variant) bool {
 	if b.kind == model.ProviderUpstream {
 		kind = "archive"
 	}
-	helper, err := localHelper("ryomarket-portable")
+	helper, err := localHelper("ryostore-portable")
 	return err == nil && exec.CommandContext(ctx, helper, "installed", kind, v.Package).Run() == nil
 }
 func (b portableBackend) UpdateAvailable(ctx context.Context, v model.Variant) bool {
 	if !b.AvailableVariant(v) || v.ReleaseRepo == "" {
 		return false
 	}
-	helper, helperErr := localHelper("ryomarket-portable")
+	helper, helperErr := localHelper("ryostore-portable")
 	if helperErr != nil {
 		return false
 	}
@@ -393,19 +393,19 @@ func (b portableBackend) Plan(app model.Application, distro model.Distro, v mode
 	var step Step
 	switch op {
 	case Remove:
-		step = Step{"Remove " + app.Name, "ryomarket-portable", []string{"remove", v.Package}, false}
+		step = Step{"Remove " + app.Name, "ryostore-portable", []string{"remove", v.Package}, false}
 	case Install, Update:
 		verb := "install"
 		if op == Update {
 			verb = "update"
 		}
 		if b.kind == model.ProviderAppImage {
-			step = Step{operationLabel(verb) + " " + app.Name, "ryomarket-portable", []string{verb + "-appimage", v.Package, app.Name, v.SourceURL, v.ReleaseRepo, v.AssetPattern}, false}
+			step = Step{operationLabel(verb) + " " + app.Name, "ryostore-portable", []string{verb + "-appimage", v.Package, app.Name, v.SourceURL, v.ReleaseRepo, v.AssetPattern}, false}
 		} else {
 			if v.Entrypoint == "" {
 				return Plan{}, fmt.Errorf("upstream archive recipe is missing an entrypoint")
 			}
-			step = Step{operationLabel(verb) + " " + app.Name, "ryomarket-portable", []string{verb + "-archive", v.Package, app.Name, v.Entrypoint, v.SourceURL, v.ReleaseRepo, v.AssetPattern}, false}
+			step = Step{operationLabel(verb) + " " + app.Name, "ryostore-portable", []string{verb + "-archive", v.Package, app.Name, v.Entrypoint, v.SourceURL, v.ReleaseRepo, v.AssetPattern}, false}
 		}
 	default:
 		return Plan{}, fmt.Errorf("unknown operation %q", op)

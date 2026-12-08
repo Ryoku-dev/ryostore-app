@@ -1,5 +1,5 @@
 {
-  description = "Ryomarket desktop application and development environment";
+  description = "Ryostore desktop application and development environment";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -19,14 +19,14 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          ryomarket = pkgs.callPackage ./nix/package.nix {
+          ryostore-app = pkgs.callPackage ./nix/package.nix {
             sourceRevision = self.rev or "development";
             appsFlakeRef = "path:${self.outPath}?narHash=${builtins.replaceStrings [ "+" "=" ] [ "%2B" "%3D" ] self.narHash}";
           };
         in
         {
-          default = ryomarket;
-          inherit ryomarket;
+          default = ryostore-app;
+          inherit ryostore-app;
           ryostore-hyperion = pkgs.callPackage ./nix/package.nix {
             sourceRevision = self.rev or "development";
             hyperionEdition = true;
@@ -37,7 +37,7 @@
             inherit pkgs;
             flakeRef = "path:${self.outPath}?narHash=${builtins.replaceStrings [ "+" "=" ] [ "%2B" "%3D" ] self.narHash}";
           })) // {
-          ryomarket-nix-helper = ryomarket.nixHelper;
+          ryostore-nix-helper = ryostore-app.nixHelper;
         }
       );
     in
@@ -48,8 +48,8 @@
       apps = forAllSystems (system: {
         default = {
           type = "app";
-          program = "${packagesFor.${system}.default}/bin/ryomarket";
-          meta.description = "Launch Ryomarket";
+          program = "${packagesFor.${system}.default}/bin/ryostore-app";
+          meta.description = "Launch Ryostore";
         };
       } // nixpkgs.lib.optionalAttrs (system == "x86_64-linux")
         (nixpkgs.lib.genAttrs [ "ryotunes" "ryomanager" "ryoport" "waifu2x-ncnn-vulkan" "qmk-hid" "install-ryotunes" "install-ryomanager" "install-ryoport" ]
@@ -62,21 +62,21 @@
           package = packagesFor.${system}.default;
         in
         {
-          ryomarket = package;
-          package-layout = pkgs.runCommand "ryomarket-package-layout" { } ''
-            test -x ${package}/bin/ryomarket
+          ryostore-app = package;
+          package-layout = pkgs.runCommand "ryostore-app-package-layout" { } ''
+            test -x ${package}/bin/ryostore-app
             test -x ${package}/bin/ryostore-content
             test -f ${package.content}/share/ryostore/subshells/registry.json
-            test -x ${package}/bin/ryomarket-portable
-            test ! -e ${package}/bin/ryomarket-nix
-            test -x ${package.nixHelper}/bin/ryomarket-nix
-            test -f ${package}/share/applications/dev.ryoku.Ryomarket.desktop
-            test -f ${package}/share/metainfo/dev.ryoku.Ryomarket.metainfo.xml
-            test -f ${package}/share/icons/hicolor/scalable/apps/dev.ryoku.Ryomarket.svg
+            test -x ${package}/bin/ryostore-portable
+            test ! -e ${package}/bin/ryostore-nix
+            test -x ${package.nixHelper}/bin/ryostore-nix
+            test -f ${package}/share/applications/dev.ryoku.Ryostore.desktop
+            test -f ${package}/share/metainfo/dev.ryoku.Ryostore.metainfo.xml
+            test -f ${package}/share/icons/hicolor/scalable/apps/dev.ryoku.Ryostore.svg
             touch "$out"
           '';
         } // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
-          optional-app-layout = pkgs.runCommand "ryomarket-optional-app-layout" { } ''
+          optional-app-layout = pkgs.runCommand "ryostore-app-optional-app-layout" { } ''
             test -x ${packagesFor.${system}.ryotunes}/bin/ryotunes
             test -x ${packagesFor.${system}.ryomanager}/bin/ryomanager
             test -x ${packagesFor.${system}.ryoport}/bin/ryoport

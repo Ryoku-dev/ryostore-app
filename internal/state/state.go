@@ -40,6 +40,7 @@ type SourceChoices struct {
 func DefaultSources() SourceChoices { return SourceChoices{true, true, true, true} }
 
 type Data struct {
+	SourcesExplicit   bool               `json:"sources_explicit,omitempty"`
 	Sources           *SourceChoices     `json:"sources,omitempty"`
 	WelcomeDone       bool               `json:"welcome_done,omitempty"`
 	Appearance        Appearance         `json:"appearance,omitempty"`

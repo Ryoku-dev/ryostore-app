@@ -22,24 +22,10 @@ func (a *App) preferences(gtx layout.Context) layout.Dimensions {
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			sections := []layout.Widget{
 				func(gtx layout.Context) layout.Dimensions {
-					return a.settingsGroup(gtx, "Ryostore updates", a.updatePreferences)
+					return a.settingsGroup(gtx, "Marketplace access", a.sourcePreferences)
 				},
 				func(gtx layout.Context) layout.Dimensions {
-					if a.setupEdit.Clicked(gtx) {
-						a.loadSetupChoices()
-						a.welcome = true
-						a.view = viewWelcome
-						a.welcomeStep = 0
-					}
-					return a.settingsGroup(gtx, "Marketplace access", func(gtx layout.Context) layout.Dimensions {
-						choices := a.sourceChoices()
-						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-							layout.Rigid(heading(a.theme, 16, "Your marketplace", colors.bright).Layout),
-							layout.Rigid(layout.Spacer{Height: 8}.Layout),
-							layout.Rigid(label(a.theme, 13, "Customisation: "+choose(choices.Customisations, "Enabled", "Disabled")+" · Software: "+choose(a.softwareEnabled(), "Enabled", "Disabled"), colors.subtle).Layout),
-							layout.Rigid(layout.Spacer{Height: 16}.Layout),
-							layout.Rigid(button(a.theme, &a.setupEdit, "Change setup", true).Layout))
-					})
+					return a.settingsGroup(gtx, "Ryostore updates", a.updatePreferences)
 				},
 				func(gtx layout.Context) layout.Dimensions {
 					return a.settingsGroup(gtx, "Appearance", func(gtx layout.Context) layout.Dimensions {
@@ -51,6 +37,9 @@ func (a *App) preferences(gtx layout.Context) layout.Dimensions {
 					})
 				},
 				func(gtx layout.Context) layout.Dimensions {
+					if !a.softwareEnabled() {
+						return layout.Dimensions{}
+					}
 					return a.settingsGroup(gtx, "Installation", a.providerPreferences)
 				},
 				func(gtx layout.Context) layout.Dimensions {
@@ -171,7 +160,12 @@ func (a *App) providerPreferences(gtx layout.Context) layout.Dimensions {
 	if a.preferenceButtons == nil {
 		a.preferenceButtons = map[string]*widget.Clickable{}
 	}
-	kinds := []model.ProviderKind{"", model.ProviderNixFlake, model.ProviderFlatpak, model.ProviderNixConfig, model.ProviderNixProfile}
+	kinds := []model.ProviderKind{""}
+	for _, kind := range []model.ProviderKind{model.ProviderNixFlake, model.ProviderFlatpak, model.ProviderNixConfig, model.ProviderNixProfile} {
+		if a.providerEnabled(kind) || (kind == model.ProviderNixProfile && a.sourceChoices().Apps) {
+			kinds = append(kinds, kind)
+		}
+	}
 	a.updatePreferenceSelection(gtx, kinds)
 	cols := 2
 	if gtx.Constraints.Max.X < gtx.Dp(650) {

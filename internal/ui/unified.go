@@ -63,7 +63,7 @@ func softwareViewLabel(source string) string {
 func (a *App) sourceChoices() state.SourceChoices {
 	if a.state != nil && a.state.Data.Sources != nil {
 		choices := *a.state.Data.Sources
-		if choices.Nix && a.selected != model.DistroNixOS {
+		if !a.state.Data.SourcesExplicit && choices.Nix && a.selected != model.DistroNixOS {
 			choices.Apps = true
 		}
 		return choices
@@ -85,6 +85,7 @@ func (a *App) finishSetup() {
 
 	previous := a.state.Data
 	a.state.Data.Sources = &next
+	a.state.Data.SourcesExplicit = true
 	a.state.Data.WelcomeDone = true
 	if err := a.state.Save(); err != nil {
 		a.state.Data = previous
@@ -173,13 +174,13 @@ func (a *App) marketNavGroups() []navGroupSpec {
 		addGroup("group:custom", "Customisation", children)
 	}
 	var library []marketNavNode
-	if a.softwareEnabled() || len(a.installedApps) > 0 {
+	if a.softwareEnabled() {
 		library = append(library,
 			marketNavNode{nav: marketNav{id: viewInstalled, title: "Installed apps", depth: 1}},
 			marketNavNode{nav: marketNav{id: viewUpdates, title: "Updates", depth: 1}},
 		)
 	}
-	if choices.Customisations || len(a.desktopReceipts) > 0 {
+	if choices.Customisations {
 		library = append(library, marketNavNode{nav: marketNav{id: "desktop:installed", title: "Installed desktop", depth: 1}})
 	}
 	addGroup("group:library", "Library", library)
@@ -187,7 +188,10 @@ func (a *App) marketNavGroups() []navGroupSpec {
 }
 
 func (a *App) marketNavigation() []marketNav {
-	rows := []marketNav{{id: viewDiscover, title: "Discover"}}
+	var rows []marketNav
+	if a.marketplaceEnabled() {
+		rows = append(rows, marketNav{id: viewDiscover, title: "Discover"})
+	}
 	for _, g := range a.marketNavGroups() {
 		rows = append(rows, g.head)
 		if !g.head.expanded {
@@ -227,7 +231,10 @@ func (a *App) navGroupProgress(gtx layout.Context, id string, open bool) float32
 }
 
 func (a *App) animatedMarketNavigation(gtx layout.Context) []animatedNavRow {
-	rows := []animatedNavRow{{nav: marketNav{id: viewDiscover, title: "Discover"}, scale: 1}}
+	var rows []animatedNavRow
+	if a.marketplaceEnabled() {
+		rows = append(rows, animatedNavRow{nav: marketNav{id: viewDiscover, title: "Discover"}, scale: 1})
+	}
 	for _, g := range a.marketNavGroups() {
 		groupScale := a.navGroupProgress(gtx, g.head.id, g.head.expanded)
 		rows = append(rows, animatedNavRow{nav: g.head, scale: 1, expandProgress: groupScale})
@@ -433,12 +440,12 @@ func (a *App) navRowDecoration(row marketNav) (numeral, gloss, trailing string, 
 		holds = a.navGroupHoldsSelection("more-components")
 		trailing = fmt.Sprintf("%d", len(desktopcatalog.Categories[7:]))
 	case viewInstalled:
-		if len(a.installedApps) > 0 {
-			trailing = fmt.Sprintf("%d", len(a.installedApps))
+		if a.visibleInstalledCount(false) > 0 {
+			trailing = fmt.Sprintf("%d", a.visibleInstalledCount(false))
 		}
 	case viewUpdates:
-		if len(a.updateApps) > 0 {
-			trailing = fmt.Sprintf("%d", len(a.updateApps))
+		if a.visibleInstalledCount(true) > 0 {
+			trailing = fmt.Sprintf("%d", a.visibleInstalledCount(true))
 			trailingLit = true
 		}
 	case "desktop:installed":
@@ -614,7 +621,7 @@ func (a *App) treeRow(gtx layout.Context, click *widget.Clickable, animRow anima
 
 func (a *App) desktopPage(gtx layout.Context) layout.Dimensions {
 	if !a.sourceChoices().Customisations {
-		return a.empty(gtx, "Customisation disabled", "Enable customisations in Preferences.")
+		return layout.Dimensions{}
 	}
 	if a.desktopSelected != "" {
 		for _, entry := range a.desktopEntries {
@@ -687,6 +694,9 @@ func (a *App) desktopArtwork(gtx layout.Context, e desktopcatalog.Entry, height 
 }
 
 func (a *App) openDesktopEntry(e desktopcatalog.Entry, now time.Time) {
+	if !a.sourceChoices().Customisations {
+		return
+	}
 	if a.view != viewCreators && (!isDesktopView(a.view) || a.view == "desktop:installed") {
 		a.navigate(desktopPrefix + e.Category)
 	}

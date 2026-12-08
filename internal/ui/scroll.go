@@ -16,8 +16,9 @@ import (
 const scrollGain = 3
 
 // scrollList lays out a vertical list whose scrolling is scrollGain times
-// faster. The handler sits over the list, so it takes the wheel events the
-// list's own gesture would have taken, and moves the list's offset itself.
+// faster. A pass-through handler over the list takes the wheel events (its
+// range is unbounded, so the list's own gesture gets none) and moves the
+// offset itself; presses and clicks pass through to the widgets beneath.
 func (a *App) scrollList(gtx layout.Context, l *layout.List, n int, w layout.ListElement) layout.Dimensions {
 	if l.Axis == layout.Vertical {
 		moved := 0
@@ -38,6 +39,9 @@ func (a *App) scrollList(gtx layout.Context, l *layout.List, n int, w layout.Lis
 	}
 	dims := l.Layout(gtx, n, w)
 	if l.Axis == layout.Vertical {
+		// pass-through: the list's own gesture keeps the wheel and every press
+		// and click reaches the widgets underneath
+		defer pointer.PassOp{}.Push(gtx.Ops).Pop()
 		defer clip.Rect(image.Rectangle{Max: dims.Size}).Push(gtx.Ops).Pop()
 		event.Op(gtx.Ops, l)
 	}

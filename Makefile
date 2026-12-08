@@ -38,7 +38,7 @@ install: build
 	install -Dm755 build/ryostore-portable $(BINDIR)/ryostore-portable
 	install -Dm644 packaging/dev.ryoku.Ryostore.desktop $(DATADIR)/applications/dev.ryoku.Ryostore.desktop
 	install -Dm644 packaging/dev.ryoku.Ryostore.metainfo.xml $(DATADIR)/metainfo/dev.ryoku.Ryostore.metainfo.xml
-	install -Dm644 assets/ryostore-app.svg $(DATADIR)/icons/hicolor/scalable/apps/dev.ryoku.Ryostore.svg
+	install -Dm644 assets/ryostore.svg $(DATADIR)/icons/hicolor/scalable/apps/dev.ryoku.Ryostore.svg
 
 uninstall:
 	rm -f $(BINDIR)/ryostore-content

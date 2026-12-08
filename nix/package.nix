@@ -76,7 +76,7 @@ buildGoModule rec {
       "$out/share/applications/dev.ryoku.Ryostore.desktop"
     install -Dm644 packaging/dev.ryoku.Ryostore.metainfo.xml \
       "$out/share/metainfo/dev.ryoku.Ryostore.metainfo.xml"
-    install -Dm644 assets/ryostore-app.svg \
+    install -Dm644 assets/ryostore.svg \
       "$out/share/icons/hicolor/scalable/apps/dev.ryoku.Ryostore.svg"
 
     install -Dm755 "$out/bin/ryostore-nix" \

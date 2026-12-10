@@ -26,7 +26,7 @@ func (a *App) browse(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 				layout.Rigid(a.categoryControls),
 				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-					if len(a.discoverApps) == 0 {
+					if len(a.discoverApps) == 0 && len(a.communityPromotions()) == 0 {
 						return a.empty(gtx, "No matches", "Try a different name, category or source.")
 					}
 					return a.appGrid(gtx, a.discoverApps)

@@ -77,3 +77,43 @@ func TestFastfetchIdentityAndReceiptIsolation(t *testing.T) {
 		}
 	}
 }
+
+func TestStorefrontBarsAndSubshellsAreSeparate(t *testing.T) {
+	entries, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bars := map[string]bool{
+		"chroma": true, "dynamic-island": true, "karuma": true, "orbit": true, "qsbar": true, "ricelin": true, "sukunabikona": true,
+	}
+	shells := map[string]bool{
+		"arcane": true, "caelestia": true, "end-4-pc": true, "glasspane": true, "gokko": true, "hakuspace": true, "ii-p3drovfx": true, "imi": true, "iris": true, "lumania": true, "minflair": true, "nomarchy": true, "oxta": true, "python": true, "tansu": true,
+	}
+	for category, want := range map[string]map[string]bool{"bar": bars, "subshells": shells} {
+		got := BrowseFilter(entries, category, "")
+		if len(got) != len(want) {
+			t.Fatalf("%s has %d listings, want %d", category, len(got), len(want))
+		}
+		for _, e := range got {
+			if !want[e.Release.ID] {
+				t.Fatalf("unexpected %s in %s", e.Release.ID, category)
+			}
+			if len(BrowseFilter(entries, category, e.Release.Name)) == 0 {
+				t.Fatalf("search lost %s", e.Name)
+			}
+		}
+	}
+	for _, e := range BrowseFilter(entries, "", "") {
+		if (e.Category == "subshells" && bars[e.Release.ID]) || (e.Category == "bar" && shells[e.Release.ID]) {
+			t.Fatalf("duplicate storefront listing: %s", e.ID())
+		}
+	}
+	for _, category := range []string{"colorscheme", "launcher", "desktopWidgets", "dock", "fastfetch", "preset"} {
+		if len(BrowseFilter(entries, category, "")) != len(Filter(entries, category, "")) {
+			t.Fatalf("changed unrelated category %s", category)
+		}
+	}
+	if len(Filter(entries, "bar", "glasspane")) != 1 || len(Filter(entries, "subshells", "orbit")) != 1 {
+		t.Fatal("underlying install and receipt entries were lost")
+	}
+}

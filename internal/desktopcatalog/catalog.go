@@ -296,12 +296,12 @@ func BrowseFilter(entries []Entry, category, query string) []Entry {
 		switch e.Category {
 		case "subshells":
 			switch e.Release.ID {
-			case "chroma", "dynamic-island", "karuma", "orbit", "qsbar", "ricelin", "sukunabikona":
+			case "chroma", "dynamic-island", "karuma", "orbit", "qsbar", "ricelin":
 				continue
 			}
 		case "bar":
 			switch e.Release.ID {
-			case "arcane", "end-4-pc", "glasspane", "gokko", "hakuspace", "ii-p3drovfx", "imi", "iris", "lumania", "minflair", "nomarchy", "oxta", "python", "tansu":
+			case "arcane", "end-4-pc", "glasspane", "gokko", "hakuspace", "ii-p3drovfx", "imi", "iris", "lumania", "minflair", "nomarchy", "oxta", "python", "tansu", "sukunabikona":
 				continue
 			}
 		}

@@ -113,12 +113,32 @@
   },
   "sukunabikona": {
     "desktop": [
-      "media/sukunabikona/sidebar.png",
-      "media/sukunabikona/desktop-bar.png"
+      "media/sukunabikona/adaptive/cover.webp",
+      "media/sukunabikona/adaptive/0-rail.webp",
+      "media/sukunabikona/adaptive/0-compact.webp",
+      "media/sukunabikona/adaptive/1-rail.webp",
+      "media/sukunabikona/adaptive/1-compact.webp",
+      "media/sukunabikona/adaptive/2-rail.webp",
+      "media/sukunabikona/adaptive/2-compact.webp",
+      "media/sukunabikona/adaptive/3-rail.webp",
+      "media/sukunabikona/adaptive/3-compact.webp",
+      "media/sukunabikona/adaptive/4-rail.webp",
+      "media/sukunabikona/adaptive/4-compact.webp",
+      "media/sukunabikona/adaptive/picker.webp"
     ],
     "bar": [
-      "media/sukunabikona/desktop-bar.png",
-      "media/sukunabikona/sidebar.png"
+      "media/sukunabikona/adaptive/cover.webp",
+      "media/sukunabikona/adaptive/0-rail.webp",
+      "media/sukunabikona/adaptive/0-compact.webp",
+      "media/sukunabikona/adaptive/1-rail.webp",
+      "media/sukunabikona/adaptive/1-compact.webp",
+      "media/sukunabikona/adaptive/2-rail.webp",
+      "media/sukunabikona/adaptive/2-compact.webp",
+      "media/sukunabikona/adaptive/3-rail.webp",
+      "media/sukunabikona/adaptive/3-compact.webp",
+      "media/sukunabikona/adaptive/4-rail.webp",
+      "media/sukunabikona/adaptive/4-compact.webp",
+      "media/sukunabikona/adaptive/picker.webp"
     ]
   },
   "caelestia": {

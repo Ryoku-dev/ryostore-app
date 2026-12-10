@@ -639,7 +639,7 @@ func (a *App) desktopPage(gtx layout.Context) layout.Dimensions {
 		a.desktopList.Position = layout.Position{}
 		a.lastQuery = a.query.Text()
 	}
-	entries := desktopcatalog.Filter(a.desktopEntries, category, a.query.Text())
+	entries := desktopcatalog.BrowseFilter(a.desktopEntries, category, a.query.Text())
 	if len(entries) == 0 {
 		return a.empty(gtx, "No matches", "Try another name.")
 	}

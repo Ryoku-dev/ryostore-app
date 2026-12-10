@@ -34,6 +34,7 @@ func Load() (*Catalog, error) {
 		return nil, fmt.Errorf("decode catalog: %w", err)
 	}
 	apps = append(apps, RyokuApplications()...)
+	apps = append(apps, CommunityApplications()...)
 	c := &Catalog{
 		apps: apps, searchText: make([]string, len(apps)), searchName: make([]string, len(apps)), providerMasks: make([]uint16, len(apps)),
 		byID: make(map[string]int, len(apps)), byProvider: map[string]int{},
@@ -533,6 +534,9 @@ func (c *Catalog) Categories(d model.Distro) []string {
 }
 
 func (c *Catalog) indexProviders(index int, app model.Application) {
+	if app.Ecosystem != nil && app.Ecosystem.Independent {
+		return
+	}
 	for _, variants := range app.Variants {
 		for _, variant := range variants {
 			if strings.TrimSpace(variant.Package) == "" {

@@ -69,6 +69,9 @@ func (a *App) providerEnabled(kind model.ProviderKind) bool {
 }
 
 func (a *App) variantEnabled(variant model.Variant) bool {
+	if catalog.CommunityVariant(variant) {
+		return a.sourceChoices().Apps
+	}
 	if variant.Official && variant.FlakeRef == catalog.HyperionAppsFlake {
 		return a.sourceChoices().Apps
 	}
@@ -167,11 +170,16 @@ func (a *App) methodOption(gtx layout.Context, item model.Application, index int
 				return cutPanel(gtx, bg, border, 8, func(gtx layout.Context) layout.Dimensions {
 					return layout.UniformInset(unit.Dp(13)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 						detail := methodDescription(variant.Kind)
+						name := methodName(variant.Kind)
+						if catalog.CommunityVariant(variant) {
+							name = "Upstream Nix flake"
+							detail = "Install directly from the developer’s flake into your user Nix profile."
+						}
 						if !available {
 							detail = "Not available on this system."
 						}
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-							layout.Rigid(heading(a.theme, unit.Sp(14), methodName(variant.Kind), chooseColor(available, colors.bright, colors.subtle)).Layout),
+							layout.Rigid(heading(a.theme, unit.Sp(14), name, chooseColor(available, colors.bright, colors.subtle)).Layout),
 							layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
 							layout.Rigid(label(a.theme, unit.Sp(12), detail, colors.subtle).Layout),
 						)

@@ -35,7 +35,7 @@ type imageResult struct {
 	ok    bool
 }
 
-//go:embed assets/*.png
+//go:embed assets/*.png assets/community/*.png assets/community/*.jpg
 var officialIcons embed.FS
 
 var mediaSlots = make(chan struct{}, 4)
@@ -48,7 +48,11 @@ func (a *App) loadIcon(item model.Application) {
 		if _, ok := a.artwork(appID); ok {
 			return
 		}
-		data, err := officialIcons.ReadFile("assets/" + strings.TrimPrefix(appID, "ryoku:") + ".png")
+		name := "assets/" + strings.TrimPrefix(appID, "ryoku:") + ".png"
+		if item.Ecosystem.Independent {
+			name = "assets/community/" + strings.TrimPrefix(appID, "community:") + ".png"
+		}
+		data, err := officialIcons.ReadFile(name)
 		if err == nil {
 			decoded, _, err := image.Decode(bytes.NewReader(data))
 			if err == nil {
@@ -362,6 +366,10 @@ func (a *App) loadLocalPreview(id string) {
 		names = []string{"ryotunes-home.png", "ryotunes-now-playing.png", "ryotunes-radio.png", "ryotunes-settings.png"}
 	case "ryoku:ryomanager":
 		names = []string{"ryomanager-performance.png", "ryomanager-processes.png", "ryomanager-system.png"}
+	case "community:tendril":
+		names = []string{"community/tendril-dashboard.png", "community/tendril-repositories.png", "community/tendril-actions.png", "community/tendril-neovim.png", "community/tendril-terminal.png", "community/tendril-appearance.png"}
+	case "community:valen":
+		names = []string{"community/valen-desktop.jpg", "community/valen-player.jpg", "community/valen-studio.jpg", "community/valen-library.jpg"}
 	}
 	for index, name := range names {
 		if _, ok := a.screenshot(id, index); ok {

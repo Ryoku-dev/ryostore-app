@@ -286,3 +286,26 @@ func Filter(entries []Entry, category, query string) []Entry {
 	}
 	return out
 }
+
+// BrowseFilter keeps standalone bars and full subshells in their own storefront
+// categories without discarding installable components or receipt identities.
+func BrowseFilter(entries []Entry, category, query string) []Entry {
+	results := Filter(entries, category, query)
+	out := results[:0]
+	for _, e := range results {
+		switch e.Category {
+		case "subshells":
+			switch e.Release.ID {
+			case "chroma", "dynamic-island", "karuma", "orbit", "qsbar", "ricelin", "sukunabikona":
+				continue
+			}
+		case "bar":
+			switch e.Release.ID {
+			case "arcane", "end-4-pc", "glasspane", "gokko", "hakuspace", "ii-p3drovfx", "imi", "iris", "lumania", "minflair", "nomarchy", "oxta", "python", "tansu":
+				continue
+			}
+		}
+		out = append(out, e)
+	}
+	return out
+}

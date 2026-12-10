@@ -99,6 +99,7 @@ type Variant struct {
 }
 
 type EcosystemInfo struct {
+	Independent   bool   `json:"independent,omitempty"`
 	Status        string `json:"status"`
 	Reason        string `json:"reason"`
 	PackageOutput string `json:"package_output,omitempty"`

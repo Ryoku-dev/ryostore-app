@@ -12,6 +12,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
@@ -106,6 +107,9 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 	if hasVariant {
 		activeVariant = variants[selected]
 		sourceLabel = strings.ToUpper(methodName(activeVariant.Kind))
+		if catalog.CommunityVariant(activeVariant) {
+			sourceLabel = "UPSTREAM NIX FLAKE"
+		}
 	} else if item.Ecosystem != nil && !item.Supports(a.selected) {
 		sourceLabel = strings.ToUpper(item.Ecosystem.Status)
 	}
@@ -192,6 +196,9 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 		return cutPanel(gtx, colors.surface, mediaBorder(), 8, func(gtx layout.Context) layout.Dimensions {
 			return layout.UniformInset(unit.Dp(16)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				statusText := "Available"
+				if item.Ecosystem != nil && item.Ecosystem.Independent && item.Supports(a.selected) && !a.service.VariantAvailable(a.selected, item.Variants[a.selected][0]) {
+					statusText = "Requires Nix"
+				}
 				statusFg := colors.subtle
 				statusBg := colors.surface2
 				if installed {
@@ -215,6 +222,9 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 							return layout.Dimensions{}
 						}
 						pkg := activeVariant.Package
+						if catalog.CommunityVariant(activeVariant) {
+							pkg = activeVariant.ProfileName
+						}
 						if activeVariant.Version != "" {
 							pkg += " · v" + activeVariant.Version
 						}
@@ -226,10 +236,26 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 					}),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(14)}.Layout),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						if item.Ecosystem != nil && item.Ecosystem.Independent && !item.Supports(a.selected) {
+							if a.actionButton.Clicked(gtx) {
+								openLink(item.Homepage)
+							}
+							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+								layout.Rigid(label(a.theme, 12, item.Ecosystem.Reason, colors.subtle).Layout),
+								layout.Rigid(layout.Spacer{Height: 12}.Layout),
+								layout.Rigid(button(a.theme, &a.actionButton, "View project on GitHub", true).Layout),
+							)
+						}
 						if item.Ecosystem != nil && !item.Supports(a.selected) {
 							return label(a.theme, unit.Sp(12), item.Ecosystem.Reason, colors.subtle).Layout(gtx)
 						}
 						return a.actionArea(gtx, item, selected)
+					}),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						if item.Ecosystem != nil && item.Ecosystem.Independent && item.Supports(a.selected) {
+							return layout.Inset{Top: 10}.Layout(gtx, label(a.theme, 12, "Independent project by "+item.Developer+". Requires the Nix package manager.", colors.subtle).Layout)
+						}
+						return layout.Dimensions{}
 					}),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						return a.transactionState(gtx, item)
@@ -248,13 +274,15 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 		if host == "" {
 			host = "LINUX"
 		}
+		facts := []kit.Fact{
+			{Label: "Category", Value: catLabel},
+			{Label: "Developer", Value: dev},
+		}
+		if item.Ecosystem == nil || !item.Ecosystem.Independent {
+			facts = append(facts, kit.Fact{Label: "Source", Value: sourceLabel, Mono: true}, kit.Fact{Label: "Host", Value: host, Mono: true})
+		}
 		return cutPanel(gtx, colors.surface, colors.line, 8, func(gtx layout.Context) layout.Dimensions {
-			return layout.UniformInset(unit.Dp(14)).Layout(gtx, kit.Facts(sharedTheme, []kit.Fact{
-				{Label: "Category", Value: catLabel},
-				{Label: "Developer", Value: dev},
-				{Label: "Source", Value: sourceLabel, Mono: true},
-				{Label: "Host", Value: host, Mono: true},
-			}))
+			return layout.UniformInset(unit.Dp(14)).Layout(gtx, kit.Facts(sharedTheme, facts))
 		})
 	}
 

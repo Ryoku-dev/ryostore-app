@@ -250,7 +250,7 @@ func nixArgs(args ...string) []string {
 }
 
 func NixProfile() Backend {
-	return commandBackend{
+	return communityNixProfile{commandBackend{
 		kind: model.ProviderNixProfile, binary: "nix",
 		install: func(v model.Variant) Step {
 			return Step{"Add " + v.Package + " to Nix profile", "nix", nixArgs("profile", "add", nixInstallable(v)), false}
@@ -267,7 +267,7 @@ func NixProfile() Backend {
 			out, err := exec.CommandContext(ctx, "nix", nixArgs("profile", "list", "--json")...).Output()
 			return err == nil && nixProfileContains(out, nixProfileSelector(v))
 		},
-	}
+	}}
 }
 
 func nixInstallable(v model.Variant) string {

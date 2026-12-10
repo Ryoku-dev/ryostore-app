@@ -98,6 +98,7 @@ type App struct {
 	setupDownload                                  bool
 	bootstrapBusy                                  bool
 	bootstrapResult                                chan error
+	promoGroup                                     string
 	promoIndex, promoFrom                          int
 	promoStart                                     time.Time
 	promoPrev, promoNext, promoOpen                widget.Clickable
@@ -840,7 +841,7 @@ func (a *App) headerCount() int {
 		return a.visibleInstalledCount(true)
 	default:
 		a.ensureDiscoverCache()
-		return a.discoverCount
+		return a.discoverCount + len(a.communityPromotions())
 	}
 }
 
@@ -888,7 +889,17 @@ func (a *App) appGrid(gtx layout.Context, apps []model.Application) layout.Dimen
 		columns = 1
 	}
 	rows := (len(apps) + columns - 1) / columns
-	return a.scrollList(gtx, &a.list, rows, func(gtx layout.Context, row int) layout.Dimensions {
+	promos := a.communityPromotions()
+	count := rows
+	if len(promos) > 0 {
+		count++
+	}
+	return a.scrollList(gtx, &a.list, count, func(gtx layout.Context, row int) layout.Dimensions {
+		if row == rows {
+			gtx.Constraints.Min.Y = 0
+			gtx.Constraints.Max.Y = gtx.Dp(480)
+			return a.communityFooter(gtx, promos)
+		}
 		gtx.Constraints.Min.Y = 0
 		gtx.Constraints.Max.Y = gtx.Dp(unit.Dp(250))
 		children := make([]layout.FlexChild, 0, columns)
@@ -1075,6 +1086,9 @@ func (a *App) actionArea(gtx layout.Context, item model.Application, selected in
 		if item.Ecosystem != nil && !item.Supports(a.selected) {
 			return a.empty(gtx, strings.ToUpper(item.Ecosystem.Status), item.Ecosystem.Reason)
 		}
+		if item.Ecosystem != nil && item.Ecosystem.Independent {
+			return a.empty(gtx, "NIX REQUIRED", "Install Nix using Settings, then return here to install this application.")
+		}
 		return a.empty(gtx, "NO INSTALL SOURCE", "No compatible installation source is available on this machine.")
 	}
 	if a.busy {
@@ -1094,6 +1108,9 @@ func (a *App) actionArea(gtx layout.Context, item model.Application, selected in
 	if !a.service.VariantAvailable(a.selected, variant) || !a.variantEnabled(variant) {
 		title := "NOT AVAILABLE ON THIS HOST"
 		message := "Choose another installation source for this system."
+		if item.Ecosystem != nil && item.Ecosystem.Independent {
+			title, message = "NIX REQUIRED", "Install Nix using the command in Settings, then return here. This project has no Flatpak package."
+		}
 		return boxed(gtx, colors.surface2, colors.line, unit.Dp(12), func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 				layout.Rigid(mediumLabel(a.theme, unit.Sp(9), title, colors.subtle).Layout),

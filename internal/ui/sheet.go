@@ -334,7 +334,7 @@ func (a *App) headerSpecFacts() []sheetSpecFact {
 		if cat == "all" {
 			cat = ""
 		}
-		entries := desktopcatalog.Filter(a.desktopEntries, cat, a.query.Text())
+		entries := desktopcatalog.BrowseFilter(a.desktopEntries, cat, a.query.Text())
 		return []sheetSpecFact{
 			{label: "LISTINGS", value: fmt.Sprintf("%d", len(entries))},
 			{label: "INSTALLED", value: kit.Pad2(len(a.desktopReceipts)), lit: len(a.desktopReceipts) > 0},

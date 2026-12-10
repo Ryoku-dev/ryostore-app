@@ -103,6 +103,22 @@ func (s *Service) Plan(app model.Application, distro model.Distro, variantIndex 
 }
 
 func (s *Service) Execute(ctx context.Context, plan provider.Plan) (string, error) {
+	if catalog.CommunityVariant(plan.Variant) {
+		backend, ok := s.Backend(plan.Variant.Kind)
+		if !ok {
+			return "", fmt.Errorf("Nix is no longer available")
+		}
+		app, ok := s.Catalog.App(plan.AppID)
+		if !ok {
+			return "", fmt.Errorf("community listing is no longer available")
+		}
+		// Revalidate the source and selector before changing the profile.
+		fresh, err := backend.Plan(app, plan.Distro, plan.Variant, plan.Operation)
+		if err != nil {
+			return "", err
+		}
+		plan = fresh
+	}
 	return provider.Execute(ctx, s.Runner, plan)
 }
 
@@ -213,8 +229,9 @@ func (s *Service) scanNixProfileInstalled(ctx context.Context, distro model.Dist
 	}
 	var document struct {
 		Elements map[string]struct {
-			Active   bool   `json:"active"`
-			AttrPath string `json:"attrPath"`
+			Active      bool   `json:"active"`
+			AttrPath    string `json:"attrPath"`
+			OriginalURL string `json:"originalUrl"`
 		} `json:"elements"`
 	}
 	if json.Unmarshal(out, &document) != nil || document.Elements == nil {
@@ -223,6 +240,10 @@ func (s *Service) scanNixProfileInstalled(ctx context.Context, distro model.Dist
 	installed := make([]Installed, 0, len(document.Elements))
 	for name, element := range document.Elements {
 		if !element.Active {
+			continue
+		}
+		if catalog.CommunityProfileSource(element.OriginalURL) {
+			// Curated community packages are detected by source, not by generic attribute names.
 			continue
 		}
 		packageID := normalizeNixAttr(element.AttrPath)

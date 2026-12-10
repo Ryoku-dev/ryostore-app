@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"strings"
 	"time"
 
 	"gioui.org/io/semantic"
@@ -19,8 +20,8 @@ import (
 
 type promotion struct {
 	title, description, action, id string
-	desktop                                *desktopcatalog.Entry
-	app                                    *model.Application
+	desktop                        *desktopcatalog.Entry
+	app                            *model.Application
 }
 
 func (a *App) promotions() []promotion {
@@ -215,9 +216,22 @@ func (a *App) promoControls(gtx layout.Context, size image.Point, count int) {
 }
 
 func (a *App) promotionalBanner(gtx layout.Context) layout.Dimensions {
-	items := a.promotions()
+	return a.renderPromotionalBanner(gtx, a.promotions(), "discover", a.view == viewDiscover)
+}
+
+func (a *App) renderPromotionalBanner(gtx layout.Context, items []promotion, group string, active bool) layout.Dimensions {
 	if len(items) == 0 {
 		return layout.Dimensions{}
+	}
+	for _, item := range items {
+		group += "\x00" + item.id
+	}
+	if group != a.promoGroup {
+		a.promoGroup = group
+		a.promoIndex, a.promoFrom = 0, 0
+		a.promoStart, a.promoDeadline = time.Time{}, time.Time{}
+		a.promoDots = nil
+		a.promoDotMorph = nil
 	}
 	a.promoIndex %= len(items)
 	if a.promoPrev.Clicked(gtx) {
@@ -252,10 +266,10 @@ func (a *App) promotionalBanner(gtx layout.Context) layout.Dimensions {
 		}
 	}
 	hovered := a.promoOpen.Hovered() || a.promoPrev.Hovered() || a.promoNext.Hovered() || a.promoPause.Hovered()
-	for _, click := range a.promoDots {
-		hovered = hovered || click.Hovered()
+	for i := range items {
+		hovered = hovered || a.promoDots[i].Hovered()
 	}
-	deadline := a.advancePromotion(gtx.Now, len(items), !hovered && a.view == viewDiscover && a.selectedID == "")
+	deadline := a.advancePromotion(gtx.Now, len(items), !hovered && active && a.selectedID == "")
 	if !deadline.IsZero() {
 		gtx.Execute(op.InvalidateCmd{At: deadline})
 	}
@@ -296,6 +310,12 @@ func (a *App) promotionalBanner(gtx layout.Context) layout.Dimensions {
 			}
 			return layout.Inset{Left: unit.Dp(50), Right: 12, Top: 12, Bottom: 24}.Layout(textGTX, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						if p.app == nil || p.app.Ecosystem == nil || !p.app.Ecosystem.Independent {
+							return layout.Dimensions{}
+						}
+						return layout.Inset{Bottom: 8}.Layout(gtx, mediumLabel(a.theme, 12, "By "+p.app.Developer+" · Independent project", colors.bright).Layout)
+					}),
 					layout.Rigid(heading(a.theme, 36, p.title, colors.bright).Layout),
 					layout.Rigid(layout.Spacer{Height: 12}.Layout),
 					layout.Rigid(label(a.theme, 14, p.description, colors.bright).Layout),
@@ -307,5 +327,37 @@ func (a *App) promotionalBanner(gtx layout.Context) layout.Dimensions {
 		a.promoControls(gtx, size, len(items))
 		drawCornerTicks(gtx, size, colors.strong)
 		return layout.Dimensions{Size: size}
+	})
+}
+
+func (a *App) communityPromotions() []promotion {
+	if a.view != viewBrowse || a.source != "nix-flake" || !a.sourceChoices().Apps {
+		return nil
+	}
+	if a.category != "" && a.category != "All" && a.category != "Ryoku" {
+		return nil
+	}
+	query := strings.ToLower(strings.TrimSpace(a.query.Text()))
+	var items []promotion
+	for _, app := range a.curatedApps([]string{"community:tendril", "community:valen"}) {
+		if !strings.Contains(app.SearchText(), query) {
+			continue
+		}
+		items = append(items, promotion{title: app.Name, description: app.Summary, action: "View application", id: app.ID, app: &app})
+	}
+	return items
+}
+
+func (a *App) communityFooter(gtx layout.Context, items []promotion) layout.Dimensions {
+	return layout.Inset{Top: 24, Bottom: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(heading(a.theme, 22, "Made by Ryoku devs", colors.bright).Layout),
+			layout.Rigid(layout.Spacer{Height: 6}.Layout),
+			layout.Rigid(label(a.theme, 13, "Independent projects from the people behind Ryoku.", colors.subtle).Layout),
+			layout.Rigid(layout.Spacer{Height: 14}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return a.renderPromotionalBanner(gtx, items, "community", true)
+			}),
+		)
 	})
 }

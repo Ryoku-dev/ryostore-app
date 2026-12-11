@@ -8531,7 +8531,7 @@
       "description": "An adaptive Ryoku subshell with five distinct designs, animated expanded and tiled layouts, live Matugen colours and shared desktop services.",
       "id": "sukunabikona",
       "manifest": "manifest.json",
-      "manifestSha256": "f109bed73994883e8818c604d7f48f9b4c6c25f1b3f8eedd681a51cb27e1e6c1",
+      "manifestSha256": "3cd924e810c6180bb3d2e652ce95641f9bf24eec998302cc5e1c35ddf86e8d1f",
       "metadata": {
         "standaloneBar": true
       },
@@ -8545,7 +8545,7 @@
           "name": "Morph"
         },
         "desktop": {
-          "bytes": 15087376,
+          "bytes": 2911582,
           "files": 33,
           "name": "Morph"
         },

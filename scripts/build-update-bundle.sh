@@ -15,6 +15,8 @@ version=$(<VERSION)
 for program in ryostore-app ryostore-portable ryostore-nix ryostore-content; do
   go build -trimpath -ldflags "-s -w -X main.version=$version -X main.revision=$revision -X main.updateMode=native" -o "$stage/bin/$program" "./cmd/$program"
 done
+printf '%s\n' '#!/bin/sh' 'exec "$(dirname "$0")/ryostore-app" "$@"' > "$stage/bin/ryomarket"
+chmod 755 "$stage/bin/ryomarket"
 cp -a content/. "$stage/share/ryostore/"
 python3 tools/pack-native-content.py "$stage/share/ryostore"
 cmp internal/desktopcatalog/registry.json "$stage/share/ryostore/subshells/registry.json"
@@ -31,6 +33,7 @@ done
 (
   cd /
   [[ $(env -u RYOSTORE_CONTENT_ROOT -u RYOSTORE_CONTENT_HELPER "$stage/bin/ryostore-app" --verify-update) == "$revision" ]]
+  [[ $(env -u RYOSTORE_CONTENT_ROOT -u RYOSTORE_CONTENT_HELPER "$stage/bin/ryomarket" --verify-update) == "$revision" ]]
 )
 mkdir -p "$(dirname "$output")"
 tar --hard-dereference -C "$stage" -cf - bin share | gzip -9 > "$output"

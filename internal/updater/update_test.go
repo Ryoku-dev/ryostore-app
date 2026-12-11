@@ -15,7 +15,9 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 const oldRev = "1111111111111111111111111111111111111111"
@@ -305,5 +307,85 @@ func TestUnpublishedMainIsNotUpToDate(t *testing.T) {
 		if _, ok := c.active(); ok {
 			t.Fatal("unpublished revision was staged")
 		}
+	}
+}
+
+func TestRateLimitBackoffPersists(t *testing.T) {
+	if runtime.GOOS != "linux" || os.Geteuid() == 0 {
+		t.Skip("user-level Linux updater")
+	}
+	t.Setenv("RYOSTORE_APP_PREVIEW", "")
+	t.Setenv("RYOSTORE_NO_UPDATE", "")
+	c := Config{Root: t.TempDir(), Revision: oldRev, Base: oldRev, Edition: "hyperion", Mode: "nix"}
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		w.Header().Set("X-RateLimit-Remaining", "0")
+		w.Header().Set("X-RateLimit-Reset", fmt.Sprint(time.Now().Add(time.Hour).Unix()))
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer server.Close()
+	original := apiBase
+	apiBase = server.URL
+	defer func() { apiBase = original }()
+	if err := c.check(context.Background(), true); err == nil || !strings.Contains(err.Error(), "rate limit reached") {
+		t.Fatalf("wrong rate-limit result: %v", err)
+	}
+	var saved status
+	if err := readJSON(filepath.Join(c.Root, "status.json"), &saved); err != nil || time.Until(saved.RetryAfter) < 59*time.Minute {
+		t.Fatalf("rate limit not persisted: %+v %v", saved, err)
+	}
+	if err := c.check(context.Background(), false); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.check(context.Background(), true); err == nil {
+		t.Fatal("manual check ignored backoff")
+	}
+	if requests.Load() != 1 {
+		t.Fatalf("rate-limited endpoint retried %d times", requests.Load())
+	}
+}
+func TestRateLimitDeadline(t *testing.T) {
+	now := time.Now().Truncate(time.Second)
+	h := http.Header{}
+	h.Set("Retry-After", "90")
+	if got := rateLimitDeadline(h, now); !got.Equal(now.Add(91 * time.Second)) {
+		t.Fatal(got)
+	}
+	h.Set("X-RateLimit-Remaining", "0")
+	h.Set("X-RateLimit-Reset", fmt.Sprint(now.Add(time.Hour).Unix()))
+	if got := rateLimitDeadline(h, now); !got.Equal(now.Add(time.Hour + time.Second)) {
+		t.Fatal(got)
+	}
+}
+func TestProbeIncludesMissingFileDiagnostic(t *testing.T) {
+	bash, err := exec.LookPath("bash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "ryostore-app")
+	if err = os.WriteFile(path, []byte("#!"+bash+"\nprintf '%s\\n' 'Missing content installer' >&2\nexit 1\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err = probe(context.Background(), path, newRev, oldRev); err == nil || !strings.Contains(err.Error(), "Missing content installer") {
+		t.Fatalf("lost diagnostic: %v", err)
+	}
+}
+
+func TestMissingGenerationCanBeRestaged(t *testing.T) {
+	if runtime.GOOS != "linux" || os.Geteuid() == 0 {
+		t.Skip("user-level Linux updater")
+	}
+	t.Setenv("RYOSTORE_APP_PREVIEW", "")
+	t.Setenv("RYOSTORE_NO_UPDATE", "")
+	c := Config{Root: t.TempDir(), Revision: oldRev, Base: oldRev, Edition: "hyperion", Mode: "nix"}
+	if err := writeJSON(filepath.Join(c.Root, "current.json"), generation{Revision: newRev, Base: oldRev, Mode: c.Mode, Edition: c.Edition}); err != nil {
+		t.Fatal(err)
+	}
+	if c.Launch(nil) {
+		t.Fatal("missing executable launched")
+	}
+	if _, err := os.Stat(filepath.Join(c.Root, "rejected-"+newRev)); !os.IsNotExist(err) {
+		t.Fatal("missing generation permanently rejected")
 	}
 }

@@ -101,6 +101,7 @@ buildGoModule rec {
         libglvnd
         vulkan-loader
       ]}"
+    ln -s ryostore-app "$out/bin/ryomarket"
   '';
 
   meta = {

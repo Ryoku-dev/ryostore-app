@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -43,10 +44,11 @@ type generation struct {
 }
 
 type status struct {
-	Checked   time.Time `json:"checked"`
-	Attempted time.Time `json:"attempted,omitempty"`
-	Base      string    `json:"base"`
-	Message   string    `json:"message"`
+	Checked    time.Time `json:"checked"`
+	Attempted  time.Time `json:"attempted,omitempty"`
+	RetryAfter time.Time `json:"retryAfter,omitempty"`
+	Base       string    `json:"base"`
+	Message    string    `json:"message"`
 }
 
 type release struct {
@@ -130,7 +132,10 @@ func Message() string {
 		return "Automatic updates are unavailable in development or preview builds."
 	}
 	if g, ok := current.active(); ok && g.Revision != current.Revision {
-		return "Update " + g.Revision[:8] + " ready. Reopen Ryostore to use it."
+		if executablePresent(current.executable(g.Revision)) {
+			return "Update " + g.Revision[:8] + " ready. Reopen Ryostore to use it."
+		}
+		return "Saved update is missing its executable. Check for updates to repair it."
 	}
 	var s status
 	if readJSON(filepath.Join(current.Root, "status.json"), &s) == nil && s.Message != "" {
@@ -284,6 +289,9 @@ func (c Config) Launch(args []string) bool {
 	}
 	defer lock.Close()
 	exe := c.executable(g.Revision)
+	if !executablePresent(exe) {
+		return false
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	err = probe(ctx, exe, g.Revision, c.Base)
 	cancel()
@@ -305,12 +313,31 @@ func (c Config) Launch(args []string) bool {
 	return true
 }
 
+func executablePresent(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0111 != 0
+}
+
+func commandFailure(err error) error {
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		detail := strings.TrimSpace(string(exit.Stderr))
+		if len(detail) > 800 {
+			detail = strings.ToValidUTF8(detail[len(detail)-800:], "")
+		}
+		if detail != "" {
+			return fmt.Errorf("%w: %s", err, detail)
+		}
+	}
+	return err
+}
+
 func probe(ctx context.Context, exe, revision, base string) error {
 	cmd := exec.CommandContext(ctx, exe, "--verify-update")
 	cmd.Env = launchEnvironment(base)
 	out, err := cmd.Output()
 	if err != nil {
-		return err
+		return commandFailure(err)
 	}
 	if strings.TrimSpace(string(out)) != revision {
 		return fmt.Errorf("update revision does not match")
@@ -351,6 +378,36 @@ func Stop() {
 
 func CheckNow() error { return current.check(session, true) }
 
+type rateLimitError struct {
+	until time.Time
+}
+
+func (e *rateLimitError) Error() string {
+	return "GitHub API rate limit reached. Retry after " + e.until.Local().Format("15:04 MST, 2 Jan")
+}
+
+func rateLimitDeadline(h http.Header, now time.Time) time.Time {
+	var until time.Time
+	if value := h.Get("Retry-After"); value != "" {
+		if seconds, err := strconv.ParseInt(value, 10, 32); err == nil && seconds >= 0 {
+			until = now.Add(time.Duration(seconds) * time.Second)
+		} else if date, err := http.ParseTime(value); err == nil {
+			until = date
+		}
+	}
+	if h.Get("X-RateLimit-Remaining") == "0" {
+		if seconds, err := strconv.ParseInt(h.Get("X-RateLimit-Reset"), 10, 64); err == nil {
+			if reset := time.Unix(seconds, 0); reset.After(until) {
+				until = reset
+			}
+		}
+	}
+	if !until.After(now) {
+		until = now.Add(interval)
+	}
+	return until.Add(time.Second)
+}
+
 func getJSON(ctx context.Context, path string, v any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiBase+path, nil)
 	if err != nil {
@@ -363,8 +420,12 @@ func getJSON(ctx context.Context, path string, v any) error {
 		return err
 	}
 	defer response.Body.Close()
-	if response.StatusCode != 200 {
-		return fmt.Errorf("GitHub returned HTTP %d", response.StatusCode)
+	if response.StatusCode != http.StatusOK {
+		if response.StatusCode == http.StatusTooManyRequests || (response.StatusCode == http.StatusForbidden &&
+			(response.Header.Get("X-RateLimit-Remaining") == "0" || response.Header.Get("Retry-After") != "")) {
+			return &rateLimitError{until: rateLimitDeadline(response.Header, time.Now())}
+		}
+		return fmt.Errorf("GitHub returned HTTP %d for %s", response.StatusCode, path)
 	}
 	return json.NewDecoder(io.LimitReader(response.Body, 4<<20)).Decode(v)
 }
@@ -406,11 +467,20 @@ func (c Config) check(ctx context.Context, force bool) (err error) {
 	path := filepath.Join(c.Root, "status.json")
 	var previous status
 	_ = readJSON(path, &previous)
-	if !force && previous.Base == c.Base && time.Since(previous.Checked) < interval {
-		return nil
+	if previous.Base == c.Base {
+		if time.Now().Before(previous.RetryAfter) {
+			if force {
+				return &rateLimitError{until: previous.RetryAfter}
+			}
+			return nil
+		}
+		if !force && (time.Since(previous.Checked) < interval ||
+			(!previous.Attempted.IsZero() && time.Since(previous.Attempted) < interval)) {
+			return nil
+		}
 	}
 	message := "Latest tested Ryostore build installed."
-	_ = writeJSON(path, status{Message: "Checking for updates…"})
+	_ = writeJSON(path, status{Base: c.Base, Attempted: time.Now(), Message: "Checking for updates…"})
 	defer func() {
 		if err != nil {
 			message = "Update not installed: " + err.Error()
@@ -419,7 +489,12 @@ func (c Config) check(ctx context.Context, force bool) (err error) {
 		if err != nil {
 			checked = time.Time{}
 		}
-		_ = writeJSON(path, status{Base: c.Base, Checked: checked, Attempted: time.Now(), Message: message})
+		next := status{Base: c.Base, Checked: checked, Attempted: time.Now(), Message: message}
+		var limited *rateLimitError
+		if errors.As(err, &limited) {
+			next.RetryAfter = limited.until
+		}
+		_ = writeJSON(path, next)
 	}()
 	var r release
 	if err = getJSON(ctx, "/releases/latest", &r); err != nil {
@@ -433,7 +508,7 @@ func (c Config) check(ctx context.Context, force bool) (err error) {
 		return fmt.Errorf("This build failed to launch; waiting for a newer revision")
 	}
 	baseline := c.Revision
-	if g, ok := c.active(); ok && g.Revision != baseline {
+	if g, ok := c.active(); ok && g.Revision != baseline && executablePresent(c.executable(g.Revision)) {
 		if valid, err := ahead(ctx, baseline, g.Revision); err != nil {
 			return err
 		} else if valid {
@@ -480,7 +555,7 @@ func (c Config) check(ctx context.Context, force bool) (err error) {
 			return fmt.Errorf("Release is not on main")
 		}
 	}
-	_ = writeJSON(path, status{Message: "Preparing update " + rev[:8] + "…"})
+	_ = writeJSON(path, status{Base: c.Base, Attempted: time.Now(), Message: "Preparing update " + rev[:8] + "…"})
 	if err = c.stage(ctx, rev, r); err != nil {
 		return err
 	}
@@ -532,8 +607,8 @@ func (c Config) stage(ctx context.Context, rev string, r release) error {
 		ctx, cancel := context.WithTimeout(ctx, 40*time.Minute)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, "nix", "--extra-experimental-features", "nix-command flakes", "build", "github:"+repo+"/"+rev+"#"+output, "--out-link", filepath.Join(dir, "package"), "--no-write-lock-file")
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("Nix build failed: %w", err)
+		if _, err := cmd.Output(); err != nil {
+			return fmt.Errorf("Nix build failed: %w", commandFailure(err))
 		}
 	} else {
 		name := "ryostore-linux-amd64.tar.gz"

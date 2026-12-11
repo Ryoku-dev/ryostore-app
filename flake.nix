@@ -69,6 +69,8 @@
           ryostore-app = package;
           package-layout = pkgs.runCommand "ryostore-app-package-layout" { } ''
             test -x ${package}/bin/ryostore-app
+            test -x ${package}/bin/ryomarket
+            test "$(readlink ${package}/bin/ryomarket)" = ryostore-app
             test -x ${package}/bin/ryostore-content
             test -f ${package.content}/share/ryostore/subshells/registry.json
             test -x ${package}/bin/ryostore-portable

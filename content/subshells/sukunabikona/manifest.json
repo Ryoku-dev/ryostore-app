@@ -46,8 +46,8 @@
       "destination": "preview.webp",
       "install": true,
       "mode": "0644",
-      "sha256": "1a65ed7d8d0224b55c2cb505f748b7b116d3a65b0524c14e2f2924b404a9f8db",
-      "size": 8610,
+      "sha256": "7504cff8a7bd34c23427a199b847ff96b98f990a671b652499d7d37a0f37aedc",
+      "size": 2215662,
       "source": "preview.webp"
     },
     {
@@ -118,8 +118,8 @@
       "destination": "screenshots/adaptive/0-rail.webp",
       "install": true,
       "mode": "0644",
-      "sha256": "8424fe5f145b10c7b8614794762565d3b479a458740b136c2f0f0fa20a65732c",
-      "size": 18572,
+      "sha256": "b6bf72c53ba50fe31d8fd3a7d6a8b08b0df71bc45fc8bbfdb1e2b313f497e6d9",
+      "size": 2253048,
       "source": "screenshots/adaptive/0-rail.webp"
     },
     {
@@ -134,8 +134,8 @@
       "destination": "screenshots/adaptive/1-rail.webp",
       "install": true,
       "mode": "0644",
-      "sha256": "68770f4f109adadb2aee511babb504661184e9f6a31879a2a2c102b8979005c2",
-      "size": 7418,
+      "sha256": "4efc943291e074ce009e841c0f2884db7e32eba0bd8aeaebe83d3db1c249e150",
+      "size": 2224790,
       "source": "screenshots/adaptive/1-rail.webp"
     },
     {
@@ -150,8 +150,8 @@
       "destination": "screenshots/adaptive/2-rail.webp",
       "install": true,
       "mode": "0644",
-      "sha256": "1f44cb9aeca37b74e2d646ba336855295f53eab0a205dfc74b9f29bd72e3aa9c",
-      "size": 10524,
+      "sha256": "4edd1cbdd7b0ce6fe469f9f760782d0fe135310ba2a1081608a19084d05fd564",
+      "size": 2248070,
       "source": "screenshots/adaptive/2-rail.webp"
     },
     {
@@ -166,8 +166,8 @@
       "destination": "screenshots/adaptive/3-rail.webp",
       "install": true,
       "mode": "0644",
-      "sha256": "1d4d175858ad1489045f3bb232d0eea2c7dbc0fff21fa65261370316b58ccf71",
-      "size": 5054,
+      "sha256": "8b35f1bd8d30f15587f77b08c7c7d21d98bd294224ac77a484688830f4713967",
+      "size": 2118354,
       "source": "screenshots/adaptive/3-rail.webp"
     },
     {
@@ -182,8 +182,8 @@
       "destination": "screenshots/adaptive/4-rail.webp",
       "install": true,
       "mode": "0644",
-      "sha256": "0ea5ce045995f627c1e2ea925b10623678a25bac19b40dd05a8d2a097f046631",
-      "size": 8444,
+      "sha256": "7504cff8a7bd34c23427a199b847ff96b98f990a671b652499d7d37a0f37aedc",
+      "size": 2215662,
       "source": "screenshots/adaptive/4-rail.webp"
     },
     {
@@ -291,7 +291,7 @@
       ]
     },
     "desktop": {
-      "bytes": 1870412,
+      "bytes": 15087376,
       "files": [
         "data/presets/sukunabikona-default.json",
         "preview.webp",

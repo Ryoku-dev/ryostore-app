@@ -32,6 +32,20 @@ Scope {
         if (!object) throw new Error("Could not create " + part);
         return object;
     }
+    function workspaceMode(mode) {
+        const frame = JSON.parse(Quickshell.env("BAR_NATIVE_WM"));
+        const output = frame.outputs[0];
+        const workspace = output.activeWorkspace;
+        frame.windows = mode === "empty" ? [] : [{id:"adaptive-test",appId:"test",title:"Adaptive test window",output:output.name,workspace:workspace,floating:mode === "floating",focusOrder:0}];
+        if (mode === "tiled-many") {
+            const first = frame.workspaces.find(w => w.name === workspace);
+            if (first) frame.workspaces = [first, ...Array.from({length:4}, (_,i) => ({id:"extra-"+i,name:String(i+2),index:i+2,output:output.name,focused:false,windows:0}))];
+        }
+        frame.workspaces = frame.workspaces.map(w => Object.assign({},w,{windows:mode==="empty"?0:1,fullscreen:mode==="fullscreen"}));
+        Ui.Wm._apply(frame);
+        entry.railPinned = false;
+        entry.railHidden = false;
+    }
     function state(name) {
         if (test.launcher) test.launcher.hide();
         if (name.startsWith("launcher")) {
@@ -39,7 +53,11 @@ Scope {
             test.launcher.show(Quickshell.screens[0].name);
             return;
         }
-        entry.railHidden = name === "compact";
+        if (name.includes(":")) {
+            const parts = name.split(":");
+            entry.selectStyle(Number(parts[0]));
+            entry.railHidden = parts[1] === "compact";
+        } else entry.railHidden = name === "compact";
 
         if (name.startsWith("launcher")) {
             if (!test.launcher) test.launcher = test.create("launcher");
@@ -47,7 +65,7 @@ Scope {
         }
     }
     function report() {
-        return JSON.stringify({bar:!!entry,launcher:launcher ? launcher.stateDump() : null,
+        return JSON.stringify({bar:!!entry,layout:entry ? entry.layoutStyle : -1,styles:entry ? entry.styleNames : [],compact:entry ? entry.compact : false,presentedCompact:entry ? entry.presentedCompact : false,transition:entry ? entry.transitionPhase : 0,reveal:entry ? entry.transitionReveal : 1,fullscreen:entry ? entry.hasFullscreen : false,tiled:entry ? entry.tiledCount : -1,kairo:entry ? {visible:entry.kairoSurface.visible,width:entry.kairoSurface.width,height:entry.kairoSurface.height,zone:entry.kairoSurface.exclusiveZone} : null,shinkai:entry ? {visible:entry.shinkaiSurface.visible,width:entry.shinkaiSurface.width,height:entry.shinkaiSurface.height,zone:entry.shinkaiSurface.exclusiveZone,primary:entry.shinkaiSurface.primary.toString(),secondary:entry.shinkaiSurface.secondary.toString(),mediaTone:entry.shinkaiSurface.mediaTone.toString(),workspaceCount:entry.shinkaiSurface.workspaces.length} : null,tsukiyo:entry ? {visible:entry.tsukiyoSurface.visible,width:entry.tsukiyoSurface.width,height:entry.tsukiyoSurface.height,zone:entry.tsukiyoSurface.exclusiveZone} : null,kintsugi:entry ? {visible:entry.kintsugiSurface.visible,width:entry.kintsugiSurface.width,height:entry.kintsugiSurface.height,zone:entry.kintsugiSurface.exclusiveZone,ground:entry.kintsugiSurface.roles.ground.toString(),ink:entry.kintsugiSurface.roles.fg.toString(),accent:entry.kintsugiSurface.roles.sel.toString(),container:entry.kintsugiSurface.roles.container.toString(),modules:entry.kintsugiSurface.compactBounds} : null,launcher:launcher ? launcher.stateDump() : null,
             theme:{design:Platform.Theme.design,subshellDesign:Platform.Theme.subshellDesign,colours:Platform.Theme.colours,dark:Platform.Theme.dark,primary:Platform.Theme.primary.toString(),surface:Platform.Theme.surface.toString()},
             resources:{sysinfo:Platform.Sysinfo.owners.length,stats:Platform.StatsFeed.owners.length,audio:Platform.AudioBars.activeOwners.length,session:Platform.Session.watchers}});
     }
@@ -63,6 +81,13 @@ Scope {
         target: "bar-native"
         function state(name: string): void { test.state(name); }
         function report(): string { return test.report(); }
+        function workspaceMode(mode: string): void { test.workspaceMode(mode); }
+        function motion(): void { test.entry.toggleMotion(); }
+        function cycle(): void { test.entry.cycleStyle(); }
+        function picker(): void { test.entry.togglePicker(); }
+        function reloadPalette(): void { Platform.Scheme.reload(); }
+        function media(): void { test.entry.toggleMedia(); }
+        function telemetry(): void { test.entry.toggleTelemetry(); }
         function unloadBar(): void {
             test.entry.destroy(); test.entry = null;
             test.sentinel = sentinelComponent.createObject(test);

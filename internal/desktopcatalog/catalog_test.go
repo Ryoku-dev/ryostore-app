@@ -84,10 +84,10 @@ func TestStorefrontBarsAndSubshellsAreSeparate(t *testing.T) {
 		t.Fatal(err)
 	}
 	bars := map[string]bool{
-		"chroma": true, "dynamic-island": true, "karuma": true, "orbit": true, "qsbar": true, "ricelin": true, "sukunabikona": true,
+		"chroma": true, "dynamic-island": true, "karuma": true, "orbit": true, "qsbar": true, "ricelin": true,
 	}
 	shells := map[string]bool{
-		"arcane": true, "caelestia": true, "end-4-pc": true, "glasspane": true, "gokko": true, "hakuspace": true, "ii-p3drovfx": true, "imi": true, "iris": true, "lumania": true, "minflair": true, "nomarchy": true, "oxta": true, "python": true, "tansu": true,
+		"arcane": true, "caelestia": true, "end-4-pc": true, "glasspane": true, "gokko": true, "hakuspace": true, "ii-p3drovfx": true, "imi": true, "iris": true, "lumania": true, "minflair": true, "nomarchy": true, "oxta": true, "python": true, "tansu": true, "sukunabikona": true,
 	}
 	for category, want := range map[string]map[string]bool{"bar": bars, "subshells": shells} {
 		got := BrowseFilter(entries, category, "")
@@ -115,5 +115,26 @@ func TestStorefrontBarsAndSubshellsAreSeparate(t *testing.T) {
 	}
 	if len(Filter(entries, "bar", "glasspane")) != 1 || len(Filter(entries, "subshells", "orbit")) != 1 {
 		t.Fatal("underlying install and receipt entries were lost")
+	}
+}
+
+func TestMorphStorefrontAndLegacyIdentity(t *testing.T) {
+	entries, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	shells := BrowseFilter(entries, "subshells", "Morph")
+	if len(shells) != 1 || shells[0].Name != "Morph" || shells[0].Release.ID != "sukunabikona" {
+		t.Fatalf("Morph storefront identity: %+v", shells)
+	}
+	if len(BrowseFilter(entries, "bar", "Morph")) != 0 {
+		t.Fatal("Morph is duplicated in Bars")
+	}
+	if len(Filter(entries, "bar", "Morph")) != 1 {
+		t.Fatal("existing adaptive bar component was lost")
+	}
+	receipt := Receipt{ID: "sukunabikona", Category: "subshells", Version: "1.2.0"}
+	if !receipt.Holds(shells[0]) {
+		t.Fatal("legacy receipt no longer matches Morph")
 	}
 }

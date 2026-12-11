@@ -2,27 +2,75 @@ pragma ComponentBehavior: Bound
 
 import shell.barkit as Style
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
 import Ryoku.Ui.Singletons
 import shell.services
+import Lithic as L
 import "../.." as C
 
-// Sukunabikona
+// Morph
 //
-// An adaptive store bar style: an empty/floating-only workspace shows the full
-// left command rail; the first tiled window collapses it into the three-pill top
-// bar. All window-manager state is read through Ryoku's Wm facade so the style
+// Five adaptive layouts share one controller: empty or floating-only workspaces
+// expand, tiled workspaces contract. All window-manager state is read through Ryoku's Wm facade so the style
 // does not bind to a compositor implementation.
 Scope {
     id: shell
 
     property var modelData: null
     property date now: new Date()
+    readonly property real railDensity: Math.min(1,Math.max(.62,((modelData ? modelData.height : 1440)-36)/1404))
     property bool railPinned: false
     property bool railHidden: false
+    readonly property var styleNames: ["Default", "Terminal", "Material 3", "Minimal", "Lithic"]
+    readonly property int layoutStyle: preferences.layoutStyle >= 0 && preferences.layoutStyle < styleNames.length ? preferences.layoutStyle : 0
+    readonly property int motionDuration: preferences.reducedMotion ? 0 : 260
+    readonly property bool manualMode: preferences.manualMode
+    readonly property bool showTelemetry: preferences.showTelemetry
+    readonly property bool showMedia: preferences.showMedia
+    property bool stylePickerOpen: false
+
+    function selectStyle(index) {
+        if (index >= 0 && index < styleNames.length) {
+            railPinned = false
+            railHidden = false
+            preferences.layoutStyle = index
+            stylePickerOpen = false
+        }
+    }
+
+    function cycleStyle() { selectStyle((layoutStyle + 1) % styleNames.length) }
+    function togglePicker() { stylePickerOpen = !stylePickerOpen }
+    function toggleManual() { preferences.manualMode = !preferences.manualMode; railHidden = false; railPinned = false }
+    function toggleMotion() { preferences.reducedMotion = !preferences.reducedMotion }
+    function toggleTelemetry() { preferences.showTelemetry = !preferences.showTelemetry }
+    function toggleMedia() { preferences.showMedia = !preferences.showMedia }
+
+    FileView {
+        id: preferencesFile
+        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/ryoku/sukunabikona.json"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        atomicWrites: true
+        onFileChanged: reload()
+        onLoaded: {
+            if (preferences.layoutStyle < 0 || preferences.layoutStyle >= shell.styleNames.length)
+                preferences.layoutStyle = 0
+        }
+        onAdapterUpdated: writeAdapter()
+        JsonAdapter {
+            id: preferences
+            property int layoutStyle: 0
+            property bool manualMode: false
+            property bool reducedMotion: false
+            property bool showTelemetry: true
+            property bool showMedia: true
+        }
+    }
 
     // Per-output window state through the public Ryoku WM facade.
     readonly property string outputName: shell.modelData ? String(shell.modelData.name || "") : ""
@@ -51,7 +99,70 @@ Scope {
     readonly property int windowCount: shell.workspaceWindows.length
     readonly property int floatingCount: shell.workspaceWindows.filter(w => w && w.floating === true).length
     readonly property int tiledCount: shell.workspaceWindows.filter(w => w && w.floating !== true).length
-    readonly property bool compact: shell.railHidden || (shell.tiledCount > 0 && !shell.railPinned)
+    readonly property bool compact: shell.railHidden || (!shell.manualMode && shell.tiledCount > 0 && !shell.railPinned)
+    property bool presentedCompact: false
+    property real transitionReveal: 1
+    property bool transitionReady: false
+    property int transitionPhase: 0
+    readonly property bool transitioning: transitionPhase !== 0
+    readonly property real transitionAlpha: Math.max(0, Math.min(1, transitionReveal))
+    readonly property bool transitionEnabled: motionDuration > 0 &&
+        (layoutStyle !== 4 || L.Lithic.duration(240) > 0)
+
+    function finishPresentation() {
+        modeMotion.stop()
+        transitionPhase = 0
+        presentedCompact = compact
+        transitionReveal = 1
+    }
+
+    function animatePresentation(entering) {
+        const exits = [150, 110, 140, 170, 120]
+        const enters = [320, 220, 390, 340, 280]
+        const target = entering ? 1 : 0
+        const distance = Math.min(1, Math.abs(target - transitionReveal))
+        transitionPhase = entering ? 2 : 1
+        modeMotion.from = transitionReveal
+        modeMotion.to = target
+        modeMotion.duration = Math.max(1, Math.round((entering ? enters[layoutStyle] : exits[layoutStyle]) * distance))
+        modeMotion.easing.type = entering
+            ? (layoutStyle === 2 ? Easing.OutBack : layoutStyle === 4 ? Easing.OutCubic : Easing.OutQuart)
+            : Easing.InCubic
+        modeMotion.start()
+    }
+
+    function syncPresentation() {
+        if (!transitionReady || !transitionEnabled || hasFullscreen) {
+            finishPresentation()
+            return
+        }
+        modeMotion.stop()
+        if (presentedCompact === compact && transitionReveal >= 1) {
+            finishPresentation()
+            return
+        }
+        animatePresentation(presentedCompact === compact)
+    }
+
+    NumberAnimation {
+        id: modeMotion
+        target: shell
+        property: "transitionReveal"
+        easing.overshoot: 0.85
+        onFinished: {
+            if (!shell.transitionEnabled || shell.hasFullscreen) {
+                shell.finishPresentation()
+            } else if (shell.transitionPhase === 1) {
+                shell.presentedCompact = shell.compact
+                shell.animatePresentation(true)
+            } else {
+                shell.finishPresentation()
+            }
+        }
+    }
+
+    onTransitionEnabledChanged: if (!transitionEnabled) finishPresentation()
+
     readonly property bool barVisible: !shell.hasFullscreen
     readonly property bool hasFullscreen: shell.outputName.length > 0 && Wm.outputHasFullscreen(shell.outputName)
     readonly property var activeWindow: {
@@ -104,7 +215,10 @@ Scope {
     readonly property color inkOnBoneDim: Qt.rgba(inkOnBone.r, inkOnBone.g, inkOnBone.b, 0.62)
     readonly property color onAccent: Theme.onPrimary
     readonly property string fontDisplay: Theme.display
-    readonly property string fontUi: Theme.fontPrimary
+    readonly property string cleanFont: Qt.fontFamilies().includes("Inter") ? "Inter" : "Sans Serif"
+    readonly property string displayFont: Qt.fontFamilies().includes("Inter Display") ? "Inter Display" : cleanFont
+    readonly property string serifFont: Qt.fontFamilies().includes("Noto Serif") ? "Noto Serif" : "Serif"
+    readonly property string fontUi: cleanFont
     readonly property string fontMono: Theme.mono
     readonly property string fontJp: Theme.fontJp
 
@@ -142,7 +256,7 @@ Scope {
         if (values.length === 0)
             return out
 
-        // Ryoku AudioBars exposes 40 bands. The original Sukunabikona rail
+        // Ryoku AudioBars exposes 40 bands. The original Default rail
         // is designed around 24, so average the spectrum down instead of
         // truncating it and losing the upper frequencies.
         for (let bar = 0; bar < shell.cavaBarCount; ++bar) {
@@ -244,13 +358,32 @@ Scope {
     }
 
     function updateClaims() {
-        Sysinfo.setActive(shell, !shell.compact && !shell.hasFullscreen)
-        StatsFeed.setActive(shell, !shell.compact && !shell.hasFullscreen)
-        AudioBars.setActive(shell, !shell.hasFullscreen && Media.present)
+        const telemetryVisible = (!shell.compact || shell.layoutStyle === 1) && !shell.hasFullscreen && shell.showTelemetry && shell.layoutStyle !== 2 && shell.layoutStyle !== 3 && shell.layoutStyle !== 4
+        Sysinfo.setActive(shell, telemetryVisible)
+        StatsFeed.setActive(shell, telemetryVisible)
+        AudioBars.setActive(shell, !shell.hasFullscreen && Media.present && shell.showMedia && shell.layoutStyle !== 3 && shell.layoutStyle !== 4)
     }
 
-    onCompactChanged: shell.updateClaims()
-    onHasFullscreenChanged: shell.updateClaims()
+    onCompactChanged: { shell.updateClaims(); shell.syncPresentation() }
+    onLayoutStyleChanged: {
+        shell.railPinned = false
+        shell.railHidden = false
+        shell.updateClaims()
+        shell.finishPresentation()
+    }
+    onTiledCountChanged: {
+        if (shell.layoutStyle === 1 && shell.tiledCount > 0 && !shell.manualMode) {
+            shell.railPinned = false
+            shell.railHidden = false
+        }
+    }
+    onShowMediaChanged: shell.updateClaims()
+    onShowTelemetryChanged: shell.updateClaims()
+    onWorkspaceKeyChanged: {
+        shell.railHidden = false
+        shell.railPinned = false
+    }
+    onHasFullscreenChanged: { shell.updateClaims(); shell.finishPresentation() }
 
     Connections {
         target: Media
@@ -258,6 +391,8 @@ Scope {
     }
 
     Component.onCompleted: {
+        shell.finishPresentation()
+        shell.transitionReady = true
         Session.watchers += 1
         shell.updateClaims()
     }
@@ -349,23 +484,33 @@ Scope {
         readonly property int windowCount: shell.windowCount
         readonly property int floatingCount: shell.floatingCount
         readonly property int tiledCount: shell.tiledCount
-        readonly property bool compact: shell.compact
+        readonly property bool compact: shell.presentedCompact
 
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         WlrLayershell.namespace: "sukunabikona-rail"
-        anchors { top: true; bottom: true; left: true }
-        implicitWidth: rail.x * 2 + rail.width * rail.scale
-        visible: !shell.hasFullscreen
-        mask: Region { item: railWindow.compact ? null : rail }
+        anchors { top: true; left: true }
+        margins { top: 18; left: 18 }
+        implicitWidth: rail.width
+        implicitHeight: rail.height
+        visible: !shell.hasFullscreen && !shell.presentedCompact && shell.layoutStyle === 0
+        mask: Region { item: railWindow.visible ? rail : null }
 
         C.RyokuRail {
             id: rail
             controller: shell
             windowData: shell
-            compact: railWindow.compact
+            compact: false
+            enabled: !shell.transitioning
+            opacity: shell.transitionAlpha
+            transform: Scale {
+                origin.x: 0
+                origin.y: 0
+                xScale: .72 + .28 * shell.transitionAlpha
+                yScale: .35 + .65 * shell.transitionAlpha
+            }
         }
     }
 
@@ -373,327 +518,290 @@ Scope {
         id: topBar
         screen: shell.modelData
         color: "transparent"
-        implicitHeight: 78
+        readonly property int availableWidth: shell.modelData ? shell.modelData.width : 1920
+        readonly property bool mediaShown: shell.showMedia && availableWidth >= 780
+        readonly property bool spectrumShown: mediaShown && availableWidth >= 1060 && !!shell.mediaPlayer
+        readonly property int mediaWidth: !shell.mediaPlayer ? 184 : spectrumShown ? 382 : 276
+        implicitWidth: 242 + 198 + (mediaShown ? mediaWidth + 1 : 0) + 1
+        implicitHeight: 48
+        anchors { top: true }
+        margins.top: 10
         exclusionMode: ExclusionMode.Normal
-        exclusiveZone: shell.compact ? 72 : 0
+        exclusiveZone: visible ? 58 : 0
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         WlrLayershell.namespace: "sukunabikona-bar"
-        anchors { top: true; left: true; right: true }
-        visible: !shell.hasFullscreen
-        mask: Region {
-            Region { item: shell.compact ? leftPill : null }
-            Region { item: shell.compact ? middlePill : null }
-            Region { item: shell.compact ? rightPill : null }
+        visible: shell.presentedCompact && !shell.hasFullscreen && shell.layoutStyle === 0
+
+        component Caption: Text {
+            font.family: shell.cleanFont
+            font.pixelSize: 12
+            color: shell.ivory
+            elide: Text.ElideRight
         }
 
-        Item {
-            id: barPills
-            anchors.fill: parent
-            visible: shell.compact
-
-            Style.StyleRect {
-                id: leftPill
-                x: 18
-                y: 10
-                width: 250
-                height: 52
-                radius: 16
-                color: shell.bg
-                border.color: shell.hairline
-                border.width: 1
-
-                Item {
-                    id: brandTap
-                    x: 0
-                    y: 0
-                    width: 92
-                    height: parent.height
-
-                    Text {
-                        x: 18
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "力"
-                        color: shell.accent
-                        font.family: shell.fontJp
-                        font.weight: Font.Bold
-                        font.pixelSize: 18
-                        renderType: Text.NativeRendering
-                    }
-                    Text {
-                        x: 40
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "RYOKU"
-                        color: shell.ivory
-                        font.family: shell.fontUi
-                        font.weight: Font.DemiBold
-                        font.pixelSize: 11
-                        font.letterSpacing: 1.0
-                    }
-
-                    MouseArea {
-                        id: brandArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: shell.toggleRail()
-                    }
-                }
-
-                Rectangle {
-                    x: 92
-                    y: 11
-                    width: 1
-                    height: parent.height - 22
-                    color: shell.hairline
-                }
-
-                Item {
-                    x: 99
-                    y: 0
-                    width: parent.width - 108
-                    height: parent.height
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 5
-
-                        Repeater {
-                            model: 5
-
-                            Style.StyleRect {
-                                required property int index
-                                readonly property int workspaceId: index + 1
-                                readonly property bool active: shell.workspaceActive(index)
-                                width: active ? 34 : 24
-                                height: 32
-                                radius: 10
-                                color: active ? shell.bone : workspaceArea.containsMouse ? shell.tint10 : "transparent"
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: parent.workspaceId
-                                    color: parent.active ? shell.inkOnBone : shell.soft
-                                    font.family: shell.fontUi
-                                    font.weight: parent.active ? Font.DemiBold : Font.Medium
-                                    font.pixelSize: 11
-                                }
-
-                                MouseArea {
-                                    id: workspaceArea
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: shell.focusWorkspace(index)
-                                }
-
-                                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        component BarButton: Rectangle {
+            id: button
+            property string label: ""
+            property string playbackIcon: ""
+            property bool selected: false
+            property bool enabledAction: true
+            signal tapped()
+            signal alternate()
+            signal scrolled(real delta)
+            width: 30
+            height: 30
+            radius: 9
+            opacity: enabledAction ? 1 : .4
+            color: selected ? shell.accent : hit.containsMouse ? shell.tint10 : "transparent"
+            Caption {
+                anchors.centerIn: parent
+                text: button.label
+                visible: button.playbackIcon === ""
+                font.pixelSize: 15
+                font.weight: Font.Medium
+                color: button.selected ? shell.onAccent : shell.ivory
+            }
+            Shape {
+                anchors.centerIn: parent
+                width: 18; height: 18
+                visible: button.playbackIcon !== ""
+                antialiasing: true
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: button.selected ? shell.onAccent : shell.ivory
+                    PathSvg {
+                        path: {
+                            switch (button.playbackIcon) {
+                            case "previous": return "M 4 3 H 6 V 15 H 4 Z M 14 3 L 6.5 9 L 14 15 Z"
+                            case "next": return "M 12 3 H 14 V 15 H 12 Z M 4 3 L 11.5 9 L 4 15 Z"
+                            case "pause": return "M 4 3 H 7.5 V 15 H 4 Z M 10.5 3 H 14 V 15 H 10.5 Z"
+                            case "play": return "M 5 2.5 L 15 9 L 5 15.5 Z"
+                            default: return ""
                             }
                         }
                     }
                 }
             }
+            MouseArea {
+                id: hit
+                anchors.fill: parent
+                enabled: button.enabledAction
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: mouse => mouse.button === Qt.RightButton ? button.alternate() : button.tapped()
+                onWheel: wheel => button.scrolled(wheel.angleDelta.y)
+            }
+            Behavior on color { ColorAnimation { duration: shell.motionDuration } }
+        }
 
-            Style.StyleRect {
-                id: middlePill
+        component Divider: Rectangle {
+            width: 1
+            height: 26
+            anchors.verticalCenter: parent.verticalCenter
+            color: shell.lineSoft
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 16
+            enabled: !shell.transitioning
+            opacity: shell.transitionAlpha
+            transform: Scale {
+                origin.x: topBar.width / 2
+                origin.y: 0
+                xScale: .42 + .58 * shell.transitionAlpha
+                yScale: .55 + .45 * shell.transitionAlpha
+            }
+            color: Qt.rgba(shell.bg.r,shell.bg.g,shell.bg.b,.62)
+            border.color: shell.hairline
+            border.width: 1
+            Rectangle {
+                anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 10
-                width: shell.mediaPlayer ? 420 : 360
-                height: 52
-                radius: 16
-                color: shell.bg
-                border.color: shell.hairline
-                border.width: 1
-                clip: true
-                visible: topBar.width >= 1260
-
-                Behavior on width {
-                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                width: parent.width-40
+                height: 1
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "transparent" }
+                    GradientStop { position: .5; color: shell.accentQuiet }
+                    GradientStop { position: 1; color: "transparent" }
                 }
-
+            }
+            Row {
+                anchors.fill: parent
                 Item {
-                    id: islandBlock
-                    x: 0
-                    y: 0
-                    width: parent.width - 102
+                    width: 242
                     height: parent.height
-
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        BarButton {
+                            width: 34
+                            label: "力"
+                            onTapped: shell.toggleRail()
+                            onAlternate: shell.togglePicker()
+                        }
+                        Divider {}
+                        Repeater {
+                            model: 5
+                            BarButton {
+                                required property int index
+                                readonly property string workspaceName: shell.workspaceNameAt(index)
+                                readonly property bool occupied: {
+                                    const name = workspaceName
+                                    const rows = Wm.windows || []
+                                    return !!name && rows.some(w => String(w.workspace || "") === name && (!w.output || String(w.output) === shell.outputName))
+                                }
+                                width: 30
+                                label: String(index+1)
+                                selected: shell.workspaceActive(index)
+                                enabledAction: workspaceName.length > 0
+                                onTapped: shell.focusWorkspace(index)
+                                Rectangle {
+                                    anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: 3
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 4; height: 3; radius: 1.5
+                                    visible: parent.occupied
+                                    color: parent.selected ? shell.onAccent : shell.accent
+                                }
+                            }
+                        }
+                    }
+                }
+                Divider { visible: topBar.mediaShown }
+                Item {
+                    visible: topBar.mediaShown
+                    width: topBar.mediaShown ? topBar.mediaWidth : 0
+                    height: parent.height
                     Row {
                         anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 18
-                        spacing: 10
-
-                        Style.StyleRect {
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 8
+                        Rectangle {
+                            width: 32; height: 32; radius: 7
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 30
-                            height: 30
-                            radius: 9
                             color: shell.raised
                             clip: true
-
                             Image {
-                                id: albumArt
+                                id: artwork
                                 anchors.fill: parent
                                 source: shell.mediaPlayer ? shell.mediaPlayer.trackArtUrl : ""
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
-                                visible: shell.mediaPlayer !== null && status === Image.Ready
                             }
-
-                            Text {
-                                anchors.centerIn: parent
-                                visible: !albumArt.visible
-                                text: shell.mediaPlayer ? "󰎆" : "窓"
-                                color: shell.accent
-                                font.family: shell.mediaPlayer ? "JetBrainsMono Nerd Font" : shell.fontJp
-                                font.pixelSize: shell.mediaPlayer ? 13 : 11
-                                renderType: Text.NativeRendering
-                            }
+                            Caption { anchors.centerIn: parent; text: "♪"; visible: artwork.status !== Image.Ready; color: shell.accent }
                         }
-
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: islandBlock.width - 110
+                            width: Math.max(1,topBar.mediaWidth-20-32-16-(shell.mediaPlayer?92:0)-(topBar.spectrumShown?66:0))
                             spacing: 2
-
-                            Text {
-                                width: parent.width
-                                text: shell.mediaPlayer
-                                    ? shell.trim(shell.mediaPlayer.trackTitle, shell.mediaPlayer.identity || "NOW PLAYING")
-                                    : shell.activeTitle
-                                color: shell.ivory
-                                font.family: shell.fontUi
-                                font.weight: Font.DemiBold
-                                font.pixelSize: 15
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                width: parent.width
-                                text: shell.mediaPlayer
-                                    ? shell.trim(shell.mediaPlayer.trackArtist, "NOW PLAYING")
-                                    : shell.activeClass
-                                color: shell.mutedText
-                                font.family: shell.fontUi
-                                font.weight: Font.Medium
-                                font.pixelSize: 9
-                                font.letterSpacing: 0.4
-                                elide: Text.ElideRight
-                            }
+                            Caption { width: parent.width; text: shell.mediaPlayer ? shell.trim(shell.mediaPlayer.trackTitle,"Now playing") : "Nothing playing"; font.weight: Font.DemiBold; font.pixelSize: 13 }
+                            Caption { width: parent.width; text: shell.mediaPlayer ? shell.trim(shell.mediaPlayer.trackArtist,"Media") : "Media idle"; color: shell.soft; font.pixelSize: 11 }
                         }
-
-                        Text {
+                        Row {
+                            visible: !!shell.mediaPlayer
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: shell.mediaPlayer !== null
-                            text: shell.mediaPlayer && shell.mediaPlayer.isPlaying ? "󰏤" : "󰐊"
-                            color: shell.soft
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 13
+                            spacing: 2
+                            BarButton { width: 28; playbackIcon: "previous"; enabledAction: !!shell.mediaPlayer && shell.mediaPlayer.canGoPrevious; onTapped: { if(shell.mediaPlayer) shell.mediaPlayer.previous() } }
+                            BarButton { width: 32; playbackIcon: shell.mediaPlayer && shell.mediaPlayer.isPlaying ? "pause" : "play"; selected: true; enabledAction: !!shell.mediaPlayer && shell.mediaPlayer.canTogglePlaying; onTapped: { if(shell.mediaPlayer) shell.mediaPlayer.togglePlaying() } }
+                            BarButton { width: 28; playbackIcon: "next"; enabledAction: !!shell.mediaPlayer && shell.mediaPlayer.canGoNext; onTapped: { if(shell.mediaPlayer) shell.mediaPlayer.next() } }
                         }
-                    }
-
-                    MouseArea {
-                        id: islandArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: shell.mediaPlayer ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: {
-                            if (shell.mediaPlayer && shell.mediaPlayer.canTogglePlaying)
-                                shell.mediaPlayer.togglePlaying()
-                        }
-                    }
-                }
-
-                Item {
-                    id: cavaBlock
-                    x: parent.width - 96
-                    y: 0
-                    width: 90
-                    height: parent.height
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 3
-
-                        Repeater {
-                            model: 14
-
-                            Item {
-                                required property int index
-                                width: 3
-                                height: 28
-
+                        Row {
+                            visible: topBar.spectrumShown
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            Repeater {
+                                model: 12
                                 Rectangle {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    anchors.bottom: parent.bottom
-                                    width: 2
-                                    height: {
-                                        const values = shell.cavaValues || []
-                                        if (values.length === 0) return 2
-                                        const sourceIndex = Math.min(values.length - 1, Math.floor(index * values.length / 14))
-                                        return Math.max(2, Math.min(28, Number(values[sourceIndex]) * 0.26))
-                                    }
+                                    required property int index
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 3
+                                    height: Math.max(3,Math.min(24,Number(shell.cavaValues[index*2]||0)*.24))
                                     radius: 1.5
                                     color: shell.accentQuiet
-
-                                    Behavior on height { NumberAnimation { duration: 70 } }
+                                    Behavior on height { NumberAnimation { duration: Math.min(70,shell.motionDuration) } }
                                 }
                             }
                         }
                     }
                 }
-            }
-
-            Style.StyleRect {
-                id: rightPill
-                anchors.right: parent.right
-                anchors.rightMargin: 18
-                y: 10
-                width: 172
-                height: 52
-                radius: 16
-                color: shell.bg
-                border.color: shell.hairline
-                border.width: 1
-
+                Divider {}
                 Item {
-                    id: volumeBlock
-                    x: 0
-                    y: 0
-                    width: 78
+                    width: 198
                     height: parent.height
-
-                    Text {
+                    Row {
                         anchors.centerIn: parent
-                        text: (shell.muted ? "󰝟" : "󰕾") + "  " + shell.volumePercent + "%"
-                        color: shell.muted ? shell.accent : shell.soft
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 11
+                        spacing: 6
+                        BarButton {
+                            label: "◈"
+                            onTapped: shell.execCommand(["ryoku-shell","quicksettings"])
+                            onAlternate: shell.togglePicker()
+                        }
+                        BarButton {
+                            width: 64
+                            label: shell.muted ? "Muted" : shell.volumePercent+"%"
+                            onTapped: shell.toggleMute()
+                            onScrolled: delta => shell.adjustVolume(delta>0?.05:-.05)
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 34; height: 2; radius: 1
+                                color: shell.lineSoft
+                                Rectangle { width: parent.width*Math.min(1,Math.max(0,shell.volumePercent/100));height: 2;radius: 1;color: shell.accent }
+                            }
+                        }
+                        Divider {}
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 72
+                            spacing: 1
+                            Caption { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: Qt.formatTime(shell.now,"HH:mm"); font.pixelSize: 15; font.weight: Font.DemiBold }
+                            Caption { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: Qt.formatDate(shell.now,"ddd d MMM"); font.pixelSize: 10; color: shell.soft }
+                        }
                     }
-
-                    MouseArea {
-                        id: volumeArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: shell.toggleMute()
-                        onWheel: wheel => shell.adjustVolume(wheel.angleDelta.y > 0 ? 0.05 : -0.05)
-                    }
-                }
-
-                Text {
-                    x: 82
-                    width: 82
-                    anchors.verticalCenter: parent.verticalCenter
-                    horizontalAlignment: Text.AlignHCenter
-                    text: Qt.formatTime(shell.now, "HH:mm")
-                    color: shell.ivory
-                    font.family: shell.fontUi
-                    font.weight: Font.DemiBold
-                    font.pixelSize: 12
                 }
             }
         }
     }
+    readonly property var kairoSurface: kairo
+
+    C.KairoDeck {
+        id: kairo
+        controller: shell
+        active: shell.layoutStyle === 1
+    }
+
+    readonly property var shinkaiSurface: shinkai
+
+    C.Shinkai {
+        id: shinkai
+        controller: shell
+        active: shell.layoutStyle === 2
+    }
+
+    readonly property var tsukiyoSurface: tsukiyo
+
+    C.Tsukiyo {
+        id: tsukiyo
+        controller: shell
+        active: shell.layoutStyle === 3
+    }
+
+    readonly property var kintsugiSurface: kintsugi
+
+    C.Kintsugi {
+        id: kintsugi
+        controller: shell
+        active: shell.layoutStyle === 4
+    }
+
+    C.AdaptiveStylePicker {
+        controller: shell
+        active: shell.stylePickerOpen && !shell.hasFullscreen
+    }
+
 }

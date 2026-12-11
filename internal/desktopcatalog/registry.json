@@ -680,7 +680,7 @@
         "colorscheme/chroma-rose-pine": {
           "bytes": 19759,
           "files": 5,
-          "name": "Chroma Ros\u00e9 Pine"
+          "name": "Chroma Rosé Pine"
         },
         "colorscheme/chroma-sakura-day": {
           "bytes": 19760,
@@ -815,7 +815,7 @@
         "preset/chroma-rose-pine": {
           "bytes": 19476,
           "files": 5,
-          "name": "Chroma Ros\u00e9 Pine"
+          "name": "Chroma Rosé Pine"
         },
         "preset/chroma-sakura-day": {
           "bytes": 19478,
@@ -1106,12 +1106,12 @@
         "colorscheme/end-4-pc-rosepine": {
           "bytes": 4204065,
           "files": 40,
-          "name": "Ros\u00e9 Pine"
+          "name": "Rosé Pine"
         },
         "colorscheme/end-4-pc-rosepine-light": {
           "bytes": 4204066,
           "files": 40,
-          "name": "Ros\u00e9 Pine Light"
+          "name": "Rosé Pine Light"
         },
         "colorscheme/end-4-pc-tokyonight": {
           "bytes": 4204065,
@@ -1241,12 +1241,12 @@
         "preset/end-4-pc-rosepine": {
           "bytes": 4204220,
           "files": 40,
-          "name": "Ros\u00e9 Pine"
+          "name": "Rosé Pine"
         },
         "preset/end-4-pc-rosepine-light": {
           "bytes": 4204227,
           "files": 40,
-          "name": "Ros\u00e9 Pine Light"
+          "name": "Rosé Pine Light"
         },
         "preset/end-4-pc-tokyonight": {
           "bytes": 4204222,
@@ -2919,77 +2919,77 @@
         "settings/ii-p3drovfx-set-appearance": {
           "bytes": 88661,
           "files": 5,
-          "name": "ii \u00b7 Appearance"
+          "name": "ii · Appearance"
         },
         "settings/ii-p3drovfx-set-bar-1": {
           "bytes": 104800,
           "files": 5,
-          "name": "ii \u00b7 Bar (1)"
+          "name": "ii · Bar (1)"
         },
         "settings/ii-p3drovfx-set-bar-2": {
           "bytes": 104127,
           "files": 5,
-          "name": "ii \u00b7 Bar (2)"
+          "name": "ii · Bar (2)"
         },
         "settings/ii-p3drovfx-set-bar-3": {
           "bytes": 71572,
           "files": 5,
-          "name": "ii \u00b7 Bar (3)"
+          "name": "ii · Bar (3)"
         },
         "settings/ii-p3drovfx-set-cheatsheet": {
           "bytes": 67873,
           "files": 5,
-          "name": "ii \u00b7 Cheatsheet"
+          "name": "ii · Cheatsheet"
         },
         "settings/ii-p3drovfx-set-dock": {
           "bytes": 86196,
           "files": 5,
-          "name": "ii \u00b7 Dock"
+          "name": "ii · Dock"
         },
         "settings/ii-p3drovfx-set-island": {
           "bytes": 104199,
           "files": 5,
-          "name": "ii \u00b7 Dynamic island"
+          "name": "ii · Dynamic island"
         },
         "settings/ii-p3drovfx-set-lock": {
           "bytes": 74799,
           "files": 5,
-          "name": "ii \u00b7 Lock screen"
+          "name": "ii · Lock screen"
         },
         "settings/ii-p3drovfx-set-notifications": {
           "bytes": 63561,
           "files": 5,
-          "name": "ii \u00b7 Notifications"
+          "name": "ii · Notifications"
         },
         "settings/ii-p3drovfx-set-osd": {
           "bytes": 67724,
           "files": 5,
-          "name": "ii \u00b7 On-screen display"
+          "name": "ii · On-screen display"
         },
         "settings/ii-p3drovfx-set-search-1": {
           "bytes": 111195,
           "files": 5,
-          "name": "ii \u00b7 Search and overview (1)"
+          "name": "ii · Search and overview (1)"
         },
         "settings/ii-p3drovfx-set-search-2": {
           "bytes": 94301,
           "files": 5,
-          "name": "ii \u00b7 Search and overview (2)"
+          "name": "ii · Search and overview (2)"
         },
         "settings/ii-p3drovfx-set-sidebar": {
           "bytes": 84747,
           "files": 5,
-          "name": "ii \u00b7 Sidebars"
+          "name": "ii · Sidebars"
         },
         "settings/ii-p3drovfx-set-time": {
           "bytes": 78545,
           "files": 5,
-          "name": "ii \u00b7 Time and calendar"
+          "name": "ii · Time and calendar"
         },
         "settings/ii-p3drovfx-set-wallpapers": {
           "bytes": 62963,
           "files": 5,
-          "name": "ii \u00b7 Wallpaper selector"
+          "name": "ii · Wallpaper selector"
         },
         "sidebar/ii-p3drovfx-dashboard": {
           "bytes": 24684547,
@@ -5159,7 +5159,7 @@
         "colorscheme/iris-rose-pine": {
           "bytes": 541358,
           "files": 104,
-          "name": "Ros\u00e9 Pine"
+          "name": "Rosé Pine"
         },
         "colorscheme/iris-sakura": {
           "bytes": 541359,
@@ -5529,7 +5529,7 @@
         "preset/iris-rose-pine": {
           "bytes": 541236,
           "files": 104,
-          "name": "Ros\u00e9 Pine"
+          "name": "Rosé Pine"
         },
         "preset/iris-sakura": {
           "bytes": 541234,
@@ -8528,39 +8528,31 @@
     {
       "accent": "#d58b73",
       "author": "aethctl",
-      "description": "A Matugen-aware Ryoku bar style that expands into a full left command rail on empty or floating-only workspaces and collapses into a three-pill top bar when tiled windows appear.",
+      "description": "An adaptive Ryoku subshell with five distinct designs, animated expanded and tiled layouts, live Matugen colours and shared desktop services.",
       "id": "sukunabikona",
       "manifest": "manifest.json",
-      "manifestSha256": "dc596ad2a214e119ab76972d2240f0dd3811d15b06d15ce66d0bd56c32ee7489",
+      "manifestSha256": "3cd924e810c6180bb3d2e652ce95641f9bf24eec998302cc5e1c35ddf86e8d1f",
       "metadata": {
-        "resourceDelta": {
-          "cpuPct": 0.62,
-          "gpuMB": 6.9,
-          "launchesPerMin": 0.0,
-          "pssMB": 49.5,
-          "wakeupsPerSec": 17.7
-        },
-        "resourceTier": "heavy",
         "standaloneBar": true
       },
-      "name": "Sukunabikona",
+      "name": "Morph",
       "official": true,
       "origin": "ryoku-original",
       "parts": {
         "bar": {
-          "bytes": 99502,
-          "files": 6,
-          "name": "Sukunabikona"
+          "bytes": 178683,
+          "files": 11,
+          "name": "Morph"
         },
         "desktop": {
-          "bytes": 2957457,
-          "files": 15,
-          "name": "Sukunabikona"
+          "bytes": 2911582,
+          "files": 33,
+          "name": "Morph"
         },
         "preset/sukunabikona-default": {
-          "bytes": 43579,
+          "bytes": 50392,
           "files": 5,
-          "name": "Sukunabikona"
+          "name": "Morph"
         }
       },
       "path": "subshells/sukunabikona",
@@ -8571,11 +8563,19 @@
         ]
       },
       "screenshots": [
-        "screenshots/desktop.webp",
-        "screenshots/rail.webp",
-        "screenshots/compact.webp"
+        "screenshots/adaptive/0-rail.webp",
+        "screenshots/adaptive/0-compact.webp",
+        "screenshots/adaptive/1-rail.webp",
+        "screenshots/adaptive/1-compact.webp",
+        "screenshots/adaptive/2-rail.webp",
+        "screenshots/adaptive/2-compact.webp",
+        "screenshots/adaptive/3-rail.webp",
+        "screenshots/adaptive/3-compact.webp",
+        "screenshots/adaptive/4-rail.webp",
+        "screenshots/adaptive/4-compact.webp",
+        "screenshots/adaptive/picker.webp"
       ],
-      "summary": "Adaptive rail-to-pill command surface",
+      "summary": "Five designs. One adaptive subshell.",
       "surface": "#120d0c",
       "tags": [
         "adaptive",
@@ -8587,7 +8587,7 @@
         "visualizer"
       ],
       "upstream": "",
-      "version": "1.2.0"
+      "version": "2.1.0"
     },
     {
       "accent": "#a2c9fd",

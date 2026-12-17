@@ -44,7 +44,8 @@ func newTheme() *material.Theme {
 	th.Palette.Fg = colors.bright
 	th.Palette.ContrastBg = colors.bone
 	th.Palette.ContrastFg = selectedInk()
-	th.Face = font.Typeface("Geologica")
+	// the style's sans list: Geologica, then the system faces for scripts it lacks
+	th.Face = sharedTheme.T.Body.Face.Typeface
 	th.TextSize = unit.Sp(14)
 	return th
 }
@@ -146,7 +147,6 @@ func label(th *material.Theme, size unit.Sp, text string, c color.NRGBA) materia
 func heading(th *material.Theme, size unit.Sp, text string, c color.NRGBA) material.LabelStyle {
 	l := label(th, size, text, c)
 	if engraved() {
-		l.Font.Typeface = "Geologica"
 		l.Font.Weight = font.SemiBold
 		return l
 	}

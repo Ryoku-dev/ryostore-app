@@ -31,7 +31,7 @@ func ryokuRepoVariant(id string, distro model.Distro) (model.Variant, bool) {
 	return v, true
 }
 
-const HyperionAppsFlake = "github:Ryoku-dev/Ryoku-on-NixOS/feature/hyperion-v2-nixos"
+const HyperionAppsFlake = "github:Ryoku-dev/Ryoku-on-NixOS/main"
 
 func RyokuApplications() []model.Application {
 	ref := HyperionAppsFlake
@@ -47,7 +47,7 @@ func RyokuApplications() []model.Application {
 	}
 	apps := make([]model.Application, 0, len(entries))
 	for _, e := range entries {
-		item := model.Application{ID: "ryoku:" + e.id, Name: e.name, Summary: e.summary, Description: e.description, Developer: "Ryoku", Homepage: "https://github.com/Ryoku-dev/Ryoku-on-NixOS/tree/feature/hyperion-v2-nixos", Categories: []string{"Ryoku"}, Ecosystem: &model.EcosystemInfo{Status: "Upcoming", Reason: "Hyperion application packages currently support x86_64 Linux.", PackageOutput: "packages.x86_64-linux." + e.id}}
+		item := model.Application{ID: "ryoku:" + e.id, Name: e.name, Summary: e.summary, Description: e.description, Developer: "Ryoku", Homepage: "https://github.com/Ryoku-dev/Ryoku-on-NixOS/tree/main", Categories: []string{"Ryoku"}, Ecosystem: &model.EcosystemInfo{Status: "Upcoming", Reason: "Hyperion application packages currently support x86_64 Linux.", PackageOutput: "packages.x86_64-linux." + e.id}}
 		if runtime.GOOS == "linux" && runtime.GOARCH == "amd64" {
 			item.Ecosystem.Status = "Available"
 			item.Ecosystem.Reason = "Install the official Hyperion package independently using Nix."

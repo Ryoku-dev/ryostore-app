@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"context"
+	"errors"
 	"image"
 	"os"
 	"path/filepath"
@@ -59,7 +61,7 @@ func TestToolsPageSearchesAndInstallsThroughGpk(t *testing.T) {
 		t.Fatalf("only system managers belong here, said: %s", said)
 	}
 
-	a.tools.query.SetText("ripgrep")
+	a.tools.search.SetText("ripgrep")
 	w.frames()
 	time.Sleep(320 * time.Millisecond)
 	w.frames()
@@ -126,5 +128,23 @@ func TestToolsTurnsOnOnceForSavesThatPredateIt(t *testing.T) {
 	}
 	if a.sourceChoices().Tools {
 		t.Fatal("an explicit later off must stay off")
+	}
+}
+
+func TestDownloadsShowsAToolsJobWithoutAnApp(t *testing.T) {
+	a, w := toolsFixture(t)
+	a.addJob(&job{key: "gpk:pacman/ripgrep", name: "ripgrep", verb: "install", lane: laneSystem,
+		run: func(ctx context.Context) (string, error) { return "the manager said no", errors.New("nope") }})
+	a.settle(t, a.jobs[0])
+	a.navigate(viewDownloads)
+	w.frames()
+	if said := w.labels(); !strings.Contains(said, "ripgrep") || !strings.Contains(said, "Try again") {
+		t.Fatalf("the failed tools job must render with a retry, said: %s", said)
+	}
+	w.frames()
+	w.click(t, "View")
+	w.frames()
+	if a.view != viewTools {
+		t.Fatalf("View on a tools job opens Tools, got %s", a.view)
 	}
 }

@@ -14,7 +14,7 @@ func fake(t *testing.T, body string) *Client {
 	t.Helper()
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "gpk")
-	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" >> " + filepath.Join(dir, "calls") + "\n" + body
+	script := "#!/bin/sh\ndir=$(dirname \"$0\")\nprintf '%s\\n' \"$@\" >> " + filepath.Join(dir, "calls") + "\n" + body
 	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -77,6 +77,7 @@ echo 'no packages found for "nothing"'; exit 2`)
 
 func TestInstallStreamsEventsAndReportsFailure(t *testing.T) {
 	c := fake(t, `if [ "$1" = install ]; then
+  cat > "$dir/stdin"
   echo '{"event":"plan","action":"install","steps":[{"manager":"pacman","name":"hello","version":"2.12-1"}]}'
   echo '{"event":"log","index":0,"line":"installing hello"}'
   echo '{"event":"done","ok":true,"exit":0,"error":""}'
@@ -89,6 +90,14 @@ exit 1`)
 	}
 	if len(events) != 3 || events[0].Event != "plan" || !events[2].OK {
 		t.Fatalf("unexpected events: %+v", events)
+	}
+	calls, _ := os.ReadFile(filepath.Join(filepath.Dir(c.Bin), "calls"))
+	if strings.Contains(string(calls), "-privilege") {
+		t.Fatalf("the released gpk has no -privilege flag, calls:\n%s", calls)
+	}
+	stdin, _ := os.ReadFile(filepath.Join(filepath.Dir(c.Bin), "stdin"))
+	if !strings.Contains(string(stdin), "y") {
+		t.Fatal("the manager's confirmation must be answered on stdin")
 	}
 
 	bad := fake(t, `echo '{"event":"done","ok":false,"exit":1,"error":"Free usage limit reached."}'; exit 1`)

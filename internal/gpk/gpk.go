@@ -271,11 +271,13 @@ func (c *Client) action(ctx context.Context, action, name, source string, tell f
 	if err != nil {
 		return errors.New("GlazePKG (gpk) is not installed. Install it to manage tools from your package managers.")
 	}
-	args := []string{action, name, "-yes", "-events", "-quiet", "-privilege", "auto"}
+	args := []string{action, name, "-yes", "-events", "-quiet"}
 	if source != "" {
 		args = append(args, "-manager", source)
 	}
 	cmd := exec.CommandContext(ctx, bin, args...)
+	// the manager's own confirmation reads gpk's stdin; -events cannot ask on the stream
+	cmd.Stdin = strings.NewReader("y\ny\ny\n")
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return err

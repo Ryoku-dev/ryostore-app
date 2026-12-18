@@ -4,16 +4,12 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"image/color"
 	"strings"
 	"time"
 
 	"gioui.org/io/key"
 	"gioui.org/layout"
-	"gioui.org/op/clip"
-	"gioui.org/op/paint"
-	"gioui.org/unit"
-	"gioui.org/widget"
-	"gioui.org/widget/material"
 	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
@@ -27,7 +23,7 @@ import (
 
 type toolsState struct {
 	client      *gpk.Client
-	query       widget.Editor
+	search      kit.Search
 	lastQuery   string
 	managers    []gpk.Manager
 	managersErr string
@@ -43,7 +39,11 @@ type toolsState struct {
 	list        layout.List
 	actions     map[string]*kit.Plaque
 	chips       map[string]*kit.Plaque
+	suggest     map[string]*kit.Plaque
 }
+
+// toolsSuggestions fill the page before the first search with one-tap queries.
+var toolsSuggestions = []string{"ripgrep", "neovim", "htop", "bat", "fd", "fzf", "jq", "tmux", "git", "curl"}
 
 func (a *App) toolsClient() *gpk.Client {
 	if a.tools.client == nil {
@@ -54,11 +54,11 @@ func (a *App) toolsClient() *gpk.Client {
 
 func (a *App) toolsPage(gtx layout.Context) layout.Dimensions {
 	if !a.toolsClient().Present() {
-		return a.empty(gtx, "GlazePKG is not installed", "Tools come from your system's package managers through gpk, which ships with Ryoku. Install it, then reopen this page.")
+		return a.headedEmpty(gtx, pageFacts{}, "GlazePKG is not installed", "Tools come from your system's package managers through gpk, which ships with Ryoku. Install it, then reopen this page.")
 	}
 	a.toolsLoadManagers()
 	// a new word waits a moment, so typing never queues a search per letter
-	if text := a.tools.query.Text(); text != a.tools.lastQuery {
+	if text := a.tools.search.Text(); text != a.tools.lastQuery {
 		a.tools.lastQuery = text
 		if a.tools.timer != nil {
 			a.tools.timer.Stop()
@@ -66,27 +66,27 @@ func (a *App) toolsPage(gtx layout.Context) layout.Dimensions {
 		a.tools.timer = time.AfterFunc(220*time.Millisecond, func() { a.toolsSearchText(text) })
 	}
 	for {
-		ev, ok := gtx.Event(key.Filter{Focus: &a.tools.query, Name: key.NameReturn}, key.Filter{Focus: &a.tools.query, Name: key.NameEnter})
+		ev, ok := gtx.Event(key.Filter{Focus: &a.tools.search.Editor, Name: key.NameReturn}, key.Filter{Focus: &a.tools.search.Editor, Name: key.NameEnter})
 		if !ok {
 			break
 		}
 		if ev, ok := ev.(key.Event); ok && ev.State == key.Press {
-			a.toolsSearchText(a.tools.query.Text())
+			a.toolsSearchText(a.tools.search.Text())
 		}
 	}
 
 	shown := a.toolsShown()
 	facts := pageFacts{}
 	if a.tools.searched {
-		facts.count = fmt.Sprintf("%d results", len(shown))
+		facts.count = plural(len(shown), "result")
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.pageHead(gtx, facts) }),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			a.tools.query.SingleLine = true
-			editor := material.Editor(a.theme, &a.tools.query, "Search tools by name…")
-			editor.TextSize = unit.Sp(15)
-			return layout.Inset{Bottom: 12}.Layout(gtx, editor.Layout)
+			a.tools.search.Placeholder = "Search tools by name"
+			return layout.Inset{Bottom: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return a.tools.search.Layout(gtx, sharedTheme)
+			})
 		}),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.toolsManagers(gtx) }),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
@@ -94,17 +94,95 @@ func (a *App) toolsPage(gtx layout.Context) layout.Dimensions {
 			case a.tools.err != "":
 				return a.empty(gtx, "The search failed", a.tools.err)
 			case a.tools.busy && !a.tools.searched:
-				return layout.Center.Layout(gtx, label(a.theme, 14, "Searching…", colors.subtle).Layout)
+				return a.toolsWorking(gtx)
 			case a.tools.searched && len(shown) == 0:
 				return a.empty(gtx, "Nothing found", "Try a shorter word, or another manager.")
 			case !a.tools.searched:
-				return a.empty(gtx, "Search your package managers", "ripgrep, neovim, htop — every system manager at once, through GlazePKG.")
+				return a.toolsStart(gtx)
 			}
-			a.tools.list.Axis = layout.Vertical
-			return a.scrollList(gtx, &a.tools.list, len(shown), func(gtx layout.Context, i int) layout.Dimensions {
-				return a.toolsRow(gtx, shown[i])
-			})
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return layout.Inset{Bottom: 12}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+						return a.ruledSectionHead(gtx, "Results", plural(len(shown), "tool"))
+					})
+				}),
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					a.tools.list.Axis = layout.Vertical
+					return a.scrollList(gtx, &a.tools.list, len(shown), func(gtx layout.Context, i int) layout.Dimensions {
+						return layout.Inset{Bottom: 10}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+							return a.staggerReveal(gtx, a.motionStart, i, 0, 14, 260*time.Millisecond, 26*time.Millisecond, func(gtx layout.Context) layout.Dimensions {
+								return a.toolsRow(gtx, shown[i])
+							})
+						})
+					})
+				}),
+			)
 		}),
+	)
+}
+
+func (a *App) toolsWorking(gtx layout.Context) layout.Dimensions {
+	names := make([]string, len(a.tools.managers))
+	for i, m := range a.tools.managers {
+		names[i] = m.Name
+	}
+	return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return kit.Working{Active: true, Size: 30}.Layout(gtx, sharedTheme)
+			}),
+			layout.Rigid(layout.Spacer{Height: 14}.Layout),
+			layout.Rigid(monoLabel(a.theme, 11, "Searching "+strings.Join(names, ", "), colors.subtle).Layout),
+		)
+	})
+}
+
+func (a *App) toolsStart(gtx layout.Context) layout.Dimensions {
+	if a.tools.suggest == nil {
+		a.tools.suggest = map[string]*kit.Plaque{}
+	}
+	pill := func(name string) layout.Widget {
+		return func(gtx layout.Context) layout.Dimensions {
+			p := a.tools.suggest[name]
+			if p == nil {
+				p = &kit.Plaque{}
+				a.tools.suggest[name] = p
+			}
+			p.Kind, p.Label, p.Small = kit.PlaqueLine, name, true
+			if p.Clicked(gtx) {
+				a.tools.search.SetText(name)
+				a.toolsSearchText(name)
+			}
+			return layout.Inset{Right: 6, Bottom: 6}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return p.Layout(gtx, sharedTheme)
+			})
+		}
+	}
+	var rows []layout.Widget
+	for i := 0; i < len(toolsSuggestions); i += 5 {
+		end := min(i+5, len(toolsSuggestions))
+		var chips []layout.FlexChild
+		for _, name := range toolsSuggestions[i:end] {
+			chips = append(chips, layout.Rigid(pill(name)))
+		}
+		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{Alignment: layout.Middle}.Layout(gtx, chips...)
+		})
+	}
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return a.ruledSectionHead(gtx, "Quick searches", "")
+		}),
+		layout.Rigid(layout.Spacer{Height: 12}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			var children []layout.FlexChild
+			for _, row := range rows {
+				children = append(children, layout.Rigid(row))
+			}
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+		}),
+		layout.Rigid(layout.Spacer{Height: 14}.Layout),
+		layout.Rigid(label(a.theme, 12.5, "Every system package manager at once, through GlazePKG. Each result names the manager that owns it; installing asks first and shows its progress in Downloads.", colors.subtle).Layout),
 	)
 }
 
@@ -160,9 +238,10 @@ func (a *App) toolsManagers(gtx layout.Context) layout.Dimensions {
 				a.tools.chips[m.Name] = p
 			}
 			on := a.tools.filter == nil || a.tools.filter[m.Name]
-			p.Kind, p.Label, p.Small = kit.PlaqueLine, m.Name, true
+			p.Kind, p.Small = kit.PlaqueLine, true
+			p.Label = fmt.Sprintf("%s · %d", m.Name, m.Count)
 			if on {
-				p.Kind = kit.PlaqueOn
+				p.Kind = kit.PlaqueTonal
 			}
 			if p.Clicked(gtx) {
 				a.toolsToggleManager(m.Name)
@@ -172,7 +251,7 @@ func (a *App) toolsManagers(gtx layout.Context) layout.Dimensions {
 			})
 		}))
 	}
-	return layout.Inset{Bottom: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+	return layout.Inset{Bottom: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx, chips...)
 	})
 }
@@ -238,34 +317,47 @@ func (a *App) toolsSearchText(text string) {
 }
 
 func (a *App) toolsRow(gtx layout.Context, r gpk.Result) layout.Dimensions {
-	return layout.Inset{Bottom: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Stack{}.Layout(gtx,
-			layout.Expanded(func(gtx layout.Context) layout.Dimensions {
-				defer clip.RRect{Rect: image.Rectangle{Max: gtx.Constraints.Max}, SE: 10, SW: 10, NE: 10, NW: 10}.Push(gtx.Ops).Pop()
-				paint.FillShape(gtx.Ops, colors.surface, clip.Rect{Max: gtx.Constraints.Max}.Op())
-				return layout.Dimensions{Size: gtx.Constraints.Max}
-			}),
-			layout.Stacked(func(gtx layout.Context) layout.Dimensions {
-				return layout.UniformInset(unit.Dp(14)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-								layout.Rigid(heading(a.theme, 15, r.Name, colors.bright).Layout),
-								layout.Rigid(layout.Spacer{Height: 2}.Layout),
-								layout.Rigid(monoLabel(a.theme, 11, r.Version+"  ·  "+r.Source, colors.subtle).Layout),
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									if r.Description == "" {
-										return layout.Dimensions{}
-									}
-									return layout.Inset{Top: 5}.Layout(gtx, label(a.theme, 12.5, r.Description, colors.subtle).Layout)
-								}),
-							)
-						}),
-						layout.Rigid(layout.Spacer{Width: 12}.Layout),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.toolsAction(gtx, r) }),
-					)
+	corner := choose(engraved(), 6, sharedTheme.Spec().Corner.Tile)
+	return panel(gtx, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return surface(gtx, colors.surface2, color.NRGBA{}, corner, func(gtx layout.Context) layout.Dimensions {
+					gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(44), gtx.Dp(44)))
+					return layout.Center.Layout(gtx, monoLabel(a.theme, 15, strings.ToUpper(r.Source[:1]), colors.bright).Layout)
 				})
 			}),
+			layout.Rigid(layout.Spacer{Width: 14}.Layout),
+			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(heading(a.theme, 15, r.Name, colors.bright).Layout),
+					layout.Rigid(layout.Spacer{Height: 4}.Layout),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+							layout.Rigid(monoLabel(a.theme, 11, r.Version, colors.subtle).Layout),
+							layout.Rigid(layout.Spacer{Width: 8}.Layout),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								return surface(gtx, colors.surface2, color.NRGBA{}, corner, func(gtx layout.Context) layout.Dimensions {
+									return layout.Inset{Left: 6, Right: 6, Top: 2, Bottom: 2}.Layout(gtx, monoLabel(a.theme, 10, r.Source, colors.subtle).Layout)
+								})
+							}),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								if !r.Installed {
+									return layout.Dimensions{}
+								}
+								return layout.Inset{Left: 8}.Layout(gtx, monoLabel(a.theme, 10, "installed", colors.ok).Layout)
+							}),
+						)
+					}),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						if r.Description == "" {
+							return layout.Dimensions{}
+						}
+						return layout.Inset{Top: 6}.Layout(gtx, label(a.theme, 12.5, r.Description, colors.subtle).Layout)
+					}),
+				)
+			}),
+			layout.Rigid(layout.Spacer{Width: 14}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.toolsAction(gtx, r) }),
 		)
 	})
 }

@@ -204,7 +204,7 @@ func (a *App) finishJob(r jobResult, now time.Time) {
 	a.startJobs()
 	if strings.HasPrefix(j.key, "gpk:") {
 		// the tools list must show the new installed state, not the cached one
-		a.toolsSearchText(a.tools.query.Text())
+		a.toolsSearchText(a.tools.search.Text())
 	}
 	if r.err != nil {
 		a.notice(now, j.name+" "+jobFailure[j.verb]+".", "See why", func() { a.navigate(viewDownloads) })
@@ -410,10 +410,13 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 	if open.Clicked(gtx) {
-		if j.entry != nil {
+		switch {
+		case j.entry != nil:
 			a.openDesktopEntry(*j.entry, gtx.Now)
-		} else {
+		case j.app != nil:
 			a.openDetail(*j.app)
+		default:
+			a.navigate(viewTools)
 		}
 		gtx.Execute(op.InvalidateCmd{})
 	}
@@ -427,6 +430,10 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 				size := image.Pt(gtx.Dp(96), gtx.Dp(54))
 				gtx.Constraints = layout.Exact(size)
 				if j.entry == nil {
+					if j.app == nil {
+						// a tools job has no app art; wear the section's mark
+						return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return navIcon(gtx, viewTools, colors.subtle) })
+					}
 					return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.applicationIcon(gtx, *j.app, 48) })
 				}
 				return surface(gtx, colors.surface2, color.NRGBA{}, choose(engraved(), 6, sharedTheme.Spec().Corner.Tile), func(gtx layout.Context) layout.Dimensions {

@@ -10,6 +10,7 @@ import (
 
 	"gioui.org/io/key"
 	"gioui.org/layout"
+	"gioui.org/unit"
 	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
@@ -52,6 +53,19 @@ func (a *App) toolsClient() *gpk.Client {
 	return a.tools.client
 }
 
+// toolsColumn centers a bounded column, so the search surface reads as one
+// composed object instead of a form stranded at the left of a wide page.
+func toolsColumn(gtx layout.Context, maxW unit.Dp, content layout.Widget) layout.Dimensions {
+	return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		w := gtx.Dp(maxW)
+		if w > gtx.Constraints.Max.X {
+			w = gtx.Constraints.Max.X
+		}
+		gtx.Constraints.Min.X, gtx.Constraints.Max.X = w, w
+		return content(gtx)
+	})
+}
+
 func (a *App) toolsPage(gtx layout.Context) layout.Dimensions {
 	if !a.toolsClient().Present() {
 		return a.headedEmpty(gtx, pageFacts{}, "GlazePKG is not installed", "Tools come from your system's package managers through gpk, which ships with Ryoku. Install it, then reopen this page.")
@@ -83,12 +97,16 @@ func (a *App) toolsPage(gtx layout.Context) layout.Dimensions {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.pageHead(gtx, facts) }),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			a.tools.search.Placeholder = "Search tools by name"
-			return layout.Inset{Bottom: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return a.tools.search.Layout(gtx, sharedTheme)
+			return layout.Inset{Top: 8, Bottom: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return toolsColumn(gtx, 640, func(gtx layout.Context) layout.Dimensions {
+					a.tools.search.Placeholder = "Search tools by name"
+					return a.tools.search.Layout(gtx, sharedTheme)
+				})
 			})
 		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.toolsManagers(gtx) }),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return toolsColumn(gtx, 760, func(gtx layout.Context) layout.Dimensions { return a.toolsManagers(gtx) })
+		}),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			switch {
 			case a.tools.err != "":
@@ -169,21 +187,31 @@ func (a *App) toolsStart(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx, chips...)
 		})
 	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return a.ruledSectionHead(gtx, "Quick searches", "")
-		}),
-		layout.Rigid(layout.Spacer{Height: 12}.Layout),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			var children []layout.FlexChild
-			for _, row := range rows {
-				children = append(children, layout.Rigid(row))
-			}
-			return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
-		}),
-		layout.Rigid(layout.Spacer{Height: 14}.Layout),
-		layout.Rigid(label(a.theme, 12.5, "Every system package manager at once, through GlazePKG. Each result names the manager that owns it; installing asks first and shows its progress in Downloads.", colors.subtle).Layout),
-	)
+	return toolsColumn(gtx, 720, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return a.ruledSectionHead(gtx, "Quick searches", "")
+			}),
+			layout.Rigid(layout.Spacer{Height: 14}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				var children []layout.FlexChild
+				for _, row := range rows {
+					r := row
+					children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+							gtx.Constraints.Min.X = 0
+							return r(gtx)
+						})
+					}))
+				}
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+			}),
+			layout.Rigid(layout.Spacer{Height: 16}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return layout.Center.Layout(gtx, label(a.theme, 12.5, "Every system package manager at once, through GlazePKG. Each result names the manager that owns it; installing asks first and shows its progress in Downloads.", colors.subtle).Layout)
+			}),
+		)
+	})
 }
 
 func (a *App) toolsShown() []gpk.Result {
@@ -252,7 +280,10 @@ func (a *App) toolsManagers(gtx layout.Context) layout.Dimensions {
 		}))
 	}
 	return layout.Inset{Bottom: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Alignment: layout.Middle}.Layout(gtx, chips...)
+		return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints.Min.X = 0
+			return layout.Flex{Alignment: layout.Middle}.Layout(gtx, chips...)
+		})
 	})
 }
 

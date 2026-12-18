@@ -36,9 +36,10 @@ type SourceChoices struct {
 	Apps           bool `json:"ryoku_apps"`
 	Nix            bool `json:"nixpkgs"`
 	Flatpak        bool `json:"flatpak"`
+	Tools          bool `json:"tools"`
 }
 
-func DefaultSources() SourceChoices { return SourceChoices{true, true, true, true} }
+func DefaultSources() SourceChoices { return SourceChoices{true, true, true, true, true} }
 
 type Data struct {
 	SourcesExplicit   bool               `json:"sources_explicit,omitempty"`

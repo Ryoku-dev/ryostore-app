@@ -48,6 +48,7 @@ const (
 	viewWelcome     = "welcome"
 	viewPreferences = "preferences"
 	viewBrowse      = "browse"
+	viewTools       = "tools"
 	viewInstalled   = "installed"
 	viewUpdates     = "updates"
 )
@@ -215,6 +216,7 @@ type App struct {
 	motionFrom        string
 	storefrontList    layout.List
 	list              layout.List
+	tools             toolsState
 	detailList        layout.List
 
 	navButtons        map[string]*kit.Click
@@ -776,6 +778,8 @@ func (a *App) body(gtx layout.Context) layout.Dimensions {
 			return layout.Dimensions{}
 		}
 		return a.browse(gtx)
+	case viewTools:
+		return a.toolsPage(gtx)
 	default:
 		return a.editorialStorefront(gtx)
 	}

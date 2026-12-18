@@ -51,6 +51,8 @@ func pageSentence(view, source, category string) string {
 		return "Meet the people who create original work and bring upstream projects to Ryoku."
 	case view == viewDevApps:
 		return "What people on the Ryoku team make on their own."
+	case view == viewTools:
+		return "CLI tools from your system's package managers, through GlazePKG."
 	case view == viewDownloads:
 		return "What the store is doing, and what it did since you opened it."
 	case view == viewInstalled:

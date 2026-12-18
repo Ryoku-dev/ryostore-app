@@ -202,6 +202,10 @@ func (a *App) finishJob(r jobResult, now time.Time) {
 		a.startScan(a.view == viewUpdates)
 	}
 	a.startJobs()
+	if strings.HasPrefix(j.key, "gpk:") {
+		// the tools list must show the new installed state, not the cached one
+		a.toolsSearchText(a.tools.query.Text())
+	}
 	if r.err != nil {
 		a.notice(now, j.name+" "+jobFailure[j.verb]+".", "See why", func() { a.navigate(viewDownloads) })
 		return

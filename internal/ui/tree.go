@@ -67,6 +67,12 @@ func (a *App) tree() []treeFolder {
 	app(big, "development", "Development", sourceAll, "Development")
 	add("apps", "05", "Apps", "応用", apps)
 
+	libraryNumeral := "06"
+	if a.sourceChoices().Tools {
+		folders = append(folders, treeFolder{id: viewTools, numeral: "06", title: "Tools", gloss: "道具"})
+		libraryNumeral = "07"
+	}
+
 	installed := 0
 	if choices.Customisations {
 		installed = len(a.desktopReceipts)
@@ -83,7 +89,7 @@ func (a *App) tree() []treeFolder {
 		busy := a.activeJobs()
 		library = append(library, treeRowSpec{id: viewDownloads, view: viewDownloads, title: "Downloads", count: orHidden(busy), lit: busy > 0})
 	}
-	add("library", "06", "Library", "書庫", library)
+	add("library", libraryNumeral, "Library", "書庫", library)
 	return folders
 }
 

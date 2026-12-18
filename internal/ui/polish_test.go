@@ -292,7 +292,7 @@ func TestSheetChromeAndMaximalism(t *testing.T) {
 	}
 	a.navigate("desktop:installed")
 	m = a.currentSheetMeta()
-	if m.number != "06.1" || m.where != "Library / Installed" {
+	if m.number != "07.1" || m.where != "Library / Installed" {
 		t.Fatalf("unexpected Installed desktop meta: %+v", m)
 	}
 

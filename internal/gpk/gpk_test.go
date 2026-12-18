@@ -1,0 +1,114 @@
+package gpk
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// fake writes a gpk stand-in that answers from canned envelopes, and records
+// the arguments it was called with.
+func fake(t *testing.T, body string) *Client {
+	t.Helper()
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "gpk")
+	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" >> " + filepath.Join(dir, "calls") + "\n" + body
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return &Client{Bin: bin, searches: map[string]searchCache{}}
+}
+
+const managersJSON = `{"gpk_version":"v0.7.0","schema":1,"data":[
+ {"name":"pacman","available":true,"count":260},
+ {"name":"aur","available":true,"count":45},
+ {"name":"pip","available":true,"count":69},
+ {"name":"xbps","available":false,"count":0},
+ {"name":"flatpak","available":true,"count":3}]}`
+
+func TestManagersKeepsOnlyAvailableSystemManagers(t *testing.T) {
+	c := fake(t, `if [ "$1" = managers ]; then echo '`+managersJSON+`'; exit 0; fi; exit 1`)
+	list, err := c.Managers(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 || list[0].Name != "pacman" || list[1].Name != "aur" {
+		t.Fatalf("want pacman and aur only, got %+v", list)
+	}
+	// the second call is served from cache, without running gpk again
+	if _, err := c.Managers(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSearchParsesResultsAndCaches(t *testing.T) {
+	c := fake(t, `if [ "$1" = managers ]; then echo '`+managersJSON+`'; exit 0; fi
+if [ "$1" = search ]; then
+  echo '{"gpk_version":"v0.7.0","schema":1,"data":[{"name":"ripgrep","version":"16.0.0-1","source":"pacman","description":"fast grep","installed":true}]}'
+  exit 0
+fi
+exit 1`)
+	results, err := c.Search(context.Background(), "ripgrep", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results) != 1 || results[0].Name != "ripgrep" || !results[0].Installed || results[0].Source != "pacman" {
+		t.Fatalf("unexpected results: %+v", results)
+	}
+	if _, err := c.Search(context.Background(), "ripgrep", 10); err != nil {
+		t.Fatal(err)
+	}
+	calls, _ := os.ReadFile(filepath.Join(filepath.Dir(c.Bin), "calls"))
+	if got := string(calls); !strings.Contains(got, "-manager") || !strings.Contains(got, "pacman,aur") {
+		t.Fatalf("search must be scoped to the system managers, calls:\n%s", got)
+	}
+}
+
+func TestSearchEmptyIsNotAnError(t *testing.T) {
+	c := fake(t, `if [ "$1" = managers ]; then echo '`+managersJSON+`'; exit 0; fi
+echo 'no packages found for "nothing"'; exit 2`)
+	results, err := c.Search(context.Background(), "nothing", 10)
+	if err != nil || results != nil {
+		t.Fatalf("empty search should be calm, got %+v, %v", results, err)
+	}
+}
+
+func TestInstallStreamsEventsAndReportsFailure(t *testing.T) {
+	c := fake(t, `if [ "$1" = install ]; then
+  echo '{"event":"plan","action":"install","steps":[{"manager":"pacman","name":"hello","version":"2.12-1"}]}'
+  echo '{"event":"log","index":0,"line":"installing hello"}'
+  echo '{"event":"done","ok":true,"exit":0,"error":""}'
+  exit 0
+fi
+exit 1`)
+	var events []Event
+	if err := c.Install(context.Background(), "hello", "pacman", func(e Event) { events = append(events, e) }); err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 3 || events[0].Event != "plan" || !events[2].OK {
+		t.Fatalf("unexpected events: %+v", events)
+	}
+
+	bad := fake(t, `echo '{"event":"done","ok":false,"exit":1,"error":"Free usage limit reached."}'; exit 1`)
+	err := bad.Install(context.Background(), "hello", "aur", nil)
+	if err == nil || err.Error() != "Free usage limit reached." {
+		t.Fatalf("the done event's error must surface, got %v", err)
+	}
+}
+
+func TestRemoveUsesTheOwningManager(t *testing.T) {
+	c := fake(t, `if [ "$1" = remove ]; then
+  echo '{"event":"done","ok":true,"exit":0,"error":""}'
+  exit 0
+fi
+exit 1`)
+	if err := c.Remove(context.Background(), "hello", "pacman", nil); err != nil {
+		t.Fatal(err)
+	}
+	calls, _ := os.ReadFile(filepath.Join(filepath.Dir(c.Bin), "calls"))
+	if !strings.Contains(string(calls), "-manager") || !strings.Contains(string(calls), "pacman") {
+		t.Fatalf("remove must name the manager, calls:\n%s", calls)
+	}
+}

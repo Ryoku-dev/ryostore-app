@@ -10,7 +10,7 @@ import (
 )
 
 func (a *App) marketplaceEnabled() bool {
-	return a.sourceChoices().Customisations || a.softwareEnabled()
+	return a.sourceChoices().Customisations || a.softwareEnabled() || a.sourceChoices().Tools
 }
 
 func (a *App) landingView() string {
@@ -28,6 +28,8 @@ func (a *App) viewEnabled(view string) bool {
 		return len(a.curatedApps(communityApps)) > 0
 	case view == viewBrowse || view == viewInstalled:
 		return a.softwareEnabled()
+	case view == viewTools:
+		return a.sourceChoices().Tools
 	case view == viewUpdates:
 		return a.marketplaceEnabled()
 	case view == viewCreators:

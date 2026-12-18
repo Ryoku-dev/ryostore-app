@@ -36,6 +36,13 @@ func WithProgress(ctx context.Context, tell func(Progress)) context.Context {
 	return context.WithValue(ctx, progressKey{}, tell)
 }
 
+// ReportProgress tells the job's progress listener, when one is attached.
+func ReportProgress(ctx context.Context, p Progress) {
+	if tell, ok := ctx.Value(progressKey{}).(func(Progress)); ok && tell != nil {
+		tell(p)
+	}
+}
+
 func parseProgress(line string) (Progress, bool) {
 	fields := strings.Fields(line)
 	if len(fields) != 4 {

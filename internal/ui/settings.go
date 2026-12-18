@@ -36,6 +36,7 @@ const (
 	rowApps
 	rowNix
 	rowFlatpak
+	rowTools
 	rowNixMissing
 	rowSetup
 	rowMethod
@@ -54,7 +55,7 @@ type settingsPage struct {
 	rows                               [settingsRowCount]kit.SettingRow
 	motion, updates, sharing           kit.Toggle
 	viewLog                            kit.Plaque
-	customisations, apps, nix, flatpak kit.Toggle
+	customisations, apps, nix, flatpak, tools kit.Toggle
 	method                             kit.Segmented
 	openStyle, setup, check, nixCopy   kit.Plaque
 	notices                            kit.Placard
@@ -405,6 +406,9 @@ func (a *App) settingsSources(gtx layout.Context, th *theme.Theme, index, total 
 		source(rowFlatpak, &s.flatpak,
 			switchSpec{title: "Flatpak", detail: "Browse and install applications from Flathub"},
 			"Flatpak", func(c *state.SourceChoices, on bool) { c.Flatpak = on }, choices.Flatpak, false),
+		source(rowTools, &s.tools,
+			switchSpec{title: "Tools", detail: "CLI tools from pacman, the AUR, XBPS, apt, dnf and the rest, through GlazePKG"},
+			"Tools", func(c *state.SourceChoices, on bool) { c.Tools = on }, choices.Tools, false),
 	}
 	if (choices.Apps || choices.Nix) && !a.nixReady(gtx.Now) {
 		rows = append(rows, func(gtx layout.Context) layout.Dimensions {

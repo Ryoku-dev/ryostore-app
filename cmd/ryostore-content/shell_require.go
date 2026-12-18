@@ -4,6 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
 	"sort"
 )
 
@@ -24,13 +28,16 @@ type shellRequirement struct {
 }
 
 // shellsRequireResult is one shells-require run. Kept lists the parts whose
-// owning item is listed but paused: their selection stays, Ryoku's own part
-// draws meanwhile, and a later run installs the item once it is unpaused.
+// owning item is listed but paused, and the bar or subshell whose item could
+// not be installed this run: their selection stays, Ryoku's own part draws
+// meanwhile, and a later run installs the item. Backup is the copy of
+// shell.json taken before a bar or subshell fell back.
 type shellsRequireResult struct {
 	Missing   []shellRequirement `json:"missing"`
 	Installed []shellRequirement `json:"installed"`
 	FellBack  []shellRequirement `json:"fellBack"`
 	Kept      []shellRequirement `json:"kept"`
+	Backup    string             `json:"backup,omitempty"`
 }
 
 // pausedPart reports a part whose owning catalogue item is listed but paused.
@@ -40,6 +47,9 @@ func pausedPart(selection string, offer shellOffer, offered bool) bool {
 }
 
 func keptRequirementMessage(requirement shellRequirement) string {
+	if !requirement.Paused {
+		return fmt.Sprintf("could not install %s %s; keeping the selection until it can be installed", requirement.Selection, requirement.Value)
+	}
 	return fmt.Sprintf("%s is paused; keeping %s selection until it can be installed", requirement.ID, requirement.Selection)
 }
 
@@ -52,11 +62,12 @@ type shellOffer struct {
 
 // shellCatalogue is what the catalogue offers, indexed by the selection value
 // each item serves; parts is keyed by kind, then contribution id. Unreachable
-// sources leave it empty.
+// sources leave it empty and set err.
 type shellCatalogue struct {
 	products map[string]shellOffer
 	byID     map[string]shellOffer
 	parts    map[string]map[string]shellOffer
+	err      error
 }
 
 func loadShellCatalogue(ctx context.Context, cache *Cache) shellCatalogue {
@@ -67,6 +78,7 @@ func loadShellCatalogue(ctx context.Context, cache *Cache) shellCatalogue {
 	for _, category := range []string{"subshells"} {
 		entries, _, err := loadProductRegistry(ctx, cache, category, false)
 		if err != nil {
+			catalogue.err = fmt.Errorf("load the %s catalogue: %w", category, err)
 			continue
 		}
 		for _, entry := range entries {
@@ -320,6 +332,7 @@ func runShellsRequire(install, fallback bool) (shellsRequireResult, error) {
 		Missing: []shellRequirement{}, Installed: []shellRequirement{}, FellBack: []shellRequirement{}, Kept: []shellRequirement{},
 	}
 	var failures []error
+	installErrors := map[string]error{}
 	if install {
 		if err := migrateLegacyShellProducts(ctx, cache); err != nil {
 			failures = append(failures, err)
@@ -363,7 +376,8 @@ func runShellsRequire(install, fallback bool) (shellsRequireResult, error) {
 				err = installProductParts(ctx, cache, requirement.Category, offer.Entry, parts[key])
 			}
 			if err != nil {
-				failures = append(failures, fmt.Errorf("install %s: %w", key, err))
+				installErrors[key] = fmt.Errorf("install %s: %w", key, err)
+				failures = append(failures, installErrors[key])
 				continue
 			}
 			result.Installed = append(result.Installed, requirement)
@@ -374,19 +388,32 @@ func runShellsRequire(install, fallback bool) (shellsRequireResult, error) {
 		if err != nil {
 			return result, err
 		}
+		// Everything unserved falls back now or waits for its item, so only
+		// the failures that leave a selection waiting are still reported.
+		failures = nil
 		for _, requirement := range remaining {
 			if requirement.Paused {
 				result.Kept = append(result.Kept, requirement)
 				continue
+			}
+			if wait := shellSelectionWaits(catalogue, requirement, installErrors); wait != nil {
+				result.Kept = append(result.Kept, requirement)
+				if !slices.Contains(failures, wait) {
+					failures = append(failures, wait)
+				}
+				continue
+			}
+			if (requirement.Selection == "barStyle" || requirement.Selection == "subshell") && result.Backup == "" {
+				var err error
+				if result.Backup, err = backupShellConfig(); err != nil {
+					return result, err
+				}
 			}
 			if err := fallBackShellSelection(ctx, cache, catalogue, requirement); err != nil {
 				return result, err
 			}
 			result.FellBack = append(result.FellBack, requirement)
 		}
-		// Everything unserved has a fallback now, or waits for its paused item,
-		// so failed installs are settled.
-		failures = nil
 	}
 	// An install pass may also have migrated legacy installs, so it always syncs.
 	if install || len(result.FellBack) > 0 {
@@ -395,6 +422,49 @@ func runShellsRequire(install, fallback bool) (shellsRequireResult, error) {
 		}
 	}
 	return result, errors.Join(failures...)
+}
+
+// shellSelectionWaits returns why a bar or subshell selection is kept
+// instead of falling back: the catalogue did not load, or its item failed
+// to install this run. A retry can still serve it. A retired id, or a bar
+// installed only for another window manager, never can, so it falls back.
+func shellSelectionWaits(catalogue shellCatalogue, requirement shellRequirement, installErrors map[string]error) error {
+	if requirement.Selection != "barStyle" && requirement.Selection != "subshell" {
+		return nil
+	}
+	if err := installErrors[requirement.Category+"/"+requirement.ID]; err != nil {
+		return err
+	}
+	if catalogue.err == nil || retiredOffering("subshells", requirement.Value) {
+		return nil
+	}
+	if served, err := loadServedShellSelections(); err == nil && served.gatedBars[requirement.Value] {
+		return nil
+	}
+	return catalogue.err
+}
+
+// backupShellConfig copies shell.json beside itself before the bar or
+// subshell falls back, so the old choice and its settings can be restored.
+func backupShellConfig() (string, error) {
+	path := defaultShellConfigPath()
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	backup, err := os.CreateTemp(filepath.Dir(path), "shell.json.before-fallback-*")
+	if err != nil {
+		return "", err
+	}
+	_, writeErr := backup.Write(raw)
+	if err := errors.Join(writeErr, backup.Close()); err != nil {
+		os.Remove(backup.Name())
+		return "", err
+	}
+	return backup.Name(), nil
 }
 
 func fallBackShellSelection(ctx context.Context, cache *Cache, catalogue shellCatalogue, requirement shellRequirement) error {

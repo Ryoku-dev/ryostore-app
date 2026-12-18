@@ -159,6 +159,84 @@ func TestShellsRequireFallsBackBarStyleThatNothingOffers(t *testing.T) {
 	}
 }
 
+// A v1 box selected qsbar, which v2 moved into the Store. When the catalogue
+// cannot load, the selection stays and nothing falls back to Orpheus.
+func TestShellsRequireKeepsBarStyleWhenCatalogueUnreachable(t *testing.T) {
+	f := newShellFixture(t)
+	f.addShipped("orpheus", shippedTOML("orpheus"))
+	if err := os.Remove(filepath.Join(f.catalogue, "subshells", "registry.json")); err != nil {
+		t.Fatal(err)
+	}
+	f.writeConfig("shell.json", map[string]any{"barStyle": "qsbar", "subshell": "qsbar", "qsbar": map[string]any{"height": 30}})
+	before := f.readConfig("shell.json")
+	result, err := runShellsRequire(true, true)
+	if err == nil {
+		t.Fatal("an unreachable catalogue was not reported")
+	}
+	if got := requirementKeys(result.Kept); !reflect.DeepEqual(got, []string{"barStyle=qsbar", "subshell=qsbar"}) {
+		t.Fatalf("kept = %v", got)
+	}
+	if len(result.FellBack) != 0 || result.Backup != "" {
+		t.Fatalf("fell back = %v, backup %q", result.FellBack, result.Backup)
+	}
+	if got := f.readConfig("shell.json"); !reflect.DeepEqual(got, before) {
+		t.Fatalf("shell.json = %v", got)
+	}
+	if got := keptRequirementMessage(result.Kept[0]); got != "could not install barStyle qsbar; keeping the selection until it can be installed" {
+		t.Fatalf("kept message = %q", got)
+	}
+
+	// a retired id never comes back, so it still falls back
+	f.writeConfig("shell.json", map[string]any{"barStyle": "sumi"})
+	retired, _ := runShellsRequire(true, true)
+	if got := requirementKeys(retired.FellBack); !reflect.DeepEqual(got, []string{"barStyle=sumi"}) {
+		t.Fatalf("retired fell back = %v, kept %v", got, requirementKeys(retired.Kept))
+	}
+}
+
+func TestShellsRequireKeepsBarStyleWhenInstallFails(t *testing.T) {
+	f := newShellFixture(t)
+	f.addShipped("orpheus", shippedTOML("orpheus"))
+	f.addCatalogueItem("subshells", "qsbar", testShellManifest(), defaultShellFiles(), nil)
+	// a payload whose hash no longer matches makes the install fail
+	writeShellTestFile(t, filepath.Join(f.catalogue, "subshells", "qsbar", "qml", "Scene.qml"), "import QtQuick\nItem { id: x }\n", 0o644)
+	f.writeConfig("shell.json", map[string]any{"barStyle": "qsbar"})
+	result, err := runShellsRequire(true, true)
+	if err == nil {
+		t.Fatal("the failed install was not reported")
+	}
+	if got := requirementKeys(result.Kept); !reflect.DeepEqual(got, []string{"barStyle=qsbar"}) || len(result.FellBack) != 0 {
+		t.Fatalf("kept = %v, fell back = %v", got, requirementKeys(result.FellBack))
+	}
+	if style := f.readConfig("shell.json")["barStyle"]; style != "qsbar" {
+		t.Fatalf("barStyle = %v", style)
+	}
+}
+
+func TestShellsRequireBacksUpBeforeFallback(t *testing.T) {
+	f := newShellFixture(t)
+	f.addShipped("orpheus", shippedTOML("orpheus"))
+	f.writeConfig("shell.json", map[string]any{"barStyle": "vanished", "subshell": "vanished", "vanished": map[string]any{"height": 30}})
+	before, err := os.ReadFile(defaultShellConfigPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := runShellsRequire(true, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := requirementKeys(result.FellBack); !reflect.DeepEqual(got, []string{"barStyle=vanished", "subshell=vanished"}) {
+		t.Fatalf("fell back = %v", got)
+	}
+	backups, _ := filepath.Glob(filepath.Join(filepath.Dir(defaultShellConfigPath()), "shell.json.before-fallback-*"))
+	if len(backups) != 1 || backups[0] != result.Backup {
+		t.Fatalf("backups = %v, result %q", backups, result.Backup)
+	}
+	if saved, err := os.ReadFile(result.Backup); err != nil || string(saved) != string(before) {
+		t.Fatalf("backup holds %q (%v), want %q", saved, err, before)
+	}
+}
+
 func TestMissingSubshellFallsBackWithoutChangingMixedParts(t *testing.T) {
 	f := newShellFixture(t)
 	f.addShipped("orpheus", shippedTOML("orpheus"))

@@ -309,7 +309,9 @@ func TestProductTransactionHashFailureRollsBack(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(cachedPayload), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(cachedPayload, []byte("version two!\n"), 0o644); err != nil {
+	// a cached copy that matched the hash would be used instead of the
+	// network, so this one is stale and the tampered download is fetched
+	if err := os.WriteFile(cachedPayload, []byte("stale bytes!\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := installProduct(ctx, bad.cache, "plugins", bad.entry); err == nil || !strings.Contains(err.Error(), "hash") {
@@ -326,8 +328,8 @@ func TestProductTransactionHashFailureRollsBack(t *testing.T) {
 	if revision := readRevisionForTest(t); revision.Revision != 1 || revision.Operation != "install" {
 		t.Fatalf("revision advanced after failed update: %#v", revision)
 	}
-	if raw, err := os.ReadFile(cachedPayload); err != nil || string(raw) != "version two!\n" {
-		t.Fatalf("valid payload cache was replaced by rejected bytes: %q, err=%v", raw, err)
+	if raw, err := os.ReadFile(cachedPayload); err != nil || string(raw) != "stale bytes!\n" {
+		t.Fatalf("payload cache was replaced by rejected bytes: %q, err=%v", raw, err)
 	}
 }
 

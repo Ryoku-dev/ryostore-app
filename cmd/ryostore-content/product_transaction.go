@@ -1172,28 +1172,38 @@ func fetchProductFileProgress(ctx context.Context, cache *Cache, rel string, siz
 	if cache == nil || !cache.hasDownload() || !validProductPath(rel) || size < 0 || size > maxProductFileSize || !productHashPattern.MatchString(expectedHash) {
 		return nil, fmt.Errorf("invalid product fetch %q", rel)
 	}
-	data, fetchErr := fetchProductFileLiveProgress(ctx, cache, rel, size, base, total)
-	if fetchErr == nil {
-		if err := validateProductPayload(data, size, expectedHash); err != nil {
-			return nil, err
-		}
-		cache.writeDisk(rel, data)
+	// The manifest pins the hash, so a cached copy that matches is the file.
+	// Reading it first lets an interrupted install resume instead of fetching
+	// thousands of files again.
+	if data, ok := cachedProductFile(cache, rel, size, expectedHash); ok {
+		reportProgress(ctx, "download", base+int64(len(data)), total)
 		return data, nil
+	}
+	data, err := fetchProductFileLiveProgress(ctx, cache, rel, size, base, total)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateProductPayload(data, size, expectedHash); err != nil {
+		return nil, err
+	}
+	cache.writeDisk(rel, data)
+	return data, nil
+}
+
+func cachedProductFile(cache *Cache, rel string, size int64, expectedHash string) ([]byte, bool) {
+	if cache.dir == "" {
+		return nil, false
 	}
 	cached := filepath.Join(cache.dir, filepath.FromSlash(rel))
 	info, err := os.Lstat(cached)
-	if err != nil || !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 || info.Size() > size {
-		return nil, fetchErr
+	if err != nil || !info.Mode().IsRegular() || info.Size() != size {
+		return nil, false
 	}
-	data, err = os.ReadFile(cached)
-	if err != nil {
-		return nil, fetchErr
+	data, err := os.ReadFile(cached)
+	if err != nil || validateProductPayload(data, size, expectedHash) != nil {
+		return nil, false
 	}
-	if err := validateProductPayload(data, size, expectedHash); err != nil {
-		return nil, fmt.Errorf("%w; cached payload: %v", fetchErr, err)
-	}
-	reportProgress(ctx, "download", base+int64(len(data)), total)
-	return data, nil
+	return data, true
 }
 
 func fetchProductFileLive(ctx context.Context, cache *Cache, rel string, limit int64) ([]byte, error) {

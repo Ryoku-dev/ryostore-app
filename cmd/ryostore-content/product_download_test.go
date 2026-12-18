@@ -6,6 +6,8 @@ import (
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -81,5 +83,41 @@ func TestNewCacheCarriesBothClients(t *testing.T) {
 	if cache.download.Timeout <= cache.client.Timeout {
 		t.Fatalf("download timeout %v must exceed catalogue timeout %v",
 			cache.download.Timeout, cache.client.Timeout)
+	}
+}
+
+// An install interrupted after some files fetched them all again on the next
+// run, so a slow update never finished. A cached file that matches the
+// manifest's hash is read before the network; a stale one is fetched again.
+func TestProductFilesResumeFromTheHashCheckedCache(t *testing.T) {
+	payload := []byte("widget body\n")
+	sum := sha256.Sum256(payload)
+	hash := hex.EncodeToString(sum[:])
+	var hits int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.Write(payload)
+	}))
+	t.Cleanup(server.Close)
+	cache := &Cache{client: &http.Client{Timeout: 5 * time.Second}, base: server.URL, dir: t.TempDir(), memo: map[string]memoEntry{}}
+	rel := "subshells/demo/qml/Widget.qml"
+
+	for run := 1; run <= 2; run++ {
+		data, err := fetchProductFile(context.Background(), cache, rel, int64(len(payload)), hash)
+		if err != nil || string(data) != string(payload) {
+			t.Fatalf("run %d: %q, %v", run, data, err)
+		}
+	}
+	if hits != 1 {
+		t.Fatalf("server saw %d requests, want 1: the second run must read the cache", hits)
+	}
+
+	stale := []byte("widget BODY\n")
+	if err := os.WriteFile(filepath.Join(cache.dir, filepath.FromSlash(rel)), stale, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	data, err := fetchProductFile(context.Background(), cache, rel, int64(len(payload)), hash)
+	if err != nil || string(data) != string(payload) || hits != 2 {
+		t.Fatalf("stale cache: %q, %v, %d requests", data, err, hits)
 	}
 }

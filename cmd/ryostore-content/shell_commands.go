@@ -53,6 +53,9 @@ func runShellsRequireCommand(w io.Writer, args []string) error {
 	for _, requirement := range result.Kept {
 		fmt.Fprintln(w, keptRequirementMessage(requirement))
 	}
+	if result.Backup != "" {
+		fmt.Fprintf(w, "shell.json backed up to %s before the fallback\n", result.Backup)
+	}
 	return err
 }
 

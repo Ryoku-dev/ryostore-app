@@ -241,3 +241,32 @@ file = "data/presets/demo-manga.json"
 		t.Fatalf("a named preset reset a part it does not name: %v", designs)
 	}
 }
+
+// Chroma's preset names its desktopWidgets set, a kind chosen per widget with
+// no one setting. Applying it failed with `preset component "desktopWidgets"
+// cannot be selected`; the set is skipped and the rest of the preset applies.
+func TestPresetNamingAWidgetSetStillApplies(t *testing.T) {
+	f := newShellFixture(t)
+	f.addShipped("orpheus", shippedTOML("orpheus"))
+	f.addShipped("demo", defaultPresetTOML("demo", ""))
+	writeShellTestFile(t, filepath.Join(f.shipped, "subshells", "demo", "data", "presets", "demo-default.json"),
+		`{"components":{"bar":"demo","launcher":"demo-search","desktopWidgets":"demo-widgets"},"settings":{}}`, 0o644)
+	f.writeConfig("shell.json", map[string]any{"barStyle": "orpheus", "subshell": "orpheus"})
+	f.writeConfig("launcher.json", map[string]any{"variant": "orpheus"})
+	f.writeConfig("widgets.json", map[string]any{"clockEnabled": true})
+	beforeWidgets := f.readConfig("widgets.json")
+
+	if err := applySubshellPreset("demo"); err != nil {
+		t.Fatalf("preset naming a widget set: %v", err)
+	}
+	shell, launcher := f.readConfig("shell.json"), f.readConfig("launcher.json")
+	if shell["subshell"] != "demo" || shell["barStyle"] != "demo" || launcher["variant"] != "demo-search" {
+		t.Fatalf("preset applied as shell=%v launcher=%v", shell, launcher)
+	}
+	if widgets := f.readConfig("widgets.json"); !reflect.DeepEqual(widgets, beforeWidgets) {
+		t.Fatalf("widgets.json changed: %v", widgets)
+	}
+	if !shellItemActive("subshells", "demo", discoveredShell(t, "demo"), readShellSelections()) {
+		t.Fatal("applied preset naming a widget set does not read as active")
+	}
+}

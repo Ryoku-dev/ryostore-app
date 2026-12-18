@@ -60,10 +60,15 @@ func defaultSubshellPreset(id string, shell ShellManifest) (subshellPreset, erro
 }
 
 // presetSelected reports whether every component of a preset is selected now.
+// A kind chosen per widget has no one selection, so the apply skips it here too.
 func presetSelected(components map[string]string, selections shellSelections) bool {
 	byID := componentKindsByID(selections.Kinds)
 	for kindID, id := range components {
-		if kind, known := byID[kindID]; known && id == kind.Builtin {
+		kind, known := byID[kindID]
+		if _, selectable := kind.selection(); known && !selectable {
+			continue
+		}
+		if known && id == kind.Builtin {
 			id = ""
 		}
 		if selections.Parts[kindID] != id {
@@ -285,8 +290,13 @@ func writeSubshellSelections(item shellInventoryItem, preset subshellPreset, who
 	byID := componentKindsByID(kinds)
 	launcherChanged := false
 	for kindID, value := range preset.Components {
-		kind := byID[kindID]
+		kind, known := byID[kindID]
 		setting, selectable := kind.selection()
+		// a kind chosen per widget, like desktopWidgets, has no one setting to
+		// write; skip it so the rest of the preset still applies
+		if known && !selectable {
+			continue
+		}
 		if !selectable {
 			return fmt.Errorf("%s: preset component %q cannot be selected", item.ID, kindID)
 		}

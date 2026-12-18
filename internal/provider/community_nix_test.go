@@ -53,7 +53,7 @@ esac
 		t.Fatal(err)
 	}
 	step := plan.Steps[0]
-	if step.Elevated || strings.Join(step.Args, " ") != "--extra-experimental-features nix-command flakes profile add github:dodo986/valen#default" {
+	if step.Elevated || strings.Join(step.Args, " ") != "--extra-experimental-features nix-command flakes profile add --refresh github:dodo986/valen#default" {
 		t.Fatalf("bad install: %+v", step)
 	}
 	put(`{"elements":{"valen-1":{"active":true,"attrPath":"packages.x86_64-linux.default","originalUrl":"github:dodo986/valen","url":"github:dodo986/valen/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}}`)

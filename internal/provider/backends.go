@@ -253,7 +253,8 @@ func NixProfile() Backend {
 	return communityNixProfile{commandBackend{
 		kind: model.ProviderNixProfile, binary: "nix",
 		install: func(v model.Variant) Step {
-			return Step{"Add " + v.Package + " to Nix profile", "nix", nixArgs("profile", "add", nixInstallable(v)), false}
+			// A cached branch revision may predate an output added to the catalog.
+			return Step{"Add " + v.Package + " to Nix profile", "nix", nixArgs("profile", "add", "--refresh", nixInstallable(v)), false}
 		},
 		remove: func(v model.Variant) Step {
 			selector := nixProfileSelector(v)

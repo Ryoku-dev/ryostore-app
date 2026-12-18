@@ -14,7 +14,7 @@ var releaseFile = "/etc/ryoku-release"
 // ryokuRepoVariant is the app's own package from Ryoku's repository. It updates
 // with the desktop and needs no Nix.
 func ryokuRepoVariant(id string, distro model.Distro) (model.Variant, bool) {
-	if id != "ryotunes" && id != "ryoport" {
+	if id != "ryotunes" && id != "ryoni" && id != "ryoport" {
 		return model.Variant{}, false
 	}
 	v := model.Variant{Package: id, Label: "Ryoku repository", Channel: "ryoku", Official: true, Recommended: true}
@@ -40,6 +40,7 @@ func RyokuApplications() []model.Application {
 	entries := []struct{ id, name, summary, description string }{
 		{"ryotunes", "Ryotunes", "Your music, at home in Ryoku.", "Ryotunes 2.0 is Hyperion's native Go and Gio music player, with local and streaming libraries and the Lithic interface."},
 		{"ryomanager", "RyoManager", "See what your system is doing.", "Monitor processes and system resources."},
+		{"ryoni", "Ryoni", "Your agents and automations, in one workspace.", "Hyperion Ryoni is Ryoku's agent workspace for project chats, bot teams, scheduled work and Prowl code search."},
 		{"ryoport", "Ryoport", "Your virtual machines and remote hosts, together.", "Hyperion Ryoport manages VMs and remote SSH connections. Local virtual machines require KVM access."},
 		{"waifu2x-ncnn-vulkan", "waifu2x", "Sharper screenshots and wallpapers.", "GPU image upscaling for Ryoshot and Ryowalls."},
 		{"qmk-hid", "QMK HID", "Talk to your QMK keyboard.", "Manage supported keyboard lighting and layers."},
@@ -62,6 +63,8 @@ func RyokuApplications() []model.Application {
 		switch e.id {
 		case "ryotunes":
 			item.Homepage = "https://github.com/Ryoku-dev/ryotunes"
+		case "ryoni":
+			item.Homepage = "https://github.com/Ryoku-dev/ryoni"
 		case "ryoport":
 			item.Homepage = "https://github.com/Ryoku-dev/ryoport"
 		case "ryomanager":

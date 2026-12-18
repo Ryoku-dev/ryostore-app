@@ -113,7 +113,7 @@ func TestRyokuDesktopPrefersItsOwnRepository(t *testing.T) {
 		model.DistroNixOS: model.ProviderNixProfile,
 	}
 	for _, app := range RyokuApplications() {
-		if app.ID != "ryoku:ryotunes" && app.ID != "ryoku:ryoport" {
+		if app.ID != "ryoku:ryotunes" && app.ID != "ryoku:ryoni" && app.ID != "ryoku:ryoport" {
 			continue
 		}
 		if err := validateApp(app); err != nil {
@@ -140,7 +140,7 @@ func TestEveryEditionUsesOnlyHyperionPackages(t *testing.T) {
 			t.Setenv("RYOSTORE_APP_EDITION", edition)
 			t.Setenv("RYOSTORE_APP_APPS_FLAKE", "github:example/legacy")
 			expected := map[string]bool{
-				"ryoku:ryotunes": true, "ryoku:ryomanager": true, "ryoku:ryoport": true,
+				"ryoku:ryotunes": true, "ryoku:ryomanager": true, "ryoku:ryoni": true, "ryoku:ryoport": true,
 				"ryoku:waifu2x-ncnn-vulkan": true, "ryoku:qmk-hid": true,
 				"ryoku:ryostore": true, "ryoku:ryoku-settings": true, "ryoku:ryoku-hub": true,
 			}

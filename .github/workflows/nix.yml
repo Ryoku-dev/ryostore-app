@@ -17,7 +17,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y fonts-noto-core
       - name: Evaluate public flake outputs
         run: |
-          for package in default ryostore-hyperion ryostore-nix-helper ryotunes ryomanager ryoport waifu2x-ncnn-vulkan qmk-hid install-ryotunes install-ryomanager install-ryoport; do
+          for package in default ryostore-hyperion ryostore-nix-helper ryotunes ryomanager ryoni ryoport waifu2x-ncnn-vulkan qmk-hid install-ryotunes install-ryomanager install-ryoni install-ryoport; do
             nix eval --raw ".#packages.x86_64-linux.$package.drvPath"
           done
           nix eval --raw .#checks.x86_64-linux.package-layout.drvPath

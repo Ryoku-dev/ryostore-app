@@ -56,7 +56,7 @@
           meta.description = "Launch Ryostore";
         };
       } // nixpkgs.lib.optionalAttrs (system == "x86_64-linux")
-        (nixpkgs.lib.genAttrs [ "ryotunes" "ryomanager" "ryoport" "waifu2x-ncnn-vulkan" "qmk-hid" "install-ryotunes" "install-ryomanager" "install-ryoport" ]
+        (nixpkgs.lib.genAttrs [ "ryotunes" "ryomanager" "ryoni" "ryoport" "waifu2x-ncnn-vulkan" "qmk-hid" "install-ryotunes" "install-ryomanager" "install-ryoni" "install-ryoport" ]
           (name: { type = "app"; program = nixpkgs.lib.getExe packagesFor.${system}.${name}; })));
 
       checks = forAllSystems (
@@ -85,6 +85,8 @@
           optional-app-layout = pkgs.runCommand "ryostore-app-optional-app-layout" { } ''
             test -x ${packagesFor.${system}.ryotunes}/bin/ryotunes
             test -x ${packagesFor.${system}.ryomanager}/bin/ryomanager
+            test -x ${packagesFor.${system}.ryoni}/bin/ryoni
+            test -f ${packagesFor.${system}.ryoni}/share/applications/ryoku-ryoni.desktop
             test -x ${packagesFor.${system}.ryoport}/bin/ryoport
             test -x ${packagesFor.${system}.ryoport}/bin/ryovm
             test -x ${packagesFor.${system}.ryoport}/bin/ryossh

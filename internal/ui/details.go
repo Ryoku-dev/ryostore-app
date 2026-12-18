@@ -246,7 +246,7 @@ func (a *App) appBuy(gtx layout.Context, item model.Application, selected int) l
 
 // bundledApps come with every Ryoku desktop, so the store does not offer them.
 // They stay in the catalogue for what is already installed.
-var bundledApps = []string{"ryoku:ryomanager", "ryoku:ryostore", "ryoku:ryoku-settings", "ryoku:ryoku-hub", "ryoku:waifu2x-ncnn-vulkan"}
+var bundledApps = []string{"ryoku:ryostore", "ryoku:ryoku-settings", "ryoku:ryoku-hub", "ryoku:waifu2x-ncnn-vulkan"}
 
 func bundledApp(id string) bool { return slices.Contains(bundledApps, id) }
 

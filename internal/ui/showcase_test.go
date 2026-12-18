@@ -2,7 +2,10 @@ package ui
 
 import (
 	"image"
+	"slices"
 	"testing"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
 func TestProductIconAssets(t *testing.T) {
@@ -13,6 +16,24 @@ func TestProductIconAssets(t *testing.T) {
 		if !ok || icon.Size() != image.Pt(256, 256) {
 			t.Fatalf("missing product icon for %s: %v", item.ID, icon.Size())
 		}
+	}
+}
+
+func TestRyoManagerIsDiscoverable(t *testing.T) {
+	a := treeFixture(t)
+	a.navigate(viewBrowse)
+	a.source = "nix-flake"
+	a.ensureDiscoverCache()
+	const id = "ryoku:ryomanager"
+	if bundledApp(id) {
+		t.Error("RyoManager is independently installable, not bundled")
+	}
+	isManager := func(item model.Application) bool { return item.ID == id }
+	if !slices.ContainsFunc(a.discoverApps, isManager) {
+		t.Error("RyoManager missing from Ryoku applications")
+	}
+	if !slices.ContainsFunc(a.search("RyoManager").apps, isManager) {
+		t.Error("RyoManager missing from search")
 	}
 }
 

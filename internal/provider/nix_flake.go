@@ -21,7 +21,7 @@ func (nixFlakeBackend) AvailableVariant(v model.Variant) bool {
 }
 func validFlakeApp(name string) bool {
 	switch name {
-	case "ryotunes", "ryomanager", "ryostore", "ryomotion", "rashin", "ryoport":
+	case "ryotunes", "ryoni", "ryomanager", "ryostore", "ryomotion", "rashin", "ryoport":
 		return true
 	}
 	return false

@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    hyperionApps.url = "github:Ryoku-dev/Ryoku-on-NixOS/bc998fd53baeca85356668411c5400d55fb5e405";
+    hyperionApps.url = "github:Ryoku-dev/Ryoku-on-NixOS/4e8b595a9067f6d0367fef94786402edd0023166";
   };
 
   outputs = { self, nixpkgs, hyperionApps, ... }:
@@ -33,7 +33,7 @@
           ryostore-hyperion = pkgs.callPackage ./nix/package.nix {
             sourceRevision = self.rev or "development";
             hyperionEdition = true;
-            appsFlakeRef = "github:Ryoku-dev/Ryoku-on-NixOS/feature/hyperion-v2-nixos";
+            appsFlakeRef = "github:Ryoku-dev/Ryoku-on-NixOS/main";
           };
         } // nixpkgs.lib.optionalAttrs (system == "x86_64-linux")
           ((import ./nix/ryoku-apps.nix { inherit hyperionApps system; }) // (import ./nix/flake-installers.nix {
@@ -56,7 +56,7 @@
           meta.description = "Launch Ryostore";
         };
       } // nixpkgs.lib.optionalAttrs (system == "x86_64-linux")
-        (nixpkgs.lib.genAttrs [ "ryotunes" "ryomanager" "ryoport" "waifu2x-ncnn-vulkan" "qmk-hid" "install-ryotunes" "install-ryomanager" "install-ryoport" ]
+        (nixpkgs.lib.genAttrs [ "ryotunes" "ryomanager" "ryoni" "ryoport" "waifu2x-ncnn-vulkan" "qmk-hid" "install-ryotunes" "install-ryomanager" "install-ryoni" "install-ryoport" ]
           (name: { type = "app"; program = nixpkgs.lib.getExe packagesFor.${system}.${name}; })));
 
       checks = forAllSystems (
@@ -85,6 +85,8 @@
           optional-app-layout = pkgs.runCommand "ryostore-app-optional-app-layout" { } ''
             test -x ${packagesFor.${system}.ryotunes}/bin/ryotunes
             test -x ${packagesFor.${system}.ryomanager}/bin/ryomanager
+            test -x ${packagesFor.${system}.ryoni}/bin/ryoni
+            test -f ${packagesFor.${system}.ryoni}/share/applications/ryoku-ryoni.desktop
             test -x ${packagesFor.${system}.ryoport}/bin/ryoport
             test -x ${packagesFor.${system}.ryoport}/bin/ryovm
             test -x ${packagesFor.${system}.ryoport}/bin/ryossh
@@ -92,7 +94,7 @@
             test -x ${packagesFor.${system}.ryotunes}/bin/ryotunes-cli
             test -x ${packagesFor.${system}.waifu2x-ncnn-vulkan}/bin/waifu2x-ncnn-vulkan
             test -x ${packagesFor.${system}.qmk-hid}/bin/qmk_hid
-            test -f ${packagesFor.${system}.ryoport}/share/applications/ryoport.desktop
+            test -f ${packagesFor.${system}.ryoport}/share/applications/dev.ryoku.ryoport.desktop
             touch "$out"
           '';
         }

@@ -7,7 +7,7 @@ Ryostore is packaged with `buildGoModule`, a fixed dependency hash and the requi
 - `packages.<system>.default` and `.ryostore-app`: the desktop client.
 - `packages.<system>.ryostore-nix-helper`: the separate legacy privileged helper, not included in the default package or NixOS module.
 - `nixosModules.default`: `programs.ryostore-app.enable` and an optional package override.
-- On x86_64-linux: Hyperion `ryotunes`, `ryomanager`, `ryoport`, `waifu2x-ncnn-vulkan` and `qmk-hid` packages and direct launch apps. The three GUI apps retain their managed installer commands.
+- On x86_64-linux: Hyperion `ryotunes`, `ryomanager`, `ryoni`, `ryoport`, `waifu2x-ncnn-vulkan` and `qmk-hid` packages and direct launch apps. The four GUI apps retain their managed installer commands.
 
 The optional apps use the official Hyperion NixOS package set. Public flake outputs pin a tested revision; the store installs from the Hyperion branch into the user's Nix profile, allowing normal profile upgrades. This applies to every x86_64 Linux edition with Nix available. RyoMotion is retired, and Rashin and the store itself are delivered with the Hyperion desktop rather than installed as legacy optional apps. Do not force the package source to follow the host's nixpkgs. Application closures are not added to the base desktop.
 

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
 	"github.com/Ryoku-dev/ryostore-app/internal/state"
 )
@@ -146,5 +147,34 @@ func TestDownloadsShowsAToolsJobWithoutAnApp(t *testing.T) {
 	w.frames()
 	if a.view != viewTools {
 		t.Fatalf("View on a tools job opens Tools, got %s", a.view)
+	}
+}
+
+func TestToolsActivityNamesTheStage(t *testing.T) {
+	cases := map[string]string{
+		"(1/1) downloading ripgrep":            "Downloading",
+		"(1/1) installing ripgrep":             "Installing",
+		"==> Making package: foo 1.0":          "Building",
+		":: Proceed with installation? [Y/n]":  "",
+		"checking keyring":                     "Checking",
+		"removing ripgrep":                     "Removing",
+	}
+	for in, want := range cases {
+		if got := toolsActivity(in); got != want {
+			t.Errorf("toolsActivity(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestToolsJobShowsRealProgress(t *testing.T) {
+	a := sourceFixture(t)
+	j := &job{key: "gpk:pacman/ripgrep", name: "ripgrep", verb: "install", lane: laneSystem, state: jobRunning}
+	j.progress = desktopcatalog.Progress{Stage: "download", Done: 5, Total: 10}
+	if f := a.jobFraction(j); f < 0.4 || f > 0.6 {
+		t.Fatalf("a tools install with download counts must show a real fraction, got %v", f)
+	}
+	j.activity = "Downloading"
+	if got := a.jobText(j); !strings.Contains(got, "Downloading") {
+		t.Fatalf("jobText should report progress, got %q", got)
 	}
 }

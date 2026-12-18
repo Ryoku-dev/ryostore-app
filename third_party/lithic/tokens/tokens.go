@@ -71,14 +71,14 @@ const (
 	SizeControlPressSink           = 1
 	SizeDesignPreviewRatio         = 1.6
 	SizeDialogActionGap            = 8
-	SizeDialogActionsGap           = 34
+	SizeDialogActionsGap           = 24
 	SizeDialogConfirmFieldGap      = 21
 	SizeDialogEnterTravel          = 12
 	SizeDialogExitTravel           = 8
 	SizeDialogMargin               = 16
-	SizeDialogPadding              = 34
+	SizeDialogPadding              = 24
 	SizeDialogScaleRatio           = 1
-	SizeDialogTitleGap             = 21
+	SizeDialogTitleGap             = 16
 	SizeDialogWidth                = 520
 	SizeDraftAsideBelow            = 600
 	SizeDraftAsideFraction         = 0.36

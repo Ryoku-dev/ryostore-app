@@ -48,6 +48,7 @@ type job struct {
 
 	state    jobState
 	progress desktopcatalog.Progress // under App.mu while it runs
+	activity string                  // under App.mu: what a tools job is doing now
 	err      error
 	output   string
 	motion   kit.BladeMotion
@@ -225,7 +226,7 @@ var (
 
 // jobFraction is how far a running job is, or -1 while nobody can tell.
 func (a *App) jobFraction(j *job) float64 {
-	if j.entry == nil || j.verb == "apply" || j.verb == "remove" {
+	if j.verb == "apply" || j.verb == "remove" {
 		return -1
 	}
 	a.mu.RLock()
@@ -255,6 +256,9 @@ func (a *App) jobText(j *job) string {
 		return "Unpacking"
 	case p.Stage == "verify":
 		return "Checking the files"
+	}
+	if j.entry == nil && j.app == nil && j.activity != "" {
+		return j.activity
 	}
 	return jobWords[j.verb]
 }

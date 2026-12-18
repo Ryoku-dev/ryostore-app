@@ -95,7 +95,24 @@ func (a *App) toolsPage(gtx layout.Context) layout.Dimensions {
 		facts.count = plural(len(shown), "result")
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.pageHead(gtx, facts) }),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Bottom: 18}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					gtx.Constraints.Min.X = 0
+					return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
+						layout.Rigid(heading(a.theme, 28, "Tools", colors.bright).Layout),
+						layout.Rigid(layout.Spacer{Height: 4}.Layout),
+						layout.Rigid(label(a.theme, 14, pageSentence(viewTools, a.source, a.category), colors.subtle).Layout),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							if facts.count == "" {
+								return layout.Dimensions{}
+							}
+							return layout.Inset{Top: 10}.Layout(gtx, monoLabel(a.theme, 11, caps(facts.count), colors.subtle).Layout)
+						}),
+					)
+				})
+			})
+		}),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return layout.Inset{Top: 8, Bottom: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return toolsColumn(gtx, 640, func(gtx layout.Context) layout.Dimensions {
@@ -407,7 +424,7 @@ func (a *App) toolsAction(gtx layout.Context, r gpk.Result) layout.Dimensions {
 	p.Busy = job != nil && job.active()
 	switch {
 	case p.Busy:
-		p.Kind, p.Label = kit.PlaqueLine, jobWords[job.verb]+"…"
+		p.Kind, p.Label = kit.PlaqueLine, a.jobShort(job)
 	case r.Installed:
 		p.Kind, p.Label = kit.PlaqueDangerLine, "Remove"
 	default:
@@ -444,14 +461,31 @@ func (a *App) toolsRemove(r gpk.Result) {
 
 func (a *App) toolsJob(r gpk.Result, verb string) {
 	key := "gpk:" + r.Source + "/" + r.Name
-	a.addJob(&job{key: key, name: r.Name, verb: verb, lane: laneSystem, run: func(ctx context.Context) (string, error) {
+	j := &job{key: key, name: r.Name, verb: verb, lane: laneSystem}
+	j.run = func(ctx context.Context) (string, error) {
 		var out strings.Builder
+		set := func(act string) {
+			a.mu.Lock()
+			j.activity = act
+			a.mu.Unlock()
+		}
 		tell := func(e gpk.Event) {
 			switch e.Event {
 			case "log":
 				out.WriteString(e.Line + "\n")
+				if act := toolsActivity(e.Line); act != "" {
+					set(act)
+				}
 			case "progress":
-				desktopcatalog.ReportProgress(ctx, desktopcatalog.Progress{Stage: "apply", Done: int64(e.Done), Total: int64(e.Total)})
+				desktopcatalog.ReportProgress(ctx, desktopcatalog.Progress{Stage: "download", Done: int64(e.Done), Total: int64(e.Total)})
+			case "step":
+				if e.Phase == "start" {
+					if r.Source == "aur" {
+						set("Building")
+					} else {
+						set("Preparing")
+					}
+				}
 			}
 		}
 		var err error
@@ -465,5 +499,31 @@ func (a *App) toolsJob(r gpk.Result, verb string) {
 			a.toolsClient().Reset()
 		}
 		return out.String(), err
-	}})
+	}
+	a.addJob(j)
+}
+
+// toolsActivity turns a manager log line into a short present-tense stage, so
+// the row and Downloads say what is happening rather than a flat "Installing".
+func toolsActivity(line string) string {
+	l := strings.ToLower(strings.TrimSpace(line))
+	switch {
+	case l == "" || strings.Contains(l, "[y/n]") || strings.Contains(l, "proceed with"):
+		return ""
+	case strings.Contains(l, "download"):
+		return "Downloading"
+	case strings.Contains(l, "building") || strings.Contains(l, "making package") || strings.Contains(l, "compiling") || strings.Contains(l, "==>"):
+		return "Building"
+	case strings.Contains(l, "installing") || strings.Contains(l, "upgrading"):
+		return "Installing"
+	case strings.Contains(l, "checking") || strings.Contains(l, "verifying") || strings.Contains(l, "integrity"):
+		return "Checking"
+	case strings.Contains(l, "removing"):
+		return "Removing"
+	}
+	t := strings.TrimPrefix(strings.TrimSpace(line), ":: ")
+	if len(t) > 64 {
+		t = t[:64] + "…"
+	}
+	return t
 }

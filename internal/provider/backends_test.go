@@ -2,6 +2,7 @@ package provider
 
 import (
 	"os"
+	"reflect"
 	"testing"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
@@ -190,5 +191,29 @@ func TestNixProfileUsesPinnedAppFlake(t *testing.T) {
 	v.FlakeRef = ""
 	if nixInstallable(v) != "nixpkgs#ryoport" {
 		t.Fatal("ordinary nixpkgs installation changed")
+	}
+}
+
+func TestNixProfileInstallRefreshesFlake(t *testing.T) {
+	for _, ref := range []string{
+		"github:Ryoku-dev/Ryoku-on-NixOS/main",
+		"path:/nix/store/example-source?narHash=sha256-test",
+		"",
+	} {
+		t.Run(ref, func(t *testing.T) {
+			v := model.Variant{Kind: model.ProviderNixProfile, Package: "ryoni", FlakeRef: ref}
+			plan, err := NixProfile().Plan(model.Application{ID: "ryoku:ryoni", Name: "Ryoni"}, model.DistroNixOS, v, Install)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(plan.Steps) != 1 {
+				t.Fatalf("unexpected install steps: %#v", plan.Steps)
+			}
+			step := plan.Steps[0]
+			want := []string{"--extra-experimental-features", "nix-command flakes", "profile", "add", "--refresh", nixInstallable(v)}
+			if step.Executable != "nix" || step.Elevated || !reflect.DeepEqual(step.Args, want) {
+				t.Fatalf("install must refresh the flake without changing its source: %#v", step)
+			}
+		})
 	}
 }

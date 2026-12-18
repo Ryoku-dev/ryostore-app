@@ -189,8 +189,8 @@ func TestHyperionAppsOnNativeHostWithExistingNixChoice(t *testing.T) {
 	a.state.Data.Sources = &state.SourceChoices{Nix: true}
 	a.source = "nix-flake"
 	a.ensureDiscoverCache()
-	if len(a.discoverApps) != 4 {
-		t.Fatalf("expected four Hyperion apps, got %d", len(a.discoverApps))
+	if len(a.discoverApps) != 5 {
+		t.Fatalf("expected five Hyperion apps, got %d", len(a.discoverApps))
 	}
 	if !a.sourceChoices().Apps {
 		t.Fatal("previous native Nix selection did not enable the official catalogue")

@@ -12,7 +12,7 @@ import (
 )
 
 func (a *App) officialShowcaseApps() []model.Application {
-	return a.curatedApps([]string{"ryoku:ryotunes", "ryoku:ryoni", "ryoku:ryoport", "ryoku:qmk-hid"})
+	return a.curatedApps([]string{"ryoku:ryotunes", "ryoku:ryomanager", "ryoku:ryoni", "ryoku:ryoport", "ryoku:qmk-hid"})
 }
 
 func (a *App) officialShowcase(gtx layout.Context) layout.Dimensions {

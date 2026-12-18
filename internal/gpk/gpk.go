@@ -16,16 +16,6 @@ import (
 	"time"
 )
 
-// systemManagers are the distro and OS package managers the Tools section
-// searches. Language ecosystems (pip, npm, cargo...) and app images belong to
-// the Apps section or a terminal, not here.
-var systemManagers = map[string]bool{
-	"pacman": true, "aur": true, "xbps": true, "apt": true, "dnf": true, "yum": true,
-	"apk": true, "portage": true, "guix": true, "pkg": true, "pkgsrc": true, "zypper": true,
-	"brew": true, "nix": true, "snap": true, "macports": true,
-	"chocolatey": true, "scoop": true, "winget": true,
-}
-
 type Manager struct {
 	Name      string `json:"name"`
 	Available bool   `json:"available"`
@@ -131,8 +121,9 @@ func decode[T any](raw []byte) (T, error) {
 	return value, nil
 }
 
-// Managers lists the system package managers gpk found on this machine,
-// cached for five minutes so opening the page never waits on a scan.
+// Managers lists every package manager gpk detected on this machine, cached
+// for five minutes so opening the page never waits on a scan. gpk auto-detects
+// what is installed; the Tools section offers all of it, not a chosen subset.
 func (c *Client) Managers(ctx context.Context) ([]Manager, error) {
 	c.mu.Lock()
 	if c.managers != nil && time.Since(c.managersAt) < 5*time.Minute {
@@ -153,7 +144,7 @@ func (c *Client) Managers(ctx context.Context) ([]Manager, error) {
 	}
 	var list []Manager
 	for _, m := range all {
-		if m.Available && systemManagers[m.Name] {
+		if m.Available {
 			list = append(list, m)
 		}
 	}
@@ -169,7 +160,7 @@ func (c *Client) managerNames(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if len(list) == 0 {
-		return "", errors.New("No system package manager was found on this computer.")
+		return "", errors.New("No package manager was found on this computer.")
 	}
 	names := make([]string, len(list))
 	for i, m := range list {

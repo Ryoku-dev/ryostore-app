@@ -58,8 +58,8 @@ func TestToolsPageSearchesAndInstallsThroughGpk(t *testing.T) {
 	// the manager chips arrive from their own goroutine
 	time.Sleep(120 * time.Millisecond)
 	w.frames()
-	if said := w.labels(); !strings.Contains(said, "pacman") || strings.Contains(said, "pip") {
-		t.Fatalf("only system managers belong here, said: %s", said)
+	if said := w.labels(); !strings.Contains(said, "pacman") || !strings.Contains(said, "pip") {
+		t.Fatalf("every detected manager belongs here, said: %s", said)
 	}
 
 	a.tools.search.SetText("ripgrep")

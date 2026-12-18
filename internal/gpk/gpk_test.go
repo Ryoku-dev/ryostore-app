@@ -28,14 +28,30 @@ const managersJSON = `{"gpk_version":"v0.7.0","schema":1,"data":[
  {"name":"xbps","available":false,"count":0},
  {"name":"flatpak","available":true,"count":3}]}`
 
-func TestManagersKeepsOnlyAvailableSystemManagers(t *testing.T) {
+func TestManagersKeepsEveryAvailableManager(t *testing.T) {
 	c := fake(t, `if [ "$1" = managers ]; then echo '`+managersJSON+`'; exit 0; fi; exit 1`)
 	list, err := c.Managers(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(list) != 2 || list[0].Name != "pacman" || list[1].Name != "aur" {
-		t.Fatalf("want pacman and aur only, got %+v", list)
+	// gpk auto-detects what is installed; every available manager is offered,
+	// language ecosystems included, and an unavailable one is left out
+	if len(list) != 4 {
+		t.Fatalf("want every available manager (pacman, aur, pip, flatpak), got %+v", list)
+	}
+	for _, name := range []string{"pacman", "aur", "pip", "flatpak"} {
+		found := false
+		for _, m := range list {
+			if m.Name == name {
+				found = true
+			}
+			if m.Name == "xbps" {
+				t.Fatal("an unavailable manager must not be offered")
+			}
+		}
+		if !found {
+			t.Fatalf("missing available manager %s", name)
+		}
 	}
 	// the second call is served from cache, without running gpk again
 	if _, err := c.Managers(context.Background()); err != nil {
@@ -61,8 +77,8 @@ exit 1`)
 		t.Fatal(err)
 	}
 	calls, _ := os.ReadFile(filepath.Join(filepath.Dir(c.Bin), "calls"))
-	if got := string(calls); !strings.Contains(got, "-manager") || !strings.Contains(got, "pacman,aur") {
-		t.Fatalf("search must be scoped to the system managers, calls:\n%s", got)
+	if got := string(calls); !strings.Contains(got, "-manager") || !strings.Contains(got, "pacman,aur,pip,flatpak") {
+		t.Fatalf("search must span every detected manager, calls:\n%s", got)
 	}
 }
 

@@ -112,3 +112,19 @@ func TestToolsPageWithoutGpkSaysSo(t *testing.T) {
 		t.Fatalf("a missing gpk must be explained, said: %s", said)
 	}
 }
+
+func TestToolsTurnsOnOnceForSavesThatPredateIt(t *testing.T) {
+	a := sourceFixture(t)
+	a.state.Data.Sources = &state.SourceChoices{Customisations: true, Flatpak: true}
+	a.state.Data.SourcesExplicit = true
+	if !a.sourceChoices().Tools {
+		t.Fatal("a save from before Tools existed gets it turned on once")
+	}
+	off := state.SourceChoices{Flatpak: true, ToolsKnown: true}
+	if !a.saveSourceChoices(off) {
+		t.Fatal("saving the explicit choice failed")
+	}
+	if a.sourceChoices().Tools {
+		t.Fatal("an explicit later off must stay off")
+	}
+}

@@ -44,6 +44,9 @@ func desktopViewLabel(view string) string {
 func (a *App) sourceChoices() state.SourceChoices {
 	if a.state != nil && a.state.Data.Sources != nil {
 		choices := *a.state.Data.Sources
+		if !choices.ToolsKnown {
+			choices.Tools = true
+		}
 		if !a.state.Data.SourcesExplicit && choices.Nix && a.selected != model.DistroNixOS {
 			choices.Apps = true
 		}
@@ -62,7 +65,7 @@ func (a *App) loadSetupChoices() {
 }
 
 func (a *App) finishSetup() {
-	next := state.SourceChoices{Customisations: a.setupCustom.Value, Apps: a.setupApps.Value, Nix: a.setupNix.Value, Flatpak: a.setupFlatpak.Value}
+	next := state.SourceChoices{Customisations: a.setupCustom.Value, Apps: a.setupApps.Value, Nix: a.setupNix.Value, Flatpak: a.setupFlatpak.Value, Tools: a.sourceChoices().Tools, ToolsKnown: true}
 
 	previous := a.state.Data
 	a.state.Data.Sources = &next

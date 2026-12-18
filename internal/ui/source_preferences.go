@@ -89,6 +89,7 @@ func (a *App) saveSourceChoices(next state.SourceChoices) bool {
 	if a.state == nil {
 		return false
 	}
+	next.ToolsKnown = true
 	previous := a.state.Data
 	a.state.Data.Sources = &next
 	a.state.Data.SourcesExplicit = true

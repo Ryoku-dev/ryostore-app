@@ -159,6 +159,8 @@ func TestNativeExplicitSourceChoicesPersist(t *testing.T) {
 	if !a.saveSourceChoices(next) {
 		t.Fatal(a.status)
 	}
+	// saving stamps the Tools marker, so an explicit later off is kept
+	next.ToolsKnown = true
 	st, err := state.Open()
 	if err != nil {
 		t.Fatal(err)

@@ -37,9 +37,14 @@ type SourceChoices struct {
 	Nix            bool `json:"nixpkgs"`
 	Flatpak        bool `json:"flatpak"`
 	Tools          bool `json:"tools"`
+	// ToolsKnown marks choices saved since Tools existed; older saves get it
+	// turned on once, and an explicit later choice is kept.
+	ToolsKnown bool `json:"tools_known,omitempty"`
 }
 
-func DefaultSources() SourceChoices { return SourceChoices{true, true, true, true, true} }
+func DefaultSources() SourceChoices {
+	return SourceChoices{Customisations: true, Apps: true, Nix: true, Flatpak: true, Tools: true, ToolsKnown: true}
+}
 
 type Data struct {
 	SourcesExplicit   bool               `json:"sources_explicit,omitempty"`

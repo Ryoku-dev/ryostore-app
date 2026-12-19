@@ -44,17 +44,17 @@
         "umbrielRyokuSrc": "umbrielRyokuSrc"
       },
       "locked": {
-        "lastModified": 1797622894,
-        "narHash": "sha256-3pDw+bUM//Bq81hc+klzQiOHuis/idXeMFWGz4s76kc=",
+        "lastModified": 1797692999,
+        "narHash": "sha256-LEzU8M6irHZPoyVg6+4TNleIA8ixgmegiDaA9YLnFdE=",
         "owner": "Ryoku-dev",
         "repo": "Ryoku-on-NixOS",
-        "rev": "4e8b595a9067f6d0367fef94786402edd0023166",
+        "rev": "403b56374fabadba79f760d7f4d0bbdbfffddf73",
         "type": "github"
       },
       "original": {
         "owner": "Ryoku-dev",
         "repo": "Ryoku-on-NixOS",
-        "rev": "4e8b595a9067f6d0367fef94786402edd0023166",
+        "rev": "403b56374fabadba79f760d7f4d0bbdbfffddf73",
         "type": "github"
       }
     },
@@ -370,11 +370,11 @@
     "ryostoreUnified": {
       "flake": false,
       "locked": {
-        "lastModified": 1797484101,
-        "narHash": "sha256-I68tUp2SmdcOrzCSkYjkJnNhwHmdDroeHa5cP9m0ytk=",
+        "lastModified": 1797638180,
+        "narHash": "sha256-IvqLvOgcvxw2ZZr7jXWvoPL3a0Rd8KRYCK1OJMS9tYg=",
         "ref": "unstable-dev",
-        "rev": "c38cf19643dee633f3fa79da5f5f9c598c6645b0",
-        "revCount": 146,
+        "rev": "09ee54615571c451a1877d4022ae2bc2ad9b1c07",
+        "revCount": 158,
         "type": "git",
         "url": "https://github.com/Ryoku-dev/ryostore-app.git"
       },

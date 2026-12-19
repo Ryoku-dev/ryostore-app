@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -231,6 +232,9 @@ func launchCommand(item model.Application, variant model.Variant) ([]string, boo
 	roots := []string{dataHome, filepath.Join(home, ".nix-profile", "share")}
 	roots = append(roots, filepath.SplitList(os.Getenv("XDG_DATA_DIRS"))...)
 	ids := []string{item.ID, flatpakID(item), variant.Package, "ryostore-app-" + item.ID}
+	if item.ID == "ryoku:ryoni" {
+		ids = append(ids, "ryoku-ryoni")
+	}
 	if variant.Kind == model.ProviderNixFlake {
 		ids = append([]string{"dev.ryoku.ryostore-app." + strings.TrimPrefix(item.ID, "ryoku:")}, ids...)
 	}
@@ -297,11 +301,20 @@ func desktopApplication(path string) bool {
 	return application && hasExec
 }
 
+func applicationCommand(args []string) *exec.Cmd {
+	command := exec.Command(args[0], args[1:]...)
+	// Ryostore's graphics libraries can conflict with the launched app's glibc.
+	command.Env = slices.DeleteFunc(os.Environ(), func(entry string) bool {
+		return strings.HasPrefix(entry, "LD_LIBRARY_PATH=")
+	})
+	return command
+}
+
 func (a *App) launchApplication(name string, args []string) {
 	if len(args) == 0 {
 		return
 	}
-	command := exec.Command(args[0], args[1:]...)
+	command := applicationCommand(args)
 	if err := command.Start(); err != nil {
 		a.status, a.statusBad = "Could not open "+name+". Try your desktop launcher.", true
 		return

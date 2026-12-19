@@ -8,6 +8,15 @@ import (
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
+func TestApplicationLaunchIsolatesLibrariesButKeepsDisplay(t *testing.T) {
+	t.Setenv("LD_LIBRARY_PATH", "/store/private/lib")
+	t.Setenv("WAYLAND_DISPLAY", "wayland-test")
+	cmd := applicationCommand([]string{"sh", "-c", `test -z "${LD_LIBRARY_PATH+x}" && test "$WAYLAND_DISPLAY" = wayland-test`})
+	if err := cmd.Run(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestDesktopLaunchUsesAnExistingApplicationFile(t *testing.T) {
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "bin")
@@ -26,6 +35,14 @@ func TestDesktopLaunchUsesAnExistingApplicationFile(t *testing.T) {
 	}
 	if safeDesktopID("../../payload") {
 		t.Fatal("unsafe desktop identity accepted")
+	}
+	ryoni := filepath.Join(data, "applications", "ryoku-ryoni.desktop")
+	if err := os.WriteFile(ryoni, []byte("[Desktop Entry]\nType=Application\nExec=ryoku-ryoni %u\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	args, ok = launchCommand(model.Application{ID: "ryoku:ryoni"}, model.Variant{Kind: model.ProviderNixProfile, Package: "ryoni"})
+	if !ok || len(args) != 3 || args[2] != ryoni {
+		t.Fatalf("Ryoni desktop entry not found: %v", args)
 	}
 	os.WriteFile(desktop, []byte("[Desktop Entry]\nType=Link\nURL=https://example.org\n"), 0600)
 	if desktopApplication(desktop) {

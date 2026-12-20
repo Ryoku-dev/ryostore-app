@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    hyperionApps.url = "github:Ryoku-dev/Ryoku-on-NixOS/403b56374fabadba79f760d7f4d0bbdbfffddf73";
+    hyperionApps.url = "github:Ryoku-dev/Ryoku-on-NixOS/60bf23fb8b2f4b3584324d25d0ecc89ce264f627";
   };
 
   outputs = { self, nixpkgs, hyperionApps, ... }:

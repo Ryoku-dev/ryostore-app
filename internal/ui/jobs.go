@@ -429,6 +429,10 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 			a.openDetail(*j.app)
 		default:
 			a.navigate(viewTools)
+			if _, name, ok := strings.Cut(j.key, "/"); ok && a.view == viewTools {
+				a.toolsClient()
+				a.openTool(&toolPage{name: name, names: []string{name}})
+			}
 		}
 		gtx.Execute(op.InvalidateCmd{})
 	}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
+	"github.com/Ryoku-dev/ryostore-app/internal/readme"
 	"github.com/Ryoku-dev/ryostore-app/internal/state"
 )
 
@@ -23,7 +24,11 @@ managers)
   echo '{"gpk_version":"v0.7.0","schema":1,"data":[{"name":"pacman","available":true,"count":10},{"name":"pip","available":true,"count":5}]}' ;;
 search)
   if [ -f "$dir/installed" ]; then inst=true; else inst=false; fi
-  echo '{"gpk_version":"v0.7.0","schema":1,"data":[{"name":"ripgrep","version":"16.0.0-1","source":"pacman","description":"fast grep","installed":'$inst'}]}' ;;
+  echo '{"gpk_version":"v0.7.0","schema":1,"data":[{"name":"ripgrep","version":"16.0.0-1","source":"pacman","description":"fast grep","installed":'$inst'},{"name":"ripgrep","version":"0.1","source":"pip","description":"a wrapper","installed":false},{"name":"ripgrep-all","version":"2","source":"pacman","description":"greps more","installed":false}],"unreachable":["aur"]}' ;;
+list)
+  echo '{"schema":1,"data":[{"name":"btop","source":"pacman","version":"1"}]}' ;;
+info)
+  echo '{"schema":1,"data":{"name":"'$2'","source":"'$5'","size":"5 MiB","depends_on":["gcc-libs","pcre2"]}}' ;;
 install)
   touch "$dir/installed"
   echo '{"event":"plan","action":"install","steps":[{"manager":"pacman","name":"ripgrep","version":"16.0.0-1"}]}'
@@ -35,15 +40,20 @@ esac
 exit 0
 `
 
-func toolsFixture(t *testing.T) (*App, *storeWindow) {
+func fakeGpk(t *testing.T) *gpk.Client {
 	t.Helper()
-	a := storefrontFixture(t)
-	a.state.Data.Sources = &state.SourceChoices{Tools: true}
 	bin := filepath.Join(t.TempDir(), "gpk")
 	if err := os.WriteFile(bin, []byte(toolsFakeGpk), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	a.tools.client = &gpk.Client{Bin: bin}
+	return &gpk.Client{Bin: bin}
+}
+
+func toolsFixture(t *testing.T) (*App, *storeWindow) {
+	t.Helper()
+	a := storefrontFixture(t)
+	a.state.Data.Sources = &state.SourceChoices{Tools: true}
+	a.tools.client = fakeGpk(t)
 	w := newStoreWindow(a, image.Pt(1280, 820))
 	return a, w
 }
@@ -176,5 +186,86 @@ func TestToolsJobShowsRealProgress(t *testing.T) {
 	j.activity = "Downloading"
 	if got := a.jobText(j); !strings.Contains(got, "Downloading") {
 		t.Fatalf("jobText should report progress, got %q", got)
+	}
+}
+
+// wait draws until the page says something, for what arrives from a goroutine.
+func waitFor(t *testing.T, w *storeWindow, text string) {
+	t.Helper()
+	for range 60 {
+		w.frames()
+		if strings.Contains(w.labels(), text) {
+			return
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	t.Fatalf("the page never said %q, it said: %s", text, w.labels())
+}
+
+func TestToolsResultsAreOneRowPerName(t *testing.T) {
+	a, w := toolsFixture(t)
+	a.navigate(viewTools)
+	w.frames()
+	a.tools.search.SetText("ripgrep")
+	waitFor(t, w, "pacman and 1 more")
+	if said := w.labels(); !strings.Contains(said, "aur did not answer") {
+		t.Errorf("a manager that gave no answer goes unsaid: %s", said)
+	}
+	if len(a.tools.answer.groups) != 2 {
+		t.Fatalf("groups = %+v", a.tools.answer.groups)
+	}
+	if only := toolsShown(a.tools.answer.groups, "pip"); len(only) != 1 || only[0].lead().Source != "pip" {
+		t.Errorf("only pip = %+v", only)
+	}
+}
+
+func TestAToolsPageInstallsFromTheManagerChosenThere(t *testing.T) {
+	a, w := toolsFixture(t)
+	a.navigate(viewTools)
+	w.frames()
+	a.openPick(toolPick{name: "ripgrep", pkg: "ripgrep", run: "rg", line: "Search through text."})
+	waitFor(t, w, "2 other packages")
+	said := w.labels()
+	for _, want := range []string{"Search through text.", "Its maintainers look after them", "PyPI (pip)", "5 MiB"} {
+		if !strings.Contains(said, want) {
+			t.Errorf("the page does not say %q: %s", want, said)
+		}
+	}
+	a.chooseTool(a.tools.page, 1)
+	waitFor(t, w, "anyone can publish")
+	w.click(t, "Install")
+	if !a.asking.Dialog.Open || !strings.Contains(w.labels(), "With pip") {
+		t.Fatalf("the question names another source: %s", w.labels())
+	}
+	a.asking.Dialog.Open = false
+	a.chooseTool(a.tools.page, 0)
+	a.toolChanged(a.tools.page.found[0], true)
+	waitFor(t, w, "Type rg in a terminal")
+	w.click(t, "← Back")
+	w.frames()
+	if a.selectedID != "" {
+		t.Error("Back stays on the page")
+	}
+}
+
+func TestToolsLandingOffersWhatIsNotHere(t *testing.T) {
+	a, w := toolsFixture(t)
+	a.navigate(viewTools)
+	waitFor(t, w, "Installed") // btop is, says the list
+	if !strings.Contains(w.labels(), "Something to try") {
+		t.Fatalf("no pick on the page: %s", w.labels())
+	}
+	waitFor(t, w, "Show another")
+}
+
+func TestToolPicksAreComplete(t *testing.T) {
+	seen := map[string]bool{}
+	for _, shelf := range toolShelves {
+		for _, p := range shelf.picks {
+			if _, known := readme.ParseRepo(p.repo); !known || p.name == "" || p.pkg == "" || p.line == "" || seen[p.pkg] {
+				t.Errorf("%+v is incomplete or twice here", p)
+			}
+			seen[p.pkg] = true
+		}
 	}
 }

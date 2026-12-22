@@ -5,22 +5,32 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"maps"
+	"math/rand/v2"
+	"slices"
 	"strings"
 	"time"
 
 	"gioui.org/io/key"
+	"gioui.org/io/pointer"
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/op/clip"
+	"gioui.org/op/paint"
+	"gioui.org/text"
 	"gioui.org/unit"
+	"gioui.org/widget"
 	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
+	"github.com/Ryoku-dev/ryostore-app/internal/readme"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
-// The Tools page: CLI tools from the machine's real package managers — pacman,
-// the AUR, XBPS, apt, dnf and the rest — searched and installed through GlazePKG.
-// Queries go to gpk scoped to the system managers, which answers from its own
-// scan cache in well under a second; a short debounce and a result cache keep
-// typing instant, and a stale answer never replaces a newer one.
+// The Tools page: command-line tools from the package managers this computer
+// has, searched and installed through GlazePKG. Before a search it shows picks
+// made by hand, each with a picture. A short wait and kept answers keep typing
+// instant, and a stale answer never replaces a newer one.
 
 type toolsState struct {
 	client      *gpk.Client
@@ -29,22 +39,63 @@ type toolsState struct {
 	managers    []gpk.Manager
 	managersErr string
 	loading     bool
-	filter      map[string]bool // nil means every manager
-	results     []gpk.Result
-	searched    bool
-	busy        bool
-	err         string
+	filter      string // the one manager to show; empty is all
+	answer      toolsAnswer
+	shelved     bool // the page shows the shelves, not results
 	seq         int
 	cancel      context.CancelFunc
 	timer       *time.Timer
 	list        layout.List
-	actions     map[string]*kit.Plaque
-	chips       map[string]*kit.Plaque
-	suggest     map[string]*kit.Plaque
+	shelves     layout.List
+	open        map[string]bool // shelves shown in full
+
+	page      *toolPage
+	installed map[string]bool // by source/name, and by name alone
+	listing   bool
+	// the pick on show, the one after it, and how far the shuffled deck is dealt
+	pick, next *toolPick
+	deck       []toolPick
+	dealing    bool
 }
 
-// toolsSuggestions fill the page before the first search with one-tap queries.
-var toolsSuggestions = []string{"ripgrep", "neovim", "htop", "bat", "fd", "fzf", "jq", "tmux", "git", "curl"}
+// toolsAnswer is where the search stands. It is replaced under the app's lock.
+type toolsAnswer struct {
+	found    gpk.Found
+	groups   []toolGroup // found, by name
+	searched bool
+	busy     bool
+	err      string
+}
+
+// toolGroup is every package of one name.
+type toolGroup struct {
+	name  string
+	found []gpk.Result
+}
+
+// lead is the package a row's button is about: the installed one, else the one
+// gpk ranks first.
+func (g toolGroup) lead() gpk.Result {
+	if at := slices.IndexFunc(g.found, func(r gpk.Result) bool { return r.Installed }); at >= 0 {
+		return g.found[at]
+	}
+	return g.found[0]
+}
+
+func groupTools(results []gpk.Result) []toolGroup {
+	var out []toolGroup
+	at := map[string]int{}
+	for _, r := range results {
+		i, ok := at[r.Name]
+		if !ok {
+			i = len(out)
+			at[r.Name] = i
+			out = append(out, toolGroup{name: r.Name})
+		}
+		out[i].found = append(out[i].found, r)
+	}
+	return out
+}
 
 func (a *App) toolsClient() *gpk.Client {
 	if a.tools.client == nil {
@@ -89,71 +140,130 @@ func (a *App) toolsPage(gtx layout.Context) layout.Dimensions {
 		}
 	}
 
-	shown := a.toolsShown()
-	facts := pageFacts{}
-	if a.tools.searched {
-		facts.count = plural(len(shown), "result")
+	a.mu.RLock()
+	now := a.tools.answer
+	a.mu.RUnlock()
+	head := func(gtx layout.Context) layout.Dimensions { return a.toolsHead(gtx, now) }
+	if a.tools.shelved = !now.searched && !now.busy && now.err == ""; a.tools.shelved {
+		return a.toolsStart(gtx, head)
 	}
+	shown := toolsShown(now.groups, a.tools.filter)
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Bottom: 18}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					gtx.Constraints.Min.X = 0
-					return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
-						layout.Rigid(heading(a.theme, 28, "Tools", colors.bright).Layout),
-						layout.Rigid(layout.Spacer{Height: 4}.Layout),
-						layout.Rigid(label(a.theme, 14, pageSentence(viewTools, a.source, a.category), colors.subtle).Layout),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							if facts.count == "" {
-								return layout.Dimensions{}
-							}
-							return layout.Inset{Top: 10}.Layout(gtx, monoLabel(a.theme, 11, caps(facts.count), colors.subtle).Layout)
-						}),
-					)
+		layout.Rigid(head),
+		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+			switch {
+			case now.err != "":
+				return a.empty(gtx, "The search failed", now.err)
+			case !now.searched:
+				return a.toolsWorking(gtx)
+			case len(shown) == 0:
+				return a.empty(gtx, "Nothing found", choose(len(now.found.Unreachable) > 0, "But "+silent(now.found.Unreachable)+" Try again in a moment.", "Try a shorter word, or a word for what it should do."))
+			}
+			a.tools.list.Axis = layout.Vertical
+			return a.scrollList(gtx, &a.tools.list, len(shown), func(gtx layout.Context, i int) layout.Dimensions {
+				return layout.Inset{Bottom: 10}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return a.staggerReveal(gtx, a.motionStart, i, 0, 14, 260*time.Millisecond, 26*time.Millisecond, func(gtx layout.Context) layout.Dimensions {
+						return a.toolsRow(gtx, shown[i])
+					})
 				})
 			})
 		}),
+	)
+}
+
+// silent says which managers gave no answer.
+func silent(managers []string) string {
+	return strings.Join(managers, ", ") + " did not answer, so what " + choose(len(managers) == 1, "it has", "they have") + " is missing here."
+}
+
+// toolsHead is the title, the search and, over results, where they come from.
+func (a *App) toolsHead(gtx layout.Context, now toolsAnswer) layout.Dimensions {
+	a.mu.RLock()
+	managers, failed := a.tools.managers, a.tools.managersErr
+	a.mu.RUnlock()
+	found := now.found
+	centred := func(w layout.Widget) layout.Widget {
+		return func(gtx layout.Context) layout.Dimensions {
+			return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				gtx.Constraints.Min.X = 0
+				return w(gtx)
+			})
+		}
+	}
+	said := func(size unit.Sp, words string, ink color.NRGBA) layout.Widget {
+		l := label(a.theme, size, words, ink)
+		l.Alignment = text.Middle
+		return l.Layout
+	}
+	gtx.Constraints.Min.Y = 0
+	children := []layout.FlexChild{
+		layout.Rigid(centred(heading(a.theme, 28, "Tools", colors.bright).Layout)),
+		layout.Rigid(layout.Spacer{Height: 4}.Layout),
+		layout.Rigid(centred(said(14, pageSentence(viewTools, a.source, a.category), colors.subtle))),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Top: 8, Bottom: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Top: 22, Bottom: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return toolsColumn(gtx, 640, func(gtx layout.Context) layout.Dimensions {
-					a.tools.search.Placeholder = "Search tools by name"
+					a.tools.search.Placeholder = "Search by name or by what it does"
 					return a.tools.search.Layout(gtx, sharedTheme)
 				})
 			})
 		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return toolsColumn(gtx, 760, func(gtx layout.Context) layout.Dimensions { return a.toolsManagers(gtx) })
-		}),
-		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			switch {
-			case a.tools.err != "":
-				return a.empty(gtx, "The search failed", a.tools.err)
-			case a.tools.busy && !a.tools.searched:
-				return a.toolsWorking(gtx)
-			case a.tools.searched && len(shown) == 0:
-				return a.empty(gtx, "Nothing found", "Try a shorter word, or another manager.")
-			case !a.tools.searched:
-				return a.toolsStart(gtx)
+	}
+	switch {
+	case failed != "":
+		children = append(children, layout.Rigid(centred(said(13, failed, colors.bad))))
+	case now.searched && len(found.Results) > 0:
+		children = append(children, layout.Rigid(centred(func(gtx layout.Context) layout.Dimensions { return a.toolsFilter(gtx, now) })))
+	case len(managers) > 0:
+		children = append(children, layout.Rigid(centred(said(12, managersSentence(managers), colors.subtle))))
+	}
+	if len(found.Unreachable) > 0 && len(found.Results) > 0 && now.searched {
+		children = append(children, layout.Rigid(layout.Spacer{Height: 8}.Layout), layout.Rigid(centred(said(12, silent(found.Unreachable), colors.subtle))))
+	}
+	children = append(children, layout.Rigid(layout.Spacer{Height: 20}.Layout))
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+}
+
+func managersSentence(managers []gpk.Manager) string {
+	const named = 6
+	var names []string
+	for _, m := range managers[:min(named, len(managers))] {
+		names = append(names, m.Name)
+	}
+	if more := len(managers) - named; more > 0 {
+		names = append(names, fmt.Sprintf("%d more", more))
+	}
+	last := len(names) - 1
+	if last == 0 {
+		return "Searches " + names[0] + "."
+	}
+	return "Searches " + strings.Join(names[:last], ", ") + " and " + names[last] + " at once."
+}
+
+// toolsFilter narrows the results to one manager.
+func (a *App) toolsFilter(gtx layout.Context, now toolsAnswer) layout.Dimensions {
+	labels, counts, chosen := []string{"All"}, []int{len(now.groups)}, 0
+	for _, r := range now.found.Results {
+		at := slices.Index(labels, r.Source)
+		if at < 0 {
+			at = len(labels)
+			labels, counts = append(labels, r.Source), append(counts, 0)
+			if r.Source == a.tools.filter {
+				chosen = at
 			}
-			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return layout.Inset{Bottom: 12}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-						return a.ruledSectionHead(gtx, "Results", plural(len(shown), "tool"))
-					})
-				}),
-				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-					a.tools.list.Axis = layout.Vertical
-					return a.scrollList(gtx, &a.tools.list, len(shown), func(gtx layout.Context, i int) layout.Dimensions {
-						return layout.Inset{Bottom: 10}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-							return a.staggerReveal(gtx, a.motionStart, i, 0, 14, 260*time.Millisecond, 26*time.Millisecond, func(gtx layout.Context) layout.Dimensions {
-								return a.toolsRow(gtx, shown[i])
-							})
-						})
-					})
-				}),
-			)
-		}),
-	)
+		}
+		counts[at]++
+	}
+	if chosen == 0 {
+		a.tools.filter = "" // the new results have none from it
+	}
+	if len(labels) < 3 {
+		return layout.Dimensions{}
+	}
+	return a.choiceChips(gtx, "tools", labels, counts, chosen, func(i int) {
+		a.tools.filter = choose(i == 0, "", labels[i])
+		a.tools.list.Position = layout.Position{}
+	})
 }
 
 func (a *App) toolsWorking(gtx layout.Context) layout.Dimensions {
@@ -163,84 +273,299 @@ func (a *App) toolsWorking(gtx layout.Context) layout.Dimensions {
 				return kit.Working{Active: true, Size: 30}.Layout(gtx, sharedTheme)
 			}),
 			layout.Rigid(layout.Spacer{Height: 14}.Layout),
-			layout.Rigid(monoLabel(a.theme, 11, fmt.Sprintf("Searching %d package managers", len(a.tools.managers)), colors.subtle).Layout),
+			layout.Rigid(monoLabel(a.theme, 11, "Searching your package managers", colors.subtle).Layout),
 		)
 	})
 }
 
-func (a *App) toolsStart(gtx layout.Context) layout.Dimensions {
-	if a.tools.suggest == nil {
-		a.tools.suggest = map[string]*kit.Plaque{}
+// shelfRows is how many rows of a shelf are shown before "See all".
+const shelfRows = 1
+
+// toolsStart is the page before a search: one pick large, then the shelves.
+func (a *App) toolsStart(gtx layout.Context, head layout.Widget) layout.Dimensions {
+	a.toolsLoadInstalled()
+	a.toolsDeal()
+	a.mu.RLock()
+	pick := a.tools.pick
+	a.mu.RUnlock()
+	cols := min(3, tileColumns(gtx))
+	rows := []layout.Widget{head, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.ruledSectionHead(gtx, "Something to try", "") }),
+			layout.Rigid(layout.Spacer{Height: 14}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.toolHero(gtx, pick) }),
+		)
+	}}
+	for _, shelf := range toolShelves {
+		picks := shelf.picks
+		s := discoverSection{id: "tools-" + shelf.id, title: shelf.title}
+		if n := shelfRows * cols; !a.tools.open[shelf.id] && len(picks) > n {
+			s.all = fmt.Sprint(len(picks))
+			s.open = func() {
+				if a.tools.open == nil {
+					a.tools.open = map[string]bool{}
+				}
+				a.tools.open[shelf.id] = true
+			}
+			picks = picks[:n]
+		}
+		s.build = func(gtx layout.Context) layout.Dimensions {
+			return cellGrid(gtx, cols, len(picks), func(gtx layout.Context, i int) layout.Dimensions { return a.toolCard(gtx, picks[i]) })
+		}
+		rows = append(rows, func(gtx layout.Context) layout.Dimensions { return a.section(gtx, s, 0, 0) })
 	}
-	pill := func(name string) layout.Widget {
-		return func(gtx layout.Context) layout.Dimensions {
-			p := a.tools.suggest[name]
-			if p == nil {
-				p = &kit.Plaque{}
-				a.tools.suggest[name] = p
+	a.tools.shelves.Axis = layout.Vertical
+	return a.scrollList(gtx, &a.tools.shelves, len(rows), func(gtx layout.Context, i int) layout.Dimensions {
+		gtx.Constraints.Min.Y = 0
+		return layout.Inset{Bottom: unit.Dp(choose(i == 0, 0, 22))}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			return a.staggerReveal(gtx, a.motionStart, i, 0, 14, 260*time.Millisecond, 40*time.Millisecond, rows[i])
+		})
+	})
+}
+
+// toolsDeal keeps a pick on show and the next one ready. The deck is shuffled
+// once, so nothing comes back before the rest was seen. A pick has to be in one
+// of this computer's managers and not be installed yet.
+func (a *App) toolsDeal() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.tools.dealing || a.tools.pick != nil && a.tools.next != nil || a.tools.installed == nil {
+		return
+	}
+	a.tools.dealing = true
+	client := a.tools.client
+	go func() {
+		var dealt *toolPick
+		for range 12 {
+			a.mu.Lock()
+			if len(a.tools.deck) == 0 {
+				for _, shelf := range toolShelves {
+					a.tools.deck = append(a.tools.deck, shelf.picks...)
+				}
+				rand.Shuffle(len(a.tools.deck), func(i, j int) {
+					a.tools.deck[i], a.tools.deck[j] = a.tools.deck[j], a.tools.deck[i]
+				})
 			}
-			p.Kind, p.Label, p.Small = kit.PlaqueLine, name, true
-			if p.Clicked(gtx) {
-				a.tools.search.SetText(name)
-				a.toolsSearchText(name)
+			pick := a.tools.deck[0]
+			a.tools.deck = a.tools.deck[1:]
+			here := pick.picture == "" || a.tools.has(pick) || a.tools.pick != nil && a.tools.pick.pkg == pick.pkg
+			a.mu.Unlock()
+			if here {
+				continue
 			}
-			return layout.Inset{Right: 6, Bottom: 6}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return p.Layout(gtx, sharedTheme)
+			answer, err := client.Search(context.Background(), pick.pkg, 60)
+			if err == nil && !slices.ContainsFunc(answer.Results, func(r gpk.Result) bool { return slices.Contains(pick.packages(), r.Name) }) {
+				continue
+			}
+			dealt = &pick
+			break
+		}
+		a.mu.Lock()
+		if dealt == nil { // everything is installed or out of reach; show one anyway
+			dealt = &toolShelves[0].picks[rand.IntN(len(toolShelves[0].picks))]
+		}
+		if a.tools.pick == nil {
+			a.tools.pick = dealt
+		} else {
+			a.tools.next = dealt
+		}
+		a.tools.dealing = false
+		a.mu.Unlock()
+		a.redraw()
+	}()
+}
+
+// has reports whether a pick is installed, whoever installed it.
+func (t *toolsState) has(pick toolPick) bool {
+	return slices.ContainsFunc(pick.packages(), func(name string) bool { return t.installed[name] })
+}
+
+// settle takes back "installed" from a package when the list says that another
+// manager's package of that name is the one here. gpk 0.7 marks both.
+func (t *toolsState) settle(results []gpk.Result) {
+	for i, r := range results {
+		if r.Installed && t.installed[r.Name] && !t.installed[toolKey(r)] {
+			results[i].Installed = false
+		}
+	}
+}
+
+func (a *App) toolsLoadInstalled() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.tools.installed != nil || a.tools.listing {
+		return
+	}
+	a.tools.listing = true
+	client := a.tools.client
+	go func() {
+		list, _ := client.Installed(context.Background())
+		here := make(map[string]bool, 2*len(list))
+		for _, r := range list {
+			here[r.Name], here[toolKey(r)] = true, true
+		}
+		a.mu.Lock()
+		a.tools.listing, a.tools.installed = false, here
+		a.mu.Unlock()
+		a.redraw()
+	}()
+}
+
+// toolHero is one pick over its own picture. It opens the tool's page; what goes
+// on the computer is decided there.
+func (a *App) toolHero(gtx layout.Context, pick *toolPick) layout.Dimensions {
+	size := image.Pt(gtx.Constraints.Max.X, min(gtx.Dp(300), max(gtx.Dp(220), gtx.Constraints.Max.X*3/10)))
+	gtx.Constraints = layout.Exact(size)
+	return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+		if pick == nil {
+			fill(gtx, colors.surface2)
+			return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return kit.Working{Active: true, Size: 30}.Layout(gtx, sharedTheme)
 			})
 		}
-	}
-	var rows []layout.Widget
-	for i := 0; i < len(toolsSuggestions); i += 5 {
-		end := min(i+5, len(toolsSuggestions))
-		var chips []layout.FlexChild
-		for _, name := range toolsSuggestions[i:end] {
-			chips = append(chips, layout.Rigid(pill(name)))
+		see, another := a.managementControl("tool-hero", "see"), a.managementControl("tool-hero", "another")
+		if see.Clicked(gtx) {
+			a.openPick(*pick)
+			gtx.Execute(op.InvalidateCmd{})
 		}
-		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
-			return layout.Flex{Alignment: layout.Middle}.Layout(gtx, chips...)
-		})
-	}
-	return toolsColumn(gtx, 720, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return a.ruledSectionHead(gtx, "Quick searches", "")
-			}),
-			layout.Rigid(layout.Spacer{Height: 14}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				var children []layout.FlexChild
-				for _, row := range rows {
-					r := row
-					children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-							gtx.Constraints.Min.X = 0
-							return r(gtx)
+		a.mu.RLock()
+		ready := a.tools.next != nil
+		a.mu.RUnlock()
+		if another.Clicked(gtx) && ready {
+			a.mu.Lock()
+			a.tools.pick, a.tools.next = a.tools.next, nil
+			a.mu.Unlock()
+			gtx.Execute(op.InvalidateCmd{})
+		}
+		if art, ok := a.toolPicture(gtx, *pick); ok {
+			w := size.X * 62 / 100
+			clipped := clip.Rect{Max: size}.Push(gtx.Ops)
+			moved := op.Offset(image.Pt(size.X-w, 0)).Push(gtx.Ops)
+			inner := gtx
+			inner.Constraints = layout.Exact(image.Pt(w, size.Y))
+			widget.Image{Src: art, Fit: widget.Cover, Position: layout.NW}.Layout(inner)
+			moved.Pop()
+			clipped.Pop()
+		}
+		featherScrim(gtx, size, colors.surface2, 0.46, 0.76, false)
+		layout.W.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints = layout.Constraints{Max: image.Pt(min(size.X/2, gtx.Dp(400)), size.Y)}
+			return layout.Inset{Left: 24, Right: 20, Top: 12, Bottom: 12}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(heading(a.theme, 30, pick.name, colors.bright).Layout),
+					layout.Rigid(layout.Spacer{Height: 8}.Layout),
+					layout.Rigid(label(a.theme, 14, pick.line, colors.bright).Layout),
+					layout.Rigid(layout.Spacer{Height: 16}.Layout),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return wrapRow(gtx, []layout.Widget{
+							func(gtx layout.Context) layout.Dimensions {
+								return layout.Inset{Right: 10, Bottom: 6}.Layout(gtx, button(a.theme, see, "Take a look", true).Layout)
+							},
+							func(gtx layout.Context) layout.Dimensions {
+								if !ready {
+									gtx = gtx.Disabled()
+								}
+								return layout.Inset{Bottom: 6}.Layout(gtx, button(a.theme, another, "Show another", false).Layout)
+							},
 						})
-					}))
-				}
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
-			}),
-			layout.Rigid(layout.Spacer{Height: 16}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Center.Layout(gtx, label(a.theme, 12.5, "Every package manager GlazePKG detects on this computer, searched at once. Each result names the manager that owns it; installing asks first and shows its progress in Downloads.", colors.subtle).Layout)
-			}),
-		)
+					}),
+				)
+			})
+		})
+		drawCornerTicks(gtx, size, colors.strong)
+		return layout.Dimensions{Size: size}
 	})
 }
 
-func (a *App) toolsShown() []gpk.Result {
-	if a.tools.filter == nil {
-		return a.tools.results
+// toolPicture is a pick's picture at the size of a card.
+func (a *App) toolPicture(gtx layout.Context, pick toolPick) (paint.ImageOp, bool) {
+	id := toolPrefix + pick.pkg + smallPicture
+	if art, ok := a.screenshot(id, 0); ok {
+		return art, true
 	}
-	var out []gpk.Result
-	for _, r := range a.tools.results {
-		if a.tools.filter[r.Source] {
-			out = append(out, r)
+	if pick.picture != "" && a.lingers(gtx, id) {
+		a.loadImageAsset(id, "screenshot", 0, []string{pick.picture})
+	}
+	return paint.ImageOp{}, false
+}
+
+// toolCard is a pick over its own picture, which fades into the card under the
+// words. The whole card opens the tool's page.
+func (a *App) toolCard(gtx layout.Context, pick toolPick) layout.Dimensions {
+	click := a.desktopClickable(toolPrefix + pick.pkg)
+	if click.Clicked(gtx) {
+		a.openPick(pick)
+		gtx.Execute(op.InvalidateCmd{})
+	}
+	a.mu.RLock()
+	installed := a.tools.has(pick)
+	a.mu.RUnlock()
+	size := image.Pt(gtx.Constraints.Max.X, max(gtx.Dp(180), min(gtx.Dp(260), gtx.Constraints.Max.X*58/100)))
+	border := choose(lit(gtx, click), colors.accent, mediaBorder())
+	gtx.Constraints = layout.Exact(size)
+	return a.hoverLift(gtx, toolPrefix+pick.pkg, click, func(gtx layout.Context) layout.Dimensions {
+		return mediaSurface(gtx, colors.surface, border, func(gtx layout.Context) layout.Dimensions {
+			return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				semantic.LabelOp(pick.name + ", " + pick.line).Add(gtx.Ops)
+				pointer.CursorPointer.Add(gtx.Ops)
+				gtx.Constraints = layout.Exact(size)
+				paint.Fill(gtx.Ops, colors.surface2)
+				if art, ok := a.toolPicture(gtx, pick); ok {
+					widget.Image{Src: art, Fit: widget.Cover, Position: layout.NW}.Layout(gtx)
+				} else if pick.picture == "" {
+					top := gtx
+					top.Constraints = layout.Exact(image.Pt(size.X, size.Y*62/100))
+					layout.Center.Layout(top, func(gtx layout.Context) layout.Dimensions {
+						repo, known := readme.ParseRepo(pick.repo)
+						return a.toolIcon(gtx, pick.name, repo, known, 64)
+					})
+				}
+				a.fadeToCard(gtx, size, 0.30)
+				words := func(gtx layout.Context) layout.Dimensions {
+					name, line := heading(a.theme, 16, pick.name, colors.bright), label(a.theme, 12.5, pick.line, colors.subtle)
+					name.MaxLines, line.MaxLines = 1, 2
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+								layout.Rigid(name.Layout),
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+									if !installed {
+										return layout.Dimensions{}
+									}
+									return layout.Inset{Left: 8}.Layout(gtx, monoLabel(a.theme, 11, "Installed", colors.ok).Layout)
+								}),
+							)
+						}),
+						layout.Rigid(layout.Spacer{Height: 3}.Layout),
+						layout.Rigid(line.Layout),
+					)
+				}
+				layout.SW.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					gtx.Constraints.Min = image.Point{}
+					return layout.UniformInset(14).Layout(gtx, words)
+				})
+				return layout.Dimensions{Size: size}
+			})
+		})
+	})
+}
+
+func toolsShown(groups []toolGroup, source string) []toolGroup {
+	if source == "" {
+		return groups
+	}
+	var out []toolGroup
+	for _, g := range groups {
+		if only := slices.DeleteFunc(slices.Clone(g.found), func(r gpk.Result) bool { return r.Source != source }); len(only) > 0 {
+			out = append(out, toolGroup{name: g.name, found: only})
 		}
 	}
 	return out
 }
 
 func (a *App) toolsLoadManagers() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
 	if a.tools.managers != nil || a.tools.managersErr != "" || a.tools.loading {
 		return
 	}
@@ -259,72 +584,6 @@ func (a *App) toolsLoadManagers() {
 	}()
 }
 
-func (a *App) toolsManagers(gtx layout.Context) layout.Dimensions {
-	if len(a.tools.managers) == 0 {
-		if a.tools.managersErr != "" {
-			return layout.Inset{Bottom: 12}.Layout(gtx, label(a.theme, 13, a.tools.managersErr, colors.bad).Layout)
-		}
-		return layout.Dimensions{}
-	}
-	if a.tools.chips == nil {
-		a.tools.chips = map[string]*kit.Plaque{}
-	}
-	var chips []layout.Widget
-	for _, m := range a.tools.managers {
-		m := m
-		chips = append(chips, func(gtx layout.Context) layout.Dimensions {
-			p := a.tools.chips[m.Name]
-			if p == nil {
-				p = &kit.Plaque{}
-				a.tools.chips[m.Name] = p
-			}
-			on := a.tools.filter == nil || a.tools.filter[m.Name]
-			p.Kind, p.Small = kit.PlaqueLine, true
-			p.Label = fmt.Sprintf("%s · %d", m.Name, m.Count)
-			if on {
-				p.Kind = kit.PlaqueTonal
-			}
-			if p.Clicked(gtx) {
-				a.toolsToggleManager(m.Name)
-			}
-			return layout.Inset{Right: 6, Bottom: 6}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return p.Layout(gtx, sharedTheme)
-			})
-		})
-	}
-	return layout.Inset{Bottom: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-			gtx.Constraints.Min.X = 0
-			return wrapRow(gtx, chips)
-		})
-	})
-}
-
-func (a *App) toolsToggleManager(name string) {
-	filter := a.tools.filter
-	if filter == nil {
-		filter = map[string]bool{}
-		for _, m := range a.tools.managers {
-			filter[m.Name] = true
-		}
-	}
-	filter[name] = !filter[name]
-	all, none := true, true
-	for _, m := range a.tools.managers {
-		if filter[m.Name] {
-			none = false
-		} else {
-			all = false
-		}
-	}
-	if all || none {
-		a.tools.filter = nil
-	} else {
-		a.tools.filter = filter
-	}
-	a.redraw()
-}
-
 func (a *App) toolsSearchText(text string) {
 	a.mu.Lock()
 	if a.tools.cancel != nil {
@@ -332,7 +591,8 @@ func (a *App) toolsSearchText(text string) {
 	}
 	text = strings.TrimSpace(text)
 	if text == "" {
-		a.tools.results, a.tools.searched, a.tools.err, a.tools.busy = nil, false, "", false
+		a.tools.answer = toolsAnswer{}
+		a.tools.seq++ // an answer still under way is for a word that is gone
 		a.mu.Unlock()
 		a.redraw()
 		return
@@ -341,18 +601,20 @@ func (a *App) toolsSearchText(text string) {
 	a.tools.cancel = cancel
 	a.tools.seq++
 	seq := a.tools.seq
-	a.tools.busy, a.tools.err = true, ""
+	a.tools.answer.busy, a.tools.answer.err = true, ""
 	a.mu.Unlock()
 	a.redraw()
 	go func() {
-		results, err := a.toolsClient().Search(ctx, text, 60)
+		found, err := a.toolsClient().Search(ctx, text, 60)
 		a.mu.Lock()
 		if seq == a.tools.seq {
-			a.tools.busy, a.tools.searched = false, true
+			a.tools.answer.busy, a.tools.answer.searched = false, true
 			if err != nil {
-				a.tools.err = err.Error()
+				a.tools.answer.err = err.Error()
 			} else {
-				a.tools.results, a.tools.err = results, ""
+				found.Results = slices.Clone(found.Results) // the client keeps its own
+				a.tools.settle(found.Results)
+				a.tools.answer = toolsAnswer{found: found, groups: groupTools(found.Results), searched: true}
 			}
 		}
 		a.mu.Unlock()
@@ -360,71 +622,104 @@ func (a *App) toolsSearchText(text string) {
 	}()
 }
 
-func (a *App) toolsRow(gtx layout.Context, r gpk.Result) layout.Dimensions {
-	corner := choose(engraved(), 6, sharedTheme.Spec().Corner.Tile)
-	return panel(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return surface(gtx, colors.surface2, color.NRGBA{}, corner, func(gtx layout.Context) layout.Dimensions {
-					gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(44), gtx.Dp(44)))
-					return layout.Center.Layout(gtx, monoLabel(a.theme, 15, strings.ToUpper(r.Source[:1]), colors.bright).Layout)
-				})
-			}),
-			layout.Rigid(layout.Spacer{Width: 14}.Layout),
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(heading(a.theme, 15, r.Name, colors.bright).Layout),
-					layout.Rigid(layout.Spacer{Height: 4}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-							layout.Rigid(monoLabel(a.theme, 11, r.Version, colors.subtle).Layout),
-							layout.Rigid(layout.Spacer{Width: 8}.Layout),
-							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-								return surface(gtx, colors.surface2, color.NRGBA{}, corner, func(gtx layout.Context) layout.Dimensions {
-									return layout.Inset{Left: 6, Right: 6, Top: 2, Bottom: 2}.Layout(gtx, monoLabel(a.theme, 10, r.Source, colors.subtle).Layout)
-								})
-							}),
-							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-								if !r.Installed {
-									return layout.Dimensions{}
-								}
-								return layout.Inset{Left: 8}.Layout(gtx, monoLabel(a.theme, 10, "installed", colors.ok).Layout)
-							}),
-						)
-					}),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						if r.Description == "" {
-							return layout.Dimensions{}
-						}
-						return layout.Inset{Top: 6}.Layout(gtx, label(a.theme, 12.5, r.Description, colors.subtle).Layout)
-					}),
-				)
-			}),
-			layout.Rigid(layout.Spacer{Width: 14}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.toolsAction(gtx, r) }),
-		)
+// toolsRow is one name in the results. The words open its page; the button is
+// about the package named under it.
+func (a *App) toolsRow(gtx layout.Context, g toolGroup) layout.Dimensions {
+	r := g.lead()
+	click := a.desktopClickable("tool-row:" + g.name)
+	if click.Clicked(gtx) {
+		a.openTool(&toolPage{name: g.name, names: []string{g.name}, found: a.everyPackage(g)})
+		gtx.Execute(op.InvalidateCmd{})
+	}
+	border := choose(lit(gtx, click), colors.accent, mediaBorder())
+	return a.hoverLift(gtx, "tool-row:"+g.name, click, func(gtx layout.Context) layout.Dimensions {
+		return outlinedSurface(gtx, colors.surface, border, 8, func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+						semantic.LabelOp(g.name + ", " + r.Description).Add(gtx.Ops)
+						pointer.CursorPointer.Add(gtx.Ops)
+						return layout.UniformInset(14).Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.toolsRowWords(gtx, g, r) })
+					})
+				}),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return layout.Inset{Right: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.toolsAction(gtx, r) })
+				}),
+			)
+		})
 	})
 }
 
+func (a *App) toolsRowWords(gtx layout.Context, g toolGroup, r gpk.Result) layout.Dimensions {
+	name, line := heading(a.theme, 15, g.name, colors.bright), label(a.theme, 13, r.Description, colors.subtle)
+	name.MaxLines, line.MaxLines = 1, 2
+	from := r.Source
+	if n := len(g.found) - 1; n > 0 {
+		from += fmt.Sprintf(" and %d more", n)
+	}
+	if r.Version != "" {
+		from = r.Version + "  ·  " + from
+	}
+	about := monoLabel(a.theme, 11, from, colors.subtle)
+	about.MaxLines = 1
+	home := ""
+	for _, other := range g.found {
+		if home == "" {
+			home = other.Homepage
+		}
+	}
+	return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			repo, known := readme.ParseRepo(home)
+			return a.toolIcon(gtx, g.name, repo, known, 44)
+		}),
+		layout.Rigid(layout.Spacer{Width: 14}.Layout),
+		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+						layout.Rigid(name.Layout),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							if !r.Installed {
+								return layout.Dimensions{}
+							}
+							return layout.Inset{Left: 8}.Layout(gtx, monoLabel(a.theme, 11, "Installed", colors.ok).Layout)
+						}),
+					)
+				}),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					if r.Description == "" {
+						return layout.Dimensions{}
+					}
+					return layout.Inset{Top: 3}.Layout(gtx, line.Layout)
+				}),
+				layout.Rigid(layout.Spacer{Height: 5}.Layout),
+				layout.Rigid(about.Layout),
+			)
+		}),
+	)
+}
+
+// everyPackage is a group as the search found it, before the manager filter.
+func (a *App) everyPackage(g toolGroup) []gpk.Result {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	for _, whole := range a.tools.answer.groups {
+		if whole.name == g.name {
+			return whole.found
+		}
+	}
+	return g.found
+}
+
 func (a *App) toolsAction(gtx layout.Context, r gpk.Result) layout.Dimensions {
-	if a.tools.actions == nil {
-		a.tools.actions = map[string]*kit.Plaque{}
+	if job := a.activeJob("gpk:" + toolKey(r)); job != nil {
+		return a.jobMark(gtx, job, 92)
 	}
-	key := r.Source + "/" + r.Name
-	p := a.tools.actions[key]
-	if p == nil {
-		p = &kit.Plaque{}
-		a.tools.actions[key] = p
-	}
-	job := a.activeJob("gpk:" + key)
-	p.Busy = job != nil && job.active()
-	switch {
-	case p.Busy:
-		p.Kind, p.Label = kit.PlaqueLine, a.jobShort(job)
-	case r.Installed:
+	p := a.managementControl("tool:"+toolKey(r), "get")
+	p.Kind, p.Label = kit.PlaqueGold, "Get"
+	if r.Installed {
 		p.Kind, p.Label = kit.PlaqueDangerLine, "Remove"
-	default:
-		p.Kind, p.Label = kit.PlaqueGold, "Get"
 	}
 	if p.Clicked(gtx) {
 		if r.Installed {
@@ -437,9 +732,10 @@ func (a *App) toolsAction(gtx layout.Context, r gpk.Result) layout.Dimensions {
 }
 
 func (a *App) toolsInstall(r gpk.Result) {
+	_, origin, _ := toolOrigin(r.Source)
 	a.ask(question{
 		title:  "Install " + r.Name + "?",
-		body:   "From " + r.Source + ", version " + r.Version + ". Your package manager may ask for your password.",
+		body:   "With " + r.Source + choose(r.Version == "", "", ", version "+r.Version) + ". " + origin + " You may be asked for your password.",
 		action: "Install",
 		yes:    func() { a.toolsJob(r, "install") },
 	})
@@ -491,12 +787,32 @@ func (a *App) toolsJob(r gpk.Result, verb string) {
 			err = a.toolsClient().Install(ctx, r.Name, r.Source, tell)
 		}
 		if err == nil {
-			// the next search must see the new installed state, not the cached one
+			// the next search must see the new installed state, not the kept one
 			a.toolsClient().Reset()
+			a.toolChanged(r, verb == "install")
 		}
 		return out.String(), err
 	}
 	a.addJob(j)
+}
+
+// toolChanged notes on the open page and the shelves that a package came or went.
+func (a *App) toolChanged(r gpk.Result, here bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	installed := maps.Clone(a.tools.installed)
+	if installed != nil {
+		installed[r.Name], installed[toolKey(r)] = here, here
+		a.tools.installed = installed
+	}
+	if page := a.tools.page; page != nil {
+		page.found = slices.Clone(page.found)
+		for i := range page.found {
+			if toolKey(page.found[i]) == toolKey(r) {
+				page.found[i].Installed = here
+			}
+		}
+	}
 }
 
 // toolsActivity turns a manager log line into a short present-tense stage, so

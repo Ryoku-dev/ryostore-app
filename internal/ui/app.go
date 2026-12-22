@@ -749,6 +749,9 @@ func (a *App) body(gtx layout.Context) layout.Dimensions {
 		}
 		a.desktopSelected = ""
 	}
+	if strings.HasPrefix(a.selectedID, toolPrefix) && a.view == viewTools {
+		return a.toolDetail(gtx)
+	}
 	if a.selectedID != "" {
 		if item, ok := a.catalog.App(a.selectedID); ok && a.softwareVisible(item) {
 			return a.detail(gtx, item)

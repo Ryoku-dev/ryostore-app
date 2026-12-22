@@ -32,6 +32,8 @@ type product struct {
 	facts    []kit.Fact
 	// choose is what the reader picks before pressing the button.
 	choose layout.Widget
+	// body is a longer text the page lays out itself, such as a README.
+	body layout.Widget
 	// credits name the work an item is built on; an app's source says it.
 	credits layout.Widget
 	more    []discoverSection
@@ -68,6 +70,9 @@ func (a *App) productPage(gtx layout.Context, p product) layout.Dimensions {
 				}),
 			)
 		})
+	}
+	if p.body != nil {
+		left = append(left, p.body)
 	}
 	column := func(parts []layout.Widget) layout.Widget {
 		return func(gtx layout.Context) layout.Dimensions {

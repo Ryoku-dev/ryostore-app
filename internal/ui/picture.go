@@ -3,7 +3,10 @@ package ui
 import (
 	"bytes"
 	"image"
+	"image/gif"
+	"io"
 	"strings"
+	"sync"
 
 	"gioui.org/layout"
 	"gioui.org/op/clip"
@@ -37,9 +40,12 @@ func decodePicture(data []byte, width int) (paint.ImageOp, bool) {
 	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > 32_000_000/cfg.Height {
 		return paint.ImageOp{}, false
 	}
-	img, _, err := image.Decode(bytes.NewReader(data))
+	img, format, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		return paint.ImageOp{}, false
+	}
+	if format == "gif" {
+		img = gifStill(data, img)
 	}
 	if width > 0 && cfg.Width > width {
 		small := image.NewRGBA(image.Rect(0, 0, width, max(1, cfg.Height*width/cfg.Width)))
@@ -47,6 +53,91 @@ func decodePicture(data []byte, width int) (paint.ImageOp, bool) {
 		img = small
 	}
 	return paint.NewImageOp(img), true
+}
+
+// gifPixels bounds what a recording may take in memory while one frame of it is
+// drawn, a byte a pixel.
+const gifPixels = 80 << 20
+
+var oneGif sync.Mutex
+
+// gifStill is a frame from the middle of a recording. The first one is mostly an
+// empty terminal. What is not a whole recording gives first back.
+func gifStill(data []byte, first image.Image) image.Image {
+	head, frames := gifFrames(data)
+	n := len(frames) / 2
+	if n == 0 {
+		return first
+	}
+	total := 0
+	for i := range n {
+		if total += frames[i].area; total > gifPixels {
+			n = i
+			break
+		}
+	}
+	if n == 0 {
+		return first
+	}
+	oneGif.Lock()
+	defer oneGif.Unlock()
+	// the recording up to that frame is itself a whole one once it is closed
+	all, err := gif.DecodeAll(io.MultiReader(bytes.NewReader(data[:frames[n-1].end]), strings.NewReader(";")))
+	if err != nil {
+		return first
+	}
+	canvas := image.NewRGBA(image.Rectangle{Max: head})
+	for i, frame := range all.Image {
+		draw.Draw(canvas, frame.Bounds(), frame, frame.Bounds().Min, draw.Over)
+		if all.Disposal[i] == gif.DisposalBackground && i < len(all.Image)-1 {
+			draw.Draw(canvas, frame.Bounds(), image.Transparent, image.Point{}, draw.Src)
+		}
+	}
+	return canvas
+}
+
+type gifFrame struct{ area, end int }
+
+// gifFrames walks a recording's blocks without unpacking them: the size of its
+// screen, and how large each frame is and where it ends.
+func gifFrames(data []byte) (size image.Point, frames []gifFrame) {
+	if len(data) < 13 {
+		return
+	}
+	word := func(at int) int { return int(data[at]) | int(data[at+1])<<8 }
+	table := func(flags byte) int {
+		if flags&0x80 == 0 {
+			return 0
+		}
+		return 3 << (flags&7 + 1)
+	}
+	size = image.Pt(word(6), word(8))
+	at := 13 + table(data[10])
+	for at < len(data) {
+		area := -1
+		switch data[at] {
+		case '!':
+			at += 2
+		case ',':
+			if at+10 >= len(data) {
+				return
+			}
+			area = word(at+5) * word(at+7)
+			at += 11 + table(data[at+9])
+		default:
+			return
+		}
+		for at < len(data) && data[at] != 0 {
+			at += int(data[at]) + 1
+		}
+		if at++; at > len(data) {
+			return
+		}
+		if area >= 0 {
+			frames = append(frames, gifFrame{area, at})
+		}
+	}
+	return
 }
 
 // keepSmall notes that a small picture arrived and lets the oldest go. One that

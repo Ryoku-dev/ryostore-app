@@ -53,7 +53,7 @@ func pageSentence(view, source, category string) string {
 	case view == viewDevApps:
 		return "What people on the Ryoku team make on their own."
 	case view == viewTools:
-		return "CLI tools from every package manager GlazePKG detects, searched at once."
+		return "Programs for the terminal, from the package managers on this computer."
 	case view == viewDownloads:
 		return "What the store is doing, and what it did since you opened it."
 	case view == viewInstalled:

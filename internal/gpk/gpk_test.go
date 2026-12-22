@@ -66,10 +66,11 @@ if [ "$1" = search ]; then
   exit 0
 fi
 exit 1`)
-	results, err := c.Search(context.Background(), "ripgrep", 10)
+	found, err := c.Search(context.Background(), "ripgrep", 10)
 	if err != nil {
 		t.Fatal(err)
 	}
+	results := found.Results
 	if len(results) != 1 || results[0].Name != "ripgrep" || !results[0].Installed || results[0].Source != "pacman" {
 		t.Fatalf("unexpected results: %+v", results)
 	}
@@ -85,9 +86,9 @@ exit 1`)
 func TestSearchEmptyIsNotAnError(t *testing.T) {
 	c := fake(t, `if [ "$1" = managers ]; then echo '`+managersJSON+`'; exit 0; fi
 echo 'no packages found for "nothing"'; exit 2`)
-	results, err := c.Search(context.Background(), "nothing", 10)
-	if err != nil || results != nil {
-		t.Fatalf("empty search should be calm, got %+v, %v", results, err)
+	found, err := c.Search(context.Background(), "nothing", 10)
+	if err != nil || found.Results != nil {
+		t.Fatalf("empty search should be calm, got %+v, %v", found, err)
 	}
 }
 
@@ -135,5 +136,27 @@ exit 1`)
 	calls, _ := os.ReadFile(filepath.Join(filepath.Dir(c.Bin), "calls"))
 	if !strings.Contains(string(calls), "-manager") || !strings.Contains(string(calls), "pacman") {
 		t.Fatalf("remove must name the manager, calls:\n%s", calls)
+	}
+}
+
+func TestSearchKeepsTheManagersThatGaveNoAnswer(t *testing.T) {
+	c := fake(t, `if [ "$1" = managers ]; then echo '`+managersJSON+`'; exit 0; fi
+echo 'a warning' >&2
+echo '{"schema":1,"data":[{"name":"bat","source":"pacman","homepage":"https://github.com/sharkdp/bat"}],"unreachable":["aur"]}'`)
+	found, err := c.Search(context.Background(), "bat", 10)
+	if err != nil {
+		t.Fatalf("what gpk says beside its answer must not spoil it: %v", err)
+	}
+	if len(found.Unreachable) != 1 || found.Unreachable[0] != "aur" || found.Results[0].Homepage != "https://github.com/sharkdp/bat" {
+		t.Fatalf("found = %+v", found)
+	}
+}
+
+func TestInfoAsksOnlyWhatGpkKnows(t *testing.T) {
+	c := fake(t, `case "$*" in *-quiet*) echo 'flag provided but not defined: -quiet' >&2; exit 1;; esac
+echo '{"schema":1,"data":{"name":"bat","source":"pacman","size":"5 MiB","depends_on":["oniguruma"]}}'`)
+	d, err := c.Info(context.Background(), "bat", "pacman")
+	if err != nil || d.Size != "5 MiB" || len(d.DependsOn) != 1 {
+		t.Fatalf("info = %+v, %v", d, err)
 	}
 }

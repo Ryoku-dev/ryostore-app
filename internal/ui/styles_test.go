@@ -41,6 +41,7 @@ func TestPagesLayOutInEveryStyle(t *testing.T) {
 		"installed": func(a *App) { a.view = viewInstalled },
 		"updates":   func(a *App) { a.view = viewUpdates },
 		"settings":  func(a *App) { a.view = viewPreferences },
+		"tools":     func(a *App) { a.view, a.tools.client = viewTools, fakeGpk(t) },
 		"setup":     func(a *App) { a.view, a.welcome, a.welcomeStep = viewWelcome, true, 2 },
 	}
 	for _, style := range []design.Style{design.Lithic, design.Material, design.Adwaita, design.Fluent} {

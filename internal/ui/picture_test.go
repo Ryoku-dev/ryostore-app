@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/gif"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -152,5 +153,37 @@ func TestTheOldestPicturesLeaveTheDisk(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(dir, name+".img")); err != nil {
 			t.Errorf("%s is gone", name)
 		}
+	}
+}
+
+// A recording starts with an empty terminal, so a card shows its middle.
+func TestARecordingShowsItsMiddle(t *testing.T) {
+	inks := color.Palette{color.Black, color.White, color.RGBA{R: 255, A: 255}}
+	var film gif.GIF
+	for i := range 10 {
+		frame := image.NewPaletted(image.Rect(0, 0, 40, 20), inks)
+		if i > 0 { // each frame only draws its own column
+			frame = image.NewPaletted(image.Rect(i, 0, i+1, 20), inks)
+			for y := range 20 {
+				frame.SetColorIndex(i, y, 1)
+			}
+		}
+		film.Image, film.Delay = append(film.Image, frame), append(film.Delay, 1)
+	}
+	var data bytes.Buffer
+	if err := gif.EncodeAll(&data, &film); err != nil {
+		t.Fatal(err)
+	}
+	size, frames := gifFrames(data.Bytes())
+	if size != image.Pt(40, 20) || len(frames) != 10 || frames[0].area != 800 || frames[3].area != 20 {
+		t.Fatalf("size %v, frames %+v", size, frames)
+	}
+	still := gifStill(data.Bytes(), nil)
+	white := color.RGBA{255, 255, 255, 255}
+	if still.At(1, 5) != white || still.At(4, 5) != white || still.At(5, 5) == white {
+		t.Errorf("columns 1, 4 and 5 are %v, %v, %v", still.At(1, 5), still.At(4, 5), still.At(5, 5))
+	}
+	for cut := range data.Len() { // a broken file must not take the store down
+		gifFrames(data.Bytes()[:cut])
 	}
 }

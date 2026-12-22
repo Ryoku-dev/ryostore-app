@@ -137,12 +137,23 @@ func (a *App) updateMethodSelection(gtx layout.Context, item model.Application) 
 
 func (a *App) methodOption(gtx layout.Context, item model.Application, index int, selected bool) layout.Dimensions {
 	variant := item.Variants[a.selected][index]
+	name, detail := methodName(variant.Kind), methodDescription(variant.Kind)
+	if catalog.CommunityVariant(variant) {
+		name = "Upstream Nix flake"
+		detail = "Install directly from the developer’s flake into your user Nix profile."
+	}
 	available := a.methodAvailable(variant)
-	click := a.methodControl(item, index)
+	if !available {
+		detail = "Not available on this system."
+	}
+	return a.choiceCard(gtx, fmt.Sprintf("method:%s:%s:%d", item.ID, a.selected, index), a.methodControl(item, index), name, detail, selected, available)
+}
+
+// choiceCard is one of several places something can come from.
+func (a *App) choiceCard(gtx layout.Context, key string, click *kit.Click, name, detail string, selected, available bool) layout.Dimensions {
 	if !available {
 		gtx = gtx.Disabled()
 	}
-	key := fmt.Sprintf("method:%s:%s:%d", item.ID, a.selected, index)
 	if a.methodMotion == nil {
 		a.methodMotion = map[string]*anim.Tween{}
 	}
@@ -167,21 +178,12 @@ func (a *App) methodOption(gtx layout.Context, item model.Application, index int
 	border := blendColor(mediaBorder(), colors.accent, float64(p))
 	return layout.Inset{Bottom: unit.Dp(8)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-			semantic.LabelOp(methodName(variant.Kind) + ". " + methodDescription(variant.Kind)).Add(gtx.Ops)
+			semantic.LabelOp(name + ". " + detail).Add(gtx.Ops)
 			semantic.SelectedOp(selected).Add(gtx.Ops)
 			semantic.EnabledOp(available).Add(gtx.Ops)
 			return a.hoverLift(gtx, key, click, func(gtx layout.Context) layout.Dimensions {
 				dims := cutPanel(gtx, bg, border, 8, func(gtx layout.Context) layout.Dimensions {
 					return layout.UniformInset(unit.Dp(13)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-						detail := methodDescription(variant.Kind)
-						name := methodName(variant.Kind)
-						if catalog.CommunityVariant(variant) {
-							name = "Upstream Nix flake"
-							detail = "Install directly from the developer’s flake into your user Nix profile."
-						}
-						if !available {
-							detail = "Not available on this system."
-						}
 						words := func(gtx layout.Context) layout.Dimensions {
 							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 								layout.Rigid(heading(a.theme, unit.Sp(14), name, chooseColor(available, colors.bright, colors.subtle)).Layout),

@@ -28,6 +28,16 @@ type Result struct {
 	Source      string `json:"source"`
 	Description string `json:"description"`
 	Installed   bool   `json:"installed"`
+	// Homepage is the project's page, its source repository when gpk knows it.
+	// gpk 0.7 does not send it.
+	Homepage string `json:"homepage"`
+}
+
+// Found is the answer to a search. Unreachable are the managers that gave none,
+// so a short list is not read as the whole truth.
+type Found struct {
+	Results     []Result
+	Unreachable []string
 }
 
 type Detail struct {
@@ -58,22 +68,23 @@ type Event struct {
 }
 
 type envelope struct {
-	Schema int             `json:"schema"`
-	Data   json.RawMessage `json:"data"`
+	Schema      int             `json:"schema"`
+	Data        json.RawMessage `json:"data"`
+	Unreachable []string        `json:"unreachable"`
 }
 
 type Client struct {
 	Bin string // the gpk binary; empty means look it up on PATH
 
-	mu        sync.Mutex
-	managers  []Manager
+	mu         sync.Mutex
+	managers   []Manager
 	managersAt time.Time
-	searches  map[string]searchCache
+	searches   map[string]searchCache
 }
 
 type searchCache struct {
-	results []Result
-	at      time.Time
+	found Found
+	at    time.Time
 }
 
 func New() *Client { return &Client{searches: map[string]searchCache{}} }
@@ -95,30 +106,29 @@ func (c *Client) binary() (string, error) {
 	return exec.LookPath("gpk")
 }
 
+// run gives gpk's answer, and what it said beside it when it failed.
 func (c *Client) run(ctx context.Context, args ...string) ([]byte, error) {
 	bin, err := c.binary()
 	if err != nil {
 		return nil, errors.New("GlazePKG (gpk) is not installed. Install it to browse tools from your package managers.")
 	}
 	cmd := exec.CommandContext(ctx, bin, args...)
-	var out strings.Builder
+	var out, said strings.Builder
 	cmd.Stdout = &out
-	cmd.Stderr = &out
+	cmd.Stderr = &said
 	err = cmd.Run()
+	if line := strings.TrimSpace(said.String()); err != nil && line != "" {
+		err = fmt.Errorf("%s: %w", strings.TrimPrefix(line, "error: "), err)
+	}
 	return []byte(out.String()), err
 }
 
-func decode[T any](raw []byte) (T, error) {
+func decode[T any](raw []byte) (value T, unreachable []string, err error) {
 	var env envelope
-	var zero T
-	if err := json.Unmarshal(raw, &env); err != nil || env.Schema != 1 {
-		return zero, fmt.Errorf("gpk did not answer with a readable list")
+	if json.Unmarshal(raw, &env) != nil || env.Schema != 1 || json.Unmarshal(env.Data, &value) != nil {
+		return value, nil, errors.New("gpk did not answer with a readable list")
 	}
-	var value T
-	if err := json.Unmarshal(env.Data, &value); err != nil {
-		return zero, fmt.Errorf("gpk did not answer with a readable list")
-	}
-	return value, nil
+	return value, env.Unreachable, nil
 }
 
 // Managers lists every package manager gpk detected on this machine, cached
@@ -138,7 +148,7 @@ func (c *Client) Managers(ctx context.Context) ([]Manager, error) {
 	if err != nil {
 		return nil, fmt.Errorf("gpk could not list the package managers: %w", err)
 	}
-	all, err := decode[[]Manager](raw)
+	all, _, err := decode[[]Manager](raw)
 	if err != nil {
 		return nil, err
 	}
@@ -172,20 +182,20 @@ func (c *Client) managerNames(ctx context.Context) (string, error) {
 // Search asks every system manager at once. Scoped to them, gpk answers from
 // its own scan cache in well under a second; results are kept for a minute so
 // typing and retyping a query stays instant.
-func (c *Client) Search(ctx context.Context, query string, limit int) ([]Result, error) {
+func (c *Client) Search(ctx context.Context, query string, limit int) (Found, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
-		return nil, nil
+		return Found{}, nil
 	}
 	managers, err := c.managerNames(ctx)
 	if err != nil {
-		return nil, err
+		return Found{}, err
 	}
 	key := managers + "\x00" + query
 	c.mu.Lock()
 	if hit, ok := c.searches[key]; ok && time.Since(hit.at) < time.Minute {
 		c.mu.Unlock()
-		return hit.results, nil
+		return hit.found, nil
 	}
 	c.mu.Unlock()
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
@@ -198,21 +208,22 @@ func (c *Client) Search(ctx context.Context, query string, limit int) ([]Result,
 		// exit 2 is gpk's "nothing found", not a failure
 		var exit *exec.ExitError
 		if errors.As(err, &exit) && exit.ExitCode() == 2 {
-			return nil, nil
+			return Found{}, nil
 		}
 		if ctx.Err() != nil {
-			return nil, ctx.Err()
+			return Found{}, ctx.Err()
 		}
-		return nil, fmt.Errorf("the package search failed: %w", err)
+		return Found{}, fmt.Errorf("the package search failed: %w", err)
 	}
-	results, err := decode[[]Result](raw)
+	results, unreachable, err := decode[[]Result](raw)
 	if err != nil {
 		// an empty search prints a plain sentence instead of the envelope
 		if strings.Contains(string(raw), "no packages found") {
-			return nil, nil
+			return Found{}, nil
 		}
-		return nil, err
+		return Found{}, err
 	}
+	found := Found{Results: results, Unreachable: unreachable}
 	c.mu.Lock()
 	if c.searches == nil {
 		c.searches = map[string]searchCache{}
@@ -220,9 +231,9 @@ func (c *Client) Search(ctx context.Context, query string, limit int) ([]Result,
 	if len(c.searches) > 64 {
 		c.searches = map[string]searchCache{}
 	}
-	c.searches[key] = searchCache{results: results, at: time.Now()}
+	c.searches[key] = searchCache{found: found, at: time.Now()}
 	c.mu.Unlock()
-	return results, nil
+	return found, nil
 }
 
 // Reset forgets cached searches, so an install or remove is reflected at once.
@@ -236,7 +247,7 @@ func (c *Client) Reset() {
 func (c *Client) Info(ctx context.Context, name, source string) (Detail, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	args := []string{"info", name, "-json", "-quiet"}
+	args := []string{"info", name, "-json"} // info knows no -quiet
 	if source != "" {
 		args = append(args, "-manager", source)
 	}
@@ -244,7 +255,20 @@ func (c *Client) Info(ctx context.Context, name, source string) (Detail, error) 
 	if err != nil {
 		return Detail{}, fmt.Errorf("gpk could not read %s: %w", name, err)
 	}
-	return decode[Detail](raw)
+	detail, _, err := decode[Detail](raw)
+	return detail, err
+}
+
+// Installed lists what every manager has installed, from gpk's kept scan.
+func (c *Client) Installed(ctx context.Context) ([]Result, error) {
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	raw, err := c.run(ctx, "list", "-json", "-quiet")
+	if err != nil {
+		return nil, fmt.Errorf("gpk could not list what is installed: %w", err)
+	}
+	list, _, err := decode[[]Result](raw)
+	return list, err
 }
 
 // Install runs one install, forwarding gpk's progress events. Privilege goes

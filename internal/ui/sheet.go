@@ -106,6 +106,8 @@ func (a *App) currentSheetMeta() sheetPageMeta {
 				break
 			}
 		}
+	} else if name, ok := strings.CutPrefix(a.selectedID, toolPrefix); ok {
+		meta.where += " / " + name
 	} else if a.selectedID != "" && a.catalog != nil {
 		if item, ok := a.catalog.App(a.selectedID); ok {
 			meta.where += " / " + item.Name
@@ -128,6 +130,10 @@ func (a *App) sheetScrollProgress() float32 {
 		pos = a.desktopList.Position
 	case a.selectedID != "":
 		pos = a.detailList.Position
+	case a.view == viewTools && a.tools.shelved:
+		pos = a.tools.shelves.Position
+	case a.view == viewTools:
+		pos = a.tools.list.Position
 	case a.view == viewCreators:
 		pos = a.creatorList.Position
 	case a.view == viewDiscover:

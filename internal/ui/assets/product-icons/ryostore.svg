@@ -1,17 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <defs>
-    <linearGradient id="surface" x1="0" y1="0" x2="0.95" y2="1">
-      <stop stop-color="#202b29"/><stop offset="1" stop-color="#2d3935"/>
-    </linearGradient>
-    <linearGradient id="facet" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#2d3935"/><stop offset="1" stop-color="#456459"/>
-    </linearGradient>
-    <clipPath id="tile"><rect x="4" y="4" width="248" height="248" rx="32"/></clipPath>
-  </defs>
-  <g clip-path="url(#tile)">
-    <rect x="4" y="4" width="248" height="248" fill="url(#surface)"/>
-    <path d="M252 153V252H145Z" fill="url(#facet)"/>
-  </g>
-  <rect x="4.75" y="4.75" width="246.5" height="246.5" rx="31.25" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="1.5"/>
-  <g stroke="#f0eff1"><path d="M102 104V85a26 26 0 0 1 52 0v19M90 104h76q5 0 6 6l9 65q1 7-6 7H81q-7 0-6-7l9-65q1-6 6-6Z" fill="none" stroke-width="8" stroke-linejoin="round"/><path d="M128 119q4 19 23 23-19 4-23 23-4-19-23-23 19-4 23-23Z" fill="#f0eff1" stroke="none"/></g>
-</svg>
+<defs><linearGradient id="s" x2=".95" y2="1"><stop stop-color="#1c1815"/><stop offset="1" stop-color="#28221d"/></linearGradient><linearGradient id="f" x2="1" y2="1"><stop stop-color="#28221d"/><stop offset="1" stop-color="#4a3a30"/></linearGradient><clipPath id="t"><rect x="4" y="4" width="248" height="248" rx="32"/></clipPath></defs>
+<g clip-path="url(#t)"><path d="M4 4h248v248H4Z" fill="url(#s)"/><path d="M252 153v99H145Z" fill="url(#f)"/>
+<path d="M26 88V198Q45.5 207 65 198V88Z" fill="#f25623"/><path d="M71 88V198Q128.0 207 185 198V88Z" fill="#f25623"/><path d="M191 88V198Q210.5 207 230 198V88Z" fill="#f25623"/><path d="M26 64H230V98H26Z" fill="#f25623"/><g transform="translate(76.19 101.14) scale(0.1903)"><path d="M176 92 258 92 288 10 345 10 317 92 482 92 454 142 299 142 241 297 221 336 195 372 123 372 165 323 180 298 214 223 242 143 131 142ZM114 380 188 380 154 410 113 436 65 458 10 472 61 431ZM405 156 458 156 459 385 390 472 321 472 405 365Z" fill="#efe6dc"/><path d="M498 93 545 93 523 141 470 141Z" fill="#171310"/></g><rect x="12" y="50" width="232" height="14" rx="7" fill="#efe6dc"/>
+</g><rect x="4.75" y="4.75" width="246.5" height="246.5" rx="31.25" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1.5"/></svg>

@@ -300,6 +300,9 @@ func (c *Client) Info(ctx context.Context, name, source string) (Detail, error) 
 }
 
 // Installed lists what every manager has installed, from gpk's kept scan.
+//
+// Apps that came from no manager are left out. The Store did not install them,
+// and gpk up to 0.7 removes one along with every app that shares its folder.
 func (c *Client) Installed(ctx context.Context) ([]Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
@@ -308,8 +311,11 @@ func (c *Client) Installed(ctx context.Context) ([]Result, error) {
 		return nil, fmt.Errorf("gpk could not list what is installed: %w", err)
 	}
 	list, _, err := decode[[]Result](raw)
-	return list, err
+	return slices.DeleteFunc(list, func(r Result) bool { return r.Source == local }), err
 }
+
+// local is gpk's name for what no package manager installed.
+const local = "local"
 
 // Install runs one install, forwarding gpk's progress events. Privilege goes
 // through gpk's own auto choice: sudo in a terminal, pkexec in a desktop session.
@@ -318,6 +324,9 @@ func (c *Client) Install(ctx context.Context, name, source string, tell func(Eve
 }
 
 func (c *Client) Remove(ctx context.Context, name, source string, tell func(Event)) error {
+	if source == local {
+		return errors.New("No package manager installed this, so the Store cannot remove it.")
+	}
 	return c.action(ctx, "remove", name, source, tell)
 }
 

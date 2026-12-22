@@ -140,6 +140,21 @@ exit 1`)
 	}
 }
 
+// Removing Zen from ~/.local/opt/zen with gpk 0.7 deletes all of ~/.local/opt.
+func TestAnAppFromNoManagerIsNotTheStoresToRemove(t *testing.T) {
+	c := fake(t, `echo '{"schema":1,"data":[{"name":"Zen Browser","source":"local"},{"name":"bat","source":"pacman"}]}'`)
+	list, err := c.Installed(context.Background())
+	if err != nil || len(list) != 1 || list[0].Name != "bat" {
+		t.Fatalf("installed = %+v, %v", list, err)
+	}
+	if err := c.Remove(context.Background(), "Zen Browser", "local", nil); err == nil {
+		t.Fatal("removed an app no manager installed")
+	}
+	if calls, _ := os.ReadFile(filepath.Join(filepath.Dir(c.Bin), "calls")); strings.Contains(string(calls), "remove") {
+		t.Fatalf("gpk was asked to remove it:\n%s", calls)
+	}
+}
+
 func TestSearchKeepsTheManagersThatGaveNoAnswer(t *testing.T) {
 	c := fake(t, `if [ "$1" = managers ]; then echo '`+managersJSON+`'; exit 0; fi
 echo 'a warning' >&2

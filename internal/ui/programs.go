@@ -24,6 +24,7 @@ import (
 const nixSource = "nixpkgs"
 
 type programs struct {
+	q     string
 	apps  []model.Application
 	tools []toolGroup
 	from  map[string][]gpk.Result // the packages that are one of the apps, by its ID
@@ -210,7 +211,7 @@ func (a *App) programs(text string) programs {
 	if key == a.programsFor {
 		return a.programsFound
 	}
-	out := programs{from: map[string][]gpk.Result{}}
+	out := programs{q: q, from: map[string][]gpk.Result{}}
 	words := catalog.QueryWords(q)
 	groups := map[string]*toolGroup{}
 	var order []*toolGroup
@@ -238,9 +239,7 @@ func (a *App) programs(text string) programs {
 			}
 		}
 		if a.softwareEnabled() {
-			for _, item := range a.catalog.BrowseFilteredFor(a.selected, q, "All", a.browseProviders(), false, func(item model.Application) bool {
-				return item.Ecosystem == nil && a.softwareVisible(item)
-			}).Apps {
+			for _, item := range a.catalog.BrowseFilteredFor(a.selected, q, "All", a.browseProviders(), false, func(item model.Application) bool { return item.Ecosystem == nil }).Apps {
 				switch {
 				case !a.onlyNix(item) && a.offered(item):
 					list(item)
@@ -446,6 +445,12 @@ func (a *App) loadInstalled() {
 	a.tools.listing, a.tools.installedFor = true, epoch
 	client := a.tools.client
 	go func() {
+		if sources, err := client.Sources(context.Background()); err == nil {
+			a.mu.Lock()
+			a.tools.sources = sources
+			a.mu.Unlock()
+			a.redraw()
+		}
 		list, _ := client.Installed(context.Background())
 		here := make(map[string]bool, 2*len(list))
 		for _, r := range list {

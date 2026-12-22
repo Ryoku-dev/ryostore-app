@@ -5,12 +5,12 @@ import (
 	"image/color"
 	"math"
 
+	"gioui.org/f32"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
 	"gioui.org/unit"
-	"gioui.org/widget"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
@@ -96,9 +96,11 @@ func mediaBorder() color.NRGBA {
 }
 
 type featherKey struct {
+	size       image.Point
 	ink        color.NRGBA
 	start, end float64
 	vertical   bool
+	card       bool
 }
 
 var featherTextures = map[featherKey]paint.ImageOp{}
@@ -108,29 +110,40 @@ func featherOpacity(t, start, end float64) float64 {
 	return 1 - x*x*(3-2*x)
 }
 
+// featherImage is a fade at the size it is shown. A small one stretched would
+// do, but Gio clips a scaled picture by a path, and on a page of cards those
+// are most of a frame.
 func featherImage(key featherKey) paint.ImageOp {
 	if texture, ok := featherTextures[key]; ok {
 		return texture
 	}
-	const samples = 1024
-	width, height := samples, 2
-	if key.vertical {
-		width, height = 2, samples
-	}
-	texture := image.NewNRGBA(image.Rect(0, 0, width, height))
-	for i := 0; i < samples; i++ {
-		c := key.ink
-		t := float64(i) / float64(samples-1)
+	size := key.size
+	texture := image.NewRGBA(image.Rectangle{Max: size}) // the one kind Gio takes as it is
+	length := choose(key.vertical, size.Y, size.X)
+	for i := range length {
+		t := (float64(i) + 0.5) / float64(length)
 		if key.vertical {
 			t = 1 - t
 		}
-		c.A = uint8(math.Round(float64(c.A) * featherOpacity(t, key.start, key.end)))
-		for j := 0; j < 2; j++ {
-			if key.vertical {
-				texture.SetNRGBA(j, i, c)
-			} else {
-				texture.SetNRGBA(i, j, c)
+		shown := featherOpacity(t, key.start, key.end) * float64(key.ink.A) / 255
+		if key.card {
+			// twice, for one alone ends in a step: the eye tells the last two
+			// shades apart. And a thin even one over the whole picture.
+			shown = 1 - (1-shown)*(1-shown)*(1-36.0/255)
+		}
+		c := color.RGBAModel.Convert(withAlpha(key.ink, uint8(math.Round(255*shown)))).(color.RGBA)
+		if key.vertical {
+			row := texture.Pix[i*texture.Stride:][:size.X*4]
+			for x := range size.X {
+				copy(row[x*4:], []byte{c.R, c.G, c.B, c.A})
 			}
+		} else {
+			texture.SetRGBA(i, 0, c)
+		}
+	}
+	if !key.vertical {
+		for y := 1; y < size.Y; y++ {
+			copy(texture.Pix[y*texture.Stride:], texture.Pix[:size.X*4])
 		}
 	}
 	if len(featherTextures) >= 16 {
@@ -141,12 +154,36 @@ func featherImage(key featherKey) paint.ImageOp {
 	return result
 }
 
-// featherScrim draws its texture pixel for pixel before stretching it: rounded to
-// a screen scale first, a texture two wide leaves a strip uncovered.
 func featherScrim(gtx layout.Context, size image.Point, ink color.NRGBA, start, end float64, vertical bool) {
-	if size.X <= 0 || size.Y <= 0 || start >= end {
+	paintFeather(gtx.Ops, featherKey{size: size, ink: ink, start: start, end: end, vertical: vertical})
+}
+
+func paintFeather(ops *op.Ops, key featherKey) {
+	if key.size.X <= 0 || key.size.Y <= 0 || key.start >= key.end {
 		return
 	}
-	gtx.Constraints = layout.Exact(size)
-	widget.Image{Src: featherImage(featherKey{ink, start, end, vertical}), Fit: widget.Fill, Scale: 1 / max(gtx.Metric.PxPerDp, 0.01)}.Layout(gtx)
+	defer clip.Rect{Max: key.size}.Push(ops).Pop()
+	featherImage(key).Add(ops)
+	paint.PaintOp{}.Add(ops)
+}
+
+// hatch is kit.Hatch as one shape. A shape for each line is a dozen textures as
+// large as the card, on every card without a picture.
+func hatch(gtx layout.Context, bounds image.Rectangle, spacing, width int, ink color.NRGBA) {
+	if bounds.Empty() || spacing <= 0 || width <= 0 {
+		return
+	}
+	defer clip.Rect(bounds).Push(gtx.Ops).Pop()
+	height, across := float32(bounds.Dy()), float32(width)*math.Sqrt2
+	var lines clip.Path
+	lines.Begin(gtx.Ops)
+	for x := bounds.Min.X - bounds.Dy(); x <= bounds.Max.X; x += spacing {
+		left, foot := float32(x)-across/2, float32(bounds.Max.Y)
+		lines.MoveTo(f32.Pt(left, foot))
+		lines.LineTo(f32.Pt(left+height, foot-height))
+		lines.LineTo(f32.Pt(left+height+across, foot-height))
+		lines.LineTo(f32.Pt(left+across, foot))
+		lines.Close()
+	}
+	paint.FillShape(gtx.Ops, ink, clip.Outline{Path: lines.End()}.Op())
 }

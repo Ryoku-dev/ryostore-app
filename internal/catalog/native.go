@@ -100,16 +100,17 @@ func NixApplications(ctx context.Context) ([]model.Application, error) {
 	return nixPackagesToApps(packages), nil
 }
 
-func LoadNixCache() ([]model.Application, bool) {
+// LoadNixCache is the last list fetched, best first, and when that was.
+func LoadNixCache() ([]model.Application, time.Time, bool) {
 	data, err := os.ReadFile(nixCachePath())
 	if err != nil {
-		return nil, false
+		return nil, time.Time{}, false
 	}
 	var cache nixCache
 	if json.Unmarshal(data, &cache) != nil || cache.Version != nixCacheVersion || len(cache.Packages) == 0 {
-		return nil, false
+		return nil, time.Time{}, false
 	}
-	return nixPackagesToApps(cache.Packages), true
+	return nixPackagesToApps(cache.Packages), cache.FetchedAt, true
 }
 
 func saveNixPackages(packages []repoPackage) error {
@@ -344,9 +345,8 @@ func repoPackagesToApps(packages []repoPackage, distro model.Distro) []model.App
 }
 
 func nixPackagesToApps(packages []repoPackage) []model.Application {
-	ranked := rankRepoPackages(packages, nixCatalogLimit)
-	apps := make([]model.Application, 0, len(ranked))
-	for _, pkg := range ranked {
+	apps := make([]model.Application, 0, len(packages))
+	for _, pkg := range packages {
 		variants := make(map[model.Distro][]model.Variant, len(model.SupportedDistros()))
 		for _, distro := range model.SupportedDistros() {
 			profile := model.Variant{

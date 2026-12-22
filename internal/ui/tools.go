@@ -42,6 +42,8 @@ type toolsState struct {
 	timer               *time.Timer
 	open                map[string]bool // shelves shown in full
 
+	sources      []string // the managers here that can be searched
+	parts        string   // the search whose parts for programmers are shown too
 	page         *toolPage
 	installed    map[string]bool // by source/name, and by name alone
 	installedFor uint64          // the catalogue it was compared with
@@ -214,7 +216,10 @@ func (t *toolsState) has(pick toolPick) bool {
 // manager's package of that name is the one here. gpk 0.7 marks both.
 func (t *toolsState) settle(results []gpk.Result) {
 	for i, r := range results {
-		if r.Installed && t.installed[r.Name] && !t.installed[toolKey(r)] {
+		switch {
+		case t.installed[toolKey(r)]:
+			results[i].Installed = true
+		case r.Installed && t.installed[r.Name]:
 			results[i].Installed = false
 		}
 	}
@@ -261,7 +266,9 @@ func (a *App) toolHero(gtx layout.Context, pick *toolPick) layout.Dimensions {
 			gtx.Constraints = layout.Constraints{Max: image.Pt(min(size.X/2, gtx.Dp(400)), size.Y)}
 			return layout.Inset{Left: 24, Right: 20, Top: 12, Bottom: 12}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(heading(a.theme, 30, pick.name, colors.bright).Layout),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return besides(gtx, heading(a.theme, 30, pick.name, colors.bright).Layout, func(gtx layout.Context) layout.Dimensions { return a.starMark(gtx, pick.repo, 14) })
+					}),
 					layout.Rigid(layout.Spacer{Height: 8}.Layout),
 					layout.Rigid(label(a.theme, 14, pick.line, colors.bright).Layout),
 					layout.Rigid(layout.Spacer{Height: 16}.Layout),
@@ -335,15 +342,14 @@ func (a *App) toolCard(gtx layout.Context, pick toolPick) layout.Dimensions {
 					name.MaxLines, line.MaxLines = 1, 2
 					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-								layout.Rigid(name.Layout),
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									if !installed {
-										return layout.Dimensions{}
-									}
-									return layout.Inset{Left: 8}.Layout(gtx, monoLabel(a.theme, 11, "Installed", colors.ok).Layout)
-								}),
-							)
+							return besides(gtx, name.Layout, func(gtx layout.Context) layout.Dimensions {
+								return a.starMark(gtx, pick.repo, 12)
+							}, func(gtx layout.Context) layout.Dimensions {
+								if !installed {
+									return layout.Dimensions{}
+								}
+								return monoLabel(a.theme, 11, "Installed", colors.ok).Layout(gtx)
+							})
 						}),
 						layout.Rigid(layout.Spacer{Height: 3}.Layout),
 						layout.Rigid(line.Layout),
@@ -432,7 +438,9 @@ func (a *App) toolsRowWords(gtx layout.Context, g toolGroup, r gpk.Result) layou
 		layout.Rigid(layout.Spacer{Width: 14}.Layout),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(name.Layout),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return besides(gtx, name.Layout, func(gtx layout.Context) layout.Dimensions { return a.starMark(gtx, home, 12) })
+				}),
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 					if r.Description == "" {
 						return layout.Dimensions{}

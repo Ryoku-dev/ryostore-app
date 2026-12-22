@@ -9,7 +9,6 @@ import (
 	"gioui.org/layout"
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
-	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
 func creatorGitHubURL(login string) string { return "https://github.com/" + login }
@@ -31,7 +30,7 @@ func creatorMicrographics(gtx layout.Context, size image.Point, name string, ink
 	}
 	faint, mid := withAlpha(ink, 38), withAlpha(ink, 110)
 	bounds := image.Rectangle{Max: size}
-	kit.Hatch(gtx.Ops, clip.Rect(bounds).Path(), bounds, max(4, gtx.Dp(7)), 1, withAlpha(ink, 22))
+	hatch(gtx, bounds, max(4, gtx.Dp(7)), 1, withAlpha(ink, 22))
 	rect := func(r image.Rectangle, c color.NRGBA) { paint.FillShape(gtx.Ops, c, clip.Rect(r).Op()) }
 	px := max(1, gtx.Dp(1))
 	pad, arm := gtx.Dp(10), gtx.Dp(12)

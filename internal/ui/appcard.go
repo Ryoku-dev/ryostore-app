@@ -64,15 +64,12 @@ func (a *App) appCard(gtx layout.Context, item model.Application) layout.Dimensi
 						name.MaxLines, line.MaxLines = 1, 2
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-								return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-									layout.Rigid(name.Layout),
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										if !a.teamApp(item) {
-											return layout.Dimensions{}
-										}
-										return layout.Inset{Left: 6}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.teamBadge(gtx, true) })
-									}),
-								)
+								return besides(gtx, name.Layout, func(gtx layout.Context) layout.Dimensions {
+									if !a.teamApp(item) {
+										return layout.Dimensions{}
+									}
+									return a.teamBadge(gtx, true)
+								}, func(gtx layout.Context) layout.Dimensions { return a.starMark(gtx, a.appHome(item), 12) })
 							}),
 							layout.Rigid(layout.Spacer{Height: 3}.Layout),
 							layout.Rigid(line.Layout),
@@ -126,7 +123,7 @@ func (a *App) appBackdrop(gtx layout.Context, size image.Point, item model.Appli
 		paint.Fill(gtx.Ops, blendColor(colors.surface, colors.accent, 0.10))
 		if engraved() {
 			bounds := image.Rectangle{Max: size}
-			kit.Hatch(gtx.Ops, clip.Rect(bounds).Path(), bounds, gtx.Dp(12), gtx.Dp(1), withAlpha(colors.line, 120))
+			hatch(gtx, bounds, gtx.Dp(12), gtx.Dp(1), withAlpha(colors.line, 120))
 		}
 		a.fadeToCard(gtx, size, 0.30)
 		gtx.Constraints = layout.Exact(image.Pt(size.X, size.Y*66/100))
@@ -146,11 +143,7 @@ func (a *App) appBackdrop(gtx layout.Context, size image.Point, item model.Appli
 // fadeToCard lets the foot of a picture run into the card, so words on it are
 // read as easily as on the card itself. solid is how much of it is all card.
 func (a *App) fadeToCard(gtx layout.Context, size image.Point, solid float64) {
-	// twice, for one alone ends in a step: the eye tells the last two shades apart
-	for range 2 {
-		featherScrim(gtx, size, colors.surface, solid, 0.85, true)
-	}
-	featherScrim(gtx, size, withAlpha(colors.surface, 36), 0.99, 1, true)
+	paintFeather(gtx.Ops, featherKey{size: size, ink: colors.surface, start: solid, end: 0.85, vertical: true, card: true})
 }
 
 var sizedPicture = regexp.MustCompile(`_(\d+)x\d+@`)

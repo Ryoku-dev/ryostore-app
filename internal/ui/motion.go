@@ -178,3 +178,18 @@ func (a *App) staggerReveal(gtx layout.Context, start time.Time, order int, from
 	gtx.Execute(op.InvalidateCmd{})
 	return content(gtx)
 }
+
+// tabReveal brings in what a filter leaves from the side its tab lies on. It
+// moves as one and starts half shown, so the page never goes blank between two
+// tabs.
+func (a *App) tabReveal(gtx layout.Context, content layout.Widget) layout.Dimensions {
+	progress := float32(gtx.Now.Sub(a.tabStart)) / float32(took(200*time.Millisecond, sharedTheme.Spec().Motion.Spatial))
+	if a.motionReduced() || a.tabStart.IsZero() || progress >= 1 {
+		return content(gtx)
+	}
+	v := ease(max(0, progress))
+	defer paint.PushOpacity(gtx.Ops, 0.5+0.5*min(1, v)).Pop()
+	defer op.Offset(image.Pt(int(float32(a.tabDir*gtx.Dp(22))*(1-v)), 0)).Push(gtx.Ops).Pop()
+	gtx.Execute(op.InvalidateCmd{})
+	return content(gtx)
+}

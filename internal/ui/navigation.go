@@ -414,6 +414,9 @@ func (a *App) shortcuts(gtx layout.Context) {
 		// an open menu shuts on Escape before anything else does
 		filters = append(filters, key.Filter{Name: key.NameEscape})
 	}
+	if a.lightbox.open {
+		filters = []event.Filter{key.Filter{Name: key.NameEscape}, key.Filter{Name: key.NameLeftArrow}, key.Filter{Name: key.NameRightArrow}}
+	}
 	for {
 		e, ok := gtx.Event(filters...)
 		if !ok {
@@ -421,6 +424,11 @@ func (a *App) shortcuts(gtx layout.Context) {
 		}
 		event, ok := e.(key.Event)
 		if !ok || event.State != key.Press {
+			continue
+		}
+		if a.lightbox.open && event.Name == key.NameEscape {
+			a.lightbox.open = false
+			gtx.Execute(op.InvalidateCmd{})
 			continue
 		}
 		if a.view == viewWelcome {

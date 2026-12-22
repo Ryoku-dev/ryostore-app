@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"gioui.org/io/pointer"
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -28,12 +29,14 @@ type product struct {
 	// pictures is how many there are, and picture one of them once it is here.
 	pictures int
 	picture  func(i int, small bool) (paint.ImageOp, bool)
-	buy      layout.Widget
-	facts    []kit.Fact
+	// film is where picture i was fetched from, for one that may be a recording
+	film  func(i int) string
+	buy   layout.Widget
+	facts []kit.Fact
 	// choose is what the reader picks before pressing the button.
 	choose layout.Widget
-	// body is a longer text the page lays out itself, such as a README.
-	body layout.Widget
+	// body is longer text the page lays out itself, such as a README.
+	body []layout.Widget
 	// credits name the work an item is built on; an app's source says it.
 	credits layout.Widget
 	more    []discoverSection
@@ -71,9 +74,7 @@ func (a *App) productPage(gtx layout.Context, p product) layout.Dimensions {
 			)
 		})
 	}
-	if p.body != nil {
-		left = append(left, p.body)
-	}
+	left = append(left, p.body...)
 	column := func(parts []layout.Widget) layout.Widget {
 		return func(gtx layout.Context) layout.Dimensions {
 			children := make([]layout.FlexChild, 0, 2*len(parts))
@@ -198,11 +199,17 @@ func (a *App) gallery(gtx layout.Context, p product) layout.Dimensions {
 	if a.galleryNext.Clicked(gtx) {
 		a.setGalleryIndex(a.galleryIndex+1, p.pictures, gtx.Now)
 	}
+	l := &a.lightbox
+	l.of = p
+	if open := l.plate.Clicked(gtx); l.enlarge.Clicked(gtx) || open {
+		l.open = true
+		gtx.Execute(op.InvalidateCmd{})
+	}
 	size := image.Pt(gtx.Constraints.Max.X, gtx.Constraints.Max.X*9/16)
 	draw := func(i int) layout.Widget {
 		return func(gtx layout.Context) layout.Dimensions {
-			if art, ok := p.picture(max(0, min(i, p.pictures-1)), false); ok {
-				return wholePicture(gtx, size, art)
+			if art, ok := a.shownPicture(gtx, p, max(0, min(i, p.pictures-1))); ok {
+				containPicture(gtx, size, art, enlargedOnPage)
 			}
 			return layout.Dimensions{Size: size}
 		}
@@ -213,8 +220,13 @@ func (a *App) gallery(gtx layout.Context, p product) layout.Dimensions {
 			return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
 				gtx.Constraints = layout.Exact(size)
 				fill(gtx, colors.surface2)
-				semantic.DescriptionOp(fmt.Sprintf("Picture %d of %d of %s", a.galleryIndex+1, p.pictures, p.name)).Add(gtx.Ops)
-				a.gallerySlide(gtx, draw(a.galleryFrom), draw(a.galleryIndex))
+				l.plate.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					semantic.DescriptionOp(fmt.Sprintf("Picture %d of %d of %s", a.galleryIndex+1, p.pictures, p.name)).Add(gtx.Ops)
+					pointer.CursorPointer.Add(gtx.Ops)
+					a.gallerySlide(gtx, draw(a.galleryFrom), draw(a.galleryIndex))
+					return layout.Dimensions{Size: size}
+				})
+				a.plateButton(gtx, image.Pt(size.X-gtx.Dp(52), gtx.Dp(12)), &l.enlarge, kit.IconIn(sharedTheme, iconEnlarge), "See it large")
 				if p.pictures > 1 {
 					a.galleryArrow(gtx, size, &a.galleryPrevious, "collapse", "Previous picture", false)
 					a.galleryArrow(gtx, size, &a.galleryNext, "expand", "Next picture", true)
@@ -232,25 +244,11 @@ func (a *App) gallery(gtx layout.Context, p product) layout.Dimensions {
 }
 
 func (a *App) galleryArrow(gtx layout.Context, size image.Point, click *kit.Click, icon, name string, right bool) {
-	side := gtx.Dp(40)
-	x := gtx.Dp(12)
+	side, x := gtx.Dp(40), gtx.Dp(12)
 	if right {
 		x = size.X - side - x
 	}
-	defer op.Offset(image.Pt(x, (size.Y-side)/2)).Push(gtx.Ops).Pop()
-	gtx.Constraints = layout.Exact(image.Pt(side, side))
-	click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		semantic.LabelOp(name).Add(gtx.Ops)
-		ink := colors.bright
-		if lit(gtx, click) {
-			ink = colors.accent
-		}
-		kit.FillPart(gtx, sharedTheme, image.Rectangle{Max: gtx.Constraints.Min}, choose(engraved(), 8, sharedTheme.Spec().Corner.IconButton), withAlpha(colors.bg, 215))
-		return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-			gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(20), gtx.Dp(20)))
-			return iconFor(icon, false).Layout(gtx, ink)
-		})
-	})
+	a.plateButton(gtx, image.Pt(x, (size.Y-side)/2), click, iconFor(icon, false), name)
 }
 
 func (a *App) galleryStrip(gtx layout.Context, p product) layout.Dimensions {

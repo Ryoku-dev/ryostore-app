@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"image"
@@ -19,6 +20,7 @@ import (
 	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
 	"github.com/Ryoku-dev/ryostore-app/internal/readme"
+	"github.com/Ryoku-dev/ryostore-app/internal/registry"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
@@ -63,7 +65,8 @@ func (p toolPage) picked() bool {
 	return p.pick != nil && (!ok || pickOf([]gpk.Result{r}) != nil)
 }
 
-// pictures are the picked picture first, then the README's.
+// pictures are the recordings first, for they show a tool best, then the picked
+// picture, then the rest of the README's.
 func (p toolPage) pictures() []string {
 	var out []string
 	if p.pick != nil && p.pick.picture != "" && p.repo.URL() == p.pick.repo {
@@ -74,6 +77,10 @@ func (p toolPage) pictures() []string {
 			out = append(out, url)
 		}
 	}
+	slices.SortStableFunc(out, func(x, y string) int {
+		moves := func(url string) int { return choose(strings.HasSuffix(strings.ToLower(url), ".gif"), 0, 1) }
+		return moves(x) - moves(y)
+	})
 	return out
 }
 
@@ -167,6 +174,10 @@ func (a *App) detailTool(page *toolPage) {
 		if detail.Homepage == "" {
 			detail.Homepage = r.Homepage
 		}
+		if detail.Homepage == "" || detail.Description == "" {
+			about, _ := registry.Find(context.Background(), r.Source, r.Name)
+			detail.Homepage, detail.Description = cmp.Or(detail.Homepage, about.Home), cmp.Or(detail.Description, about.Line)
+		}
 	}
 	home := detail.Homepage
 	if picked {
@@ -226,7 +237,7 @@ func (a *App) toolDetail(gtx layout.Context) layout.Dimensions {
 	shown := *page
 	a.mu.RUnlock()
 	r, found := shown.source()
-	summary := r.Description
+	summary := cmp.Or(r.Description, shown.details[toolKey(r)].Description)
 	if shown.picked() {
 		summary = shown.pick.line
 	}
@@ -241,10 +252,11 @@ func (a *App) toolDetail(gtx layout.Context) layout.Dimensions {
 			continue
 		}
 		a.loadImageAsset(id, "screenshot", i, []string{url})
-		if i == 0 && shown.pick != nil && url == shown.pick.picture {
+		if shown.pick != nil && url == shown.pick.picture {
 			here = append(here, i) // it was looked at, so its place is kept
 		}
 	}
+	a.keepPlace(urls, here)
 	p := product{
 		id: id, name: shown.name, summary: summary,
 		icon: func(gtx layout.Context) layout.Dimensions {
@@ -254,24 +266,32 @@ func (a *App) toolDetail(gtx layout.Context) layout.Dimensions {
 			if !shown.known {
 				return layout.Dimensions{}
 			}
-			return label(a.theme, 13, "By "+shown.repo.Owner, colors.bright).Layout(gtx)
+			return besides(gtx, label(a.theme, 13, "By "+shown.repo.Owner, colors.bright).Layout,
+				func(gtx layout.Context) layout.Dimensions { return a.starMark(gtx, shown.repo.URL(), 13) })
 		},
 		pictures: len(here),
 		picture:  func(i int, _ bool) (paint.ImageOp, bool) { return a.screenshot(id, here[i]) },
+		film:     func(i int) string { return urls[here[i]] },
 		buy:      func(gtx layout.Context) layout.Dimensions { return a.toolBuy(gtx, page, shown) },
 		back:     &a.backButton, list: &a.detailList, start: a.appDetailMotionStart,
 	}
 	if found {
 		p.facts = toolFacts(r, shown.details[toolKey(r)])
+		if shown.known {
+			p.facts = append(p.facts, a.starFacts(gtx, shown.repo.URL())...)
+		}
+	}
+	if len(shown.text.Usage) > 0 || shown.starts() != "" {
+		p.body = append(p.body, func(gtx layout.Context) layout.Dimensions { return a.toolUsage(gtx, shown) })
 	}
 	if len(shown.text.Blocks) > 0 || shown.reading {
-		p.body = func(gtx layout.Context) layout.Dimensions { return a.toolReadme(gtx, shown) }
+		p.body = append(p.body, func(gtx layout.Context) layout.Dimensions { return a.toolReadme(gtx, shown) })
 	}
-	if _, told := shown.details[toolKey(r)]; p.body == nil && told && !shown.known {
-		p.body = func(gtx layout.Context) layout.Dimensions {
+	if _, told := shown.details[toolKey(r)]; len(p.body) == 0 && told && !shown.known {
+		p.body = append(p.body, func(gtx layout.Context) layout.Dimensions {
 			why := choose(toolHome(shown, r) == "", "This package does not say where its project lives", "Its project's code is not somewhere the Store can read")
 			return label(a.theme, 14, why+", so there are no pictures and no description to show.", colors.subtle).Layout(gtx)
-		}
+		})
 	}
 	if shown.pick != nil {
 		if kin := toolKin(*shown.pick, tileColumns(gtx)); len(kin) > 0 {
@@ -281,6 +301,21 @@ func (a *App) toolDetail(gtx layout.Context) layout.Dimensions {
 		}
 	}
 	return a.productPage(gtx, p)
+}
+
+// keepPlace holds on to the picture someone turned to when another comes in
+// before it.
+func (a *App) keepPlace(urls []string, here []int) {
+	now := make([]string, len(here))
+	for i, at := range here {
+		now[i] = urls[at]
+	}
+	if at := a.galleryIndex; at > 0 && at < len(a.galleryURLs) && !slices.Equal(now, a.galleryURLs) {
+		if moved := slices.Index(now, a.galleryURLs[at]); moved >= 0 {
+			a.galleryIndex, a.galleryMotionStart = moved, time.Time{}
+		}
+	}
+	a.galleryURLs = now
 }
 
 // showsTool is false for logos, badges and banners, which a README is full of.
@@ -371,8 +406,11 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 	case job != nil:
 		add(func(gtx layout.Context) layout.Dimensions { return a.jobNote(gtx, job) })
 	case a.packageHere(r):
-		if shown.picked() {
-			say("It is on this computer. Type "+shown.pick.command()+" in a terminal to start it.", colors.bright)
+		if start := shown.starts(); start != "" {
+			say("It is on this computer. Start it in a terminal:", colors.bright)
+			add(func(gtx layout.Context) layout.Dimensions {
+				return a.commandLines(gtx, []readme.Line{{Command: start}})
+			})
 		} else {
 			say("It is on this computer.", colors.bright)
 		}
@@ -440,45 +478,13 @@ func (a *App) toolReadme(gtx layout.Context, shown toolPage) layout.Dimensions {
 	children := []layout.FlexChild{layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 		return a.ruledSectionHead(gtx, "From the project", "")
 	})}
-	add := func(gap unit.Dp, w layout.Widget) {
-		children = append(children, layout.Rigid(layout.Spacer{Height: gap}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(760))
-			gtx.Constraints.Min.X = 0
-			return w(gtx)
-		}))
-	}
+	add := func(gap unit.Dp, w layout.Widget) { children = append(children, readable(gap, w)...) }
 	if len(shown.text.Blocks) == 0 {
 		add(14, func(gtx layout.Context) layout.Dimensions {
 			return kit.Working{Active: true, Size: 24}.Layout(gtx, sharedTheme)
 		})
 	}
-	for i, b := range shown.text.Blocks {
-		switch b.Kind {
-		case readme.Heading:
-			add(20, heading(a.theme, 16, b.Text, colors.bright).Layout)
-		case readme.Bullet:
-			add(unit.Dp(choose(i > 0 && shown.text.Blocks[i-1].Kind == readme.Bullet, 6, 10)), func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{}.Layout(gtx,
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						gtx.Constraints.Min.X = gtx.Dp(18)
-						return label(a.theme, 14, "•", colors.subtle).Layout(gtx)
-					}),
-					layout.Flexed(1, label(a.theme, 14, b.Text, colors.bright).Layout),
-				)
-			})
-		case readme.Code:
-			add(10, func(gtx layout.Context) layout.Dimensions {
-				return codeBox(gtx, 12, func(gtx layout.Context) layout.Dimensions {
-					gtx.Constraints.Min.X = gtx.Constraints.Max.X
-					code := label(a.theme, 12, b.Text, colors.bright)
-					code.Font = sharedTheme.T.Mono.Face
-					return code.Layout(gtx)
-				})
-			})
-		default:
-			add(10, label(a.theme, 14, b.Text, colors.bright).Layout)
-		}
-	}
+	children = append(children, a.readmeBlocks(shown.text.Blocks)...)
 	if shown.text.Cut {
 		more := a.managementControl("tool-page", "readme")
 		if more.Clicked(gtx) {

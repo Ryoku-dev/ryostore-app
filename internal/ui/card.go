@@ -238,15 +238,24 @@ func tileColumns(gtx layout.Context) int {
 }
 
 // desktopUpdates are the installed items the catalogue has a newer version of.
+// Every frame asks, for the count beside Updates, so the answer is kept until
+// the catalogue or the receipts are read again.
 func (a *App) desktopUpdates() []desktopcatalog.Entry {
 	if !a.sourceChoices().Customisations {
 		return nil
 	}
-	var out []desktopcatalog.Entry
-	for _, r := range a.desktopReceipts {
-		if item := a.classifyReceipt(r); item.hasUpdate && !slices.ContainsFunc(out, sameEntry(item.entry)) {
-			out = append(out, item.entry)
+	if k := &a.updatesKept; !sameSlice(k.receipts, a.desktopReceipts) || !sameSlice(k.entries, a.desktopEntries) {
+		k.receipts, k.entries, k.out = a.desktopReceipts, a.desktopEntries, nil
+		for _, r := range a.desktopReceipts {
+			if item := a.classifyReceipt(r); item.hasUpdate && !slices.ContainsFunc(k.out, sameEntry(item.entry)) {
+				k.out = append(k.out, item.entry)
+			}
 		}
 	}
-	return out
+	return slices.Clone(a.updatesKept.out)
+}
+
+// sameSlice is true for one slice, not for two that hold the same.
+func sameSlice[T any](x, y []T) bool {
+	return len(x) == len(y) && (len(x) == 0 || &x[0] == &y[0])
 }

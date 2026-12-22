@@ -315,8 +315,9 @@ func fetchImage(ctx context.Context, rawURL string, width int) (paint.ImageOp, b
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		return paint.ImageOp{}, false
 	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, 10<<20))
-	if err != nil || len(data) == 0 {
+	const most = 32 << 20 // a recording is larger than any screenshot
+	data, err := io.ReadAll(io.LimitReader(res.Body, most+1))
+	if err != nil || len(data) == 0 || len(data) > most {
 		return paint.ImageOp{}, false
 	}
 	op, ok := decodePicture(data, width)
@@ -392,20 +393,23 @@ func (a *App) loadLocalPreview(id string) {
 		if _, ok := a.screenshot(id, index); ok {
 			continue
 		}
-		data, err := officialIcons.ReadFile("assets/" + name)
-		if err != nil {
-			continue
+		read := func() (paint.ImageOp, bool) {
+			data, err := officialIcons.ReadFile("assets/" + name)
+			if err != nil {
+				return paint.ImageOp{}, false
+			}
+			return decodePicture(data, 0)
 		}
-		decoded, _, err := image.Decode(bytes.NewReader(data))
-		if err != nil {
-			continue
+		if a.win != nil {
+			a.loadImageAssetWithLocal(id, "screenshot", index, nil, read)
+		} else if art, ok := read(); ok {
+			a.mu.Lock()
+			if a.screenshots[id] == nil {
+				a.screenshots[id] = map[int]paint.ImageOp{}
+			}
+			a.screenshots[id][index] = art
+			a.mu.Unlock()
 		}
-		a.mu.Lock()
-		if a.screenshots[id] == nil {
-			a.screenshots[id] = map[int]paint.ImageOp{}
-		}
-		a.screenshots[id][index] = paint.NewImageOp(decoded)
-		a.mu.Unlock()
 	}
 }
 

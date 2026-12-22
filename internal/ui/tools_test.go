@@ -194,7 +194,7 @@ func TestToolsResultsAreOneRowPerName(t *testing.T) {
 	if len(groups) != 2 {
 		t.Fatalf("groups = %+v", groups)
 	}
-	if only := toolsShown(groups, "pip"); len(only) != 1 || only[0].lead().Source != "pip" {
+	if only := toolsShown(groups, "pip", false); len(only) != 1 || only[0].lead().Source != "pip" {
 		t.Errorf("only pip = %+v", only)
 	}
 }
@@ -230,7 +230,7 @@ func TestAToolsPageInstallsFromTheManagerChosenThere(t *testing.T) {
 	a.asking.Dialog.Open = false
 	a.chooseTool(a.tools.page, 0)
 	a.toolChanged(a.tools.page.found[0], true)
-	waitFor(t, w, "Type rg in a terminal")
+	waitFor(t, w, "Start it in a terminal")
 	w.click(t, "← Back")
 	w.frames()
 	if a.selectedID != "" {

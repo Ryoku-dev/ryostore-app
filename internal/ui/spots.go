@@ -15,7 +15,6 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 	"github.com/Ryoku-dev/ryostore-app/internal/spots"
-	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
 // loadSpots shows the saved copy at once, and asks when the store opens and
@@ -170,7 +169,7 @@ func (a *App) reservedSpot(gtx layout.Context) layout.Dimensions {
 	return mediaSurface(gtx, colors.surface, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
 		bounds := image.Rectangle{Max: gtx.Constraints.Min}
 		if engraved() {
-			kit.Hatch(gtx.Ops, clip.Rect(bounds).Path(), bounds, gtx.Dp(12), gtx.Dp(1), withAlpha(colors.line, 120))
+			hatch(gtx, bounds, gtx.Dp(12), gtx.Dp(1), withAlpha(colors.line, 120))
 		}
 		return spotWords(gtx, label(a.theme, 13, "Ryoku is checking this project.", colors.subtle).Layout, heading(a.theme, 18, "Reserved", colors.bright).Layout)
 	})

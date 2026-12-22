@@ -274,3 +274,40 @@ func TestTheSidebarSearchLeadsToThePage(t *testing.T) {
 		t.Error("the sidebar's row does not start afresh")
 	}
 }
+
+// Every place a package can come from is offered before a search too: someone
+// who has cargo looks for it there.
+func TestEveryManagerIsOffered(t *testing.T) {
+	a, w := programsFixture(t)
+	waitUntil(t, w, "the managers are known", func() bool { return len(a.tools.sources) > 0 })
+	for kind, want := range map[string]string{
+		kindAny:   "all flatpak pacman aur npm",
+		kindApps:  "all flatpak pacman aur",
+		kindTools: "all pacman aur npm",
+		kindRyoku: "all",
+	} {
+		if ids, _ := a.browseSources(kind); strings.Join(ids, " ") != want {
+			t.Errorf("%q can come from %v, want %s", kind, ids, want)
+		}
+	}
+	a.setBrowse(kindTools, "All", "npm")
+	w.frames()
+	if a.source != "npm" || !strings.Contains(w.labels(), "Search npm") {
+		t.Fatalf("npm was chosen, the page is about %q: %s", a.source, w.labels())
+	}
+	a.tools.search.SetText("firefox")
+	waitUntil(t, w, "an answer", func() bool { return !a.waiting("firefox") })
+	if said := w.labels(); !strings.Contains(said, "left-web-browser-pad") {
+		t.Errorf("npm's packages are not there: %s", said)
+	}
+	a.setBrowse(kindTools, "All", sourceAll)
+	w.frames()
+	if strings.Contains(w.labels(), "left-web-browser-pad") {
+		t.Fatal("a part for programmers is among the tools")
+	}
+	w.click(t, "Show them too")
+	w.frames()
+	if !strings.Contains(w.labels(), "left-web-browser-pad") {
+		t.Error("they were asked for and are not shown")
+	}
+}

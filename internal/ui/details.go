@@ -77,7 +77,7 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 		pictures: len(pictures),
 		picture:  func(i int, _ bool) (paint.ImageOp, bool) { return a.screenshot(item.ID, pictures[i]) },
 		buy:      func(gtx layout.Context) layout.Dimensions { return a.appBuy(gtx, item, selected) },
-		facts:    a.appFacts(item, selected),
+		facts:    append(a.appFacts(item, selected), a.starFacts(gtx, a.appHome(item))...),
 		back:     &a.backButton, list: &a.detailList, start: a.appDetailMotionStart,
 	}
 	if others := a.similarApplications(item, tileColumns(gtx)); len(others) > 0 {
@@ -130,6 +130,7 @@ func (a *App) appMaker(gtx layout.Context, item model.Application) layout.Dimens
 	if a.teamApp(item) {
 		children = append(children, layout.Rigid(layout.Spacer{Width: 10}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.teamBadge(gtx, false) }))
 	}
+	children = append(children, layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.starMark(gtx, a.appHome(item), 13) }))
 	return layout.Flex{Alignment: layout.Middle}.Layout(gtx, children...)
 }
 
@@ -189,8 +190,8 @@ func (a *App) appBuy(gtx layout.Context, item model.Application, selected int) l
 	}
 	control := func(action string) *kit.Plaque { return a.managementControl("page:"+item.ID, action) }
 	site := func(primary bool) {
-		if item.Homepage != "" {
-			act(control("site"), choose(strings.HasPrefix(item.Homepage, "https://github.com/"), "GitHub  ↗", "Website  ↗"), primary, true, func() { openLink(item.Homepage) })
+		if home := a.appHome(item); home != "" {
+			act(control("site"), choose(strings.HasPrefix(home, hub), "GitHub  ↗", "Website  ↗"), primary, true, func() { openLink(home) })
 		}
 	}
 

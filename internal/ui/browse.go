@@ -85,15 +85,15 @@ func (a *App) narrowed(p programs, kind string) (apps []model.Application, tools
 	if kind == kindApps || kind == kindRyoku || a.category != "All" {
 		return apps, nil
 	}
-	return apps, toolsShown(p.tools, a.source)
+	return apps, toolsShown(p.tools, a.source, a.tools.parts != "" && a.tools.parts == p.q)
 }
 
-func toolsShown(groups []toolGroup, source string) []toolGroup {
+func toolsShown(groups []toolGroup, source string, parts bool) []toolGroup {
 	source = choose(source == "nix-profile", nixSource, source)
 	var out []toolGroup
 	for _, g := range groups {
 		if source == sourceAll {
-			if !g.weak {
+			if !g.weak || parts {
 				out = append(out, g)
 			}
 			continue
@@ -108,9 +108,11 @@ func toolsShown(groups []toolGroup, source string) []toolGroup {
 
 // setBrowse changes a filter and starts at the top of what it leaves.
 func (a *App) setBrowse(kind, category, source string) {
+	kinds, _ := a.browseKinds()
+	a.tabDir = cmp.Compare(slices.Index(kinds, kind), slices.Index(kinds, a.browseKind))
 	a.browseKind, a.category, a.source = kind, category, source
 	a.list.Position = layout.Position{}
-	a.motionStart = time.Now()
+	a.tabStart = time.Now()
 	a.redraw()
 }
 
@@ -131,9 +133,6 @@ func (a *App) browse(gtx layout.Context) layout.Dimensions {
 	a.askPackages(text)
 	a.loadInstalled()
 	q := strings.ToLower(strings.TrimSpace(text))
-	if q == "" && !a.sourceEnabled(a.source) {
-		a.source = sourceAll // it only has something for a search
-	}
 	found := a.programs(text)
 	for {
 		ev, ok := gtx.Event(key.Filter{Focus: &a.tools.search.Editor, Name: key.NameReturn}, key.Filter{Focus: &a.tools.search.Editor, Name: key.NameEnter})
@@ -154,6 +153,13 @@ func (a *App) browse(gtx layout.Context) layout.Dimensions {
 	switch {
 	case q != "":
 		rows, grid = a.foundRows(gtx, rows, q, found)
+	case a.source != sourceAll && (a.browseKind == kindTools || !a.sourceEnabled(a.source)):
+		// no manager lists all it has, so its page waits for words
+		name, sentence, _ := toolOrigin(choose(a.source == "nix-profile", nixSource, a.source))
+		if gpk.Registry(a.source) {
+			sentence += " Many are parts for programmers."
+		}
+		rows = append(rows, a.nothing("Search "+strings.ToLower(name[:1])+name[1:], "Type a name, or what the program should do. "+sentence))
 	case a.browseKind == kindTools:
 		rows = a.toolsStart(gtx, rows, len(toolShelves))
 	case a.browseKind == kindRyoku:
@@ -175,12 +181,16 @@ func (a *App) browse(gtx layout.Context) layout.Dimensions {
 		if i == 0 {
 			return rows[0](gtx) // the search stays put while the rest comes in
 		}
-		return a.staggerReveal(gtx, a.motionStart, i, 0, 14, 260*time.Millisecond, 40*time.Millisecond, func(gtx layout.Context) layout.Dimensions {
+		row := func(gtx layout.Context) layout.Dimensions {
 			if i < len(rows) {
 				return rows[i](gtx)
 			}
 			return cellRow(gtx, cols, (i-len(rows))*cols, len(grid), func(gtx layout.Context, i int) layout.Dimensions { return a.appCard(gtx, grid[i]) })
-		})
+		}
+		if a.motionStart.IsZero() { // the page is here already, only its filter changed
+			return a.tabReveal(gtx, row)
+		}
+		return a.staggerReveal(gtx, a.motionStart, i, 0, 14, 260*time.Millisecond, 40*time.Millisecond, row)
 	})
 }
 
@@ -260,7 +270,7 @@ func (a *App) browseHead(gtx layout.Context, q string, found programs) layout.Di
 					return kinds
 				})
 			})}
-			if pickers := a.browsePickers(q, found); len(pickers) > 0 {
+			if pickers := a.browsePickers(); len(pickers) > 0 {
 				parts = append(parts, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return controlRow(gtx, pickers) }))
 			}
 			return layout.Flex{Axis: axis, Alignment: layout.Middle}.Layout(gtx, parts...)
@@ -279,15 +289,15 @@ func (a *App) kindChips(gtx layout.Context, q string, found programs) layout.Dim
 		}
 	}
 	return a.choiceChips(gtx, "programs", labels, counts, max(0, slices.Index(ids, a.browseKind)), func(i int) {
-		// what belongs to one kind does not follow to another
+		// what one kind does not have does not follow to it
 		keep := ids[i] == kindAny || ids[i] == kindApps
-		a.setBrowse(ids[i], choose(keep, a.category, "All"), choose(keep || q != "", a.source, sourceAll))
+		sources, _ := a.browseSources(ids[i])
+		a.setBrowse(ids[i], choose(keep, a.category, "All"), choose(slices.Contains(sources, a.source), a.source, sourceAll))
 	})
 }
 
-// browsePickers are the categories, which only apps have, and the sources that
-// have something to show.
-func (a *App) browsePickers(q string, found programs) []layout.Widget {
+// browsePickers are the categories, which only apps have, and the sources.
+func (a *App) browsePickers() []layout.Widget {
 	var out []layout.Widget
 	if a.browseKind == kindAny && a.softwareEnabled() || a.browseKind == kindApps {
 		titles := make([]string, len(appCategories))
@@ -299,55 +309,43 @@ func (a *App) browsePickers(q string, found programs) []layout.Widget {
 		}
 		out = append(out, a.picker(&a.categoryPicker, pickerWidth, titles, at, func(i int) { a.setBrowse(a.browseKind, appCategories[i].id, a.source) }))
 	}
-	if a.browseKind == kindRyoku || a.browseKind == kindTools && q == "" {
-		return out
+	ids, names := a.browseSources(a.browseKind)
+	if !slices.Contains(ids, a.source) {
+		name, _, _ := toolOrigin(a.source)
+		ids, names = append(ids, a.source), append(names, name) // chosen while it was here
 	}
-	ids, names := a.browseSources(q, found)
 	if len(ids) > 2 || a.source != sourceAll {
 		out = append(out, a.picker(&a.sourcePicker, pickerWidth, names, max(0, slices.Index(ids, a.source)), func(i int) { a.setBrowse(a.browseKind, a.category, ids[i]) }))
 	}
 	return out
 }
 
-func (a *App) browseSources(q string, found programs) (ids, names []string) {
-	add := func(id, name string) {
-		if !slices.Contains(ids, id) {
-			ids, names = append(ids, id), append(names, name)
-		}
-	}
+// browseSources are the places a kind can come from: every one this computer
+// has, with or without a search.
+func (a *App) browseSources(kind string) (ids, names []string) {
+	add := func(id, name string) { ids, names = append(ids, id), append(names, name) }
 	add(sourceAll, "From anywhere")
-	if a.sourceChoices().Flatpak {
+	if kind == kindRyoku {
+		return ids, names
+	}
+	if a.sourceChoices().Flatpak && kind != kindTools {
 		add("flatpak", "Flathub")
 	}
 	if a.nixUsable() {
 		add("nix-profile", "Nixpkgs")
 	}
-	if q != "" {
-		var from []string
-		list := func(found []gpk.Result) {
-			for _, r := range found {
-				if r.Source != nixSource && !slices.Contains(from, r.Source) {
-					from = append(from, r.Source)
-				}
+	if a.packagesOn() {
+		a.mu.RLock()
+		sources := slices.Clone(a.tools.sources)
+		a.mu.RUnlock()
+		slices.SortStableFunc(sources, func(x, y string) int { return sourceTrust(x) - sourceTrust(y) })
+		for _, source := range sources {
+			if kind == kindApps && gpk.Registry(source) {
+				continue
 			}
-		}
-		for _, found := range found.from {
-			list(found)
-		}
-		for _, g := range found.tools {
-			list(g.found)
-		}
-		slices.SortFunc(from, func(x, y string) int {
-			return cmp.Or(sourceTrust(x)-sourceTrust(y), strings.Compare(x, y))
-		})
-		for _, source := range from {
 			name, _, _ := toolOrigin(source)
 			add(source, name)
 		}
-	}
-	if a.source != sourceAll {
-		name, _, _ := toolOrigin(a.source)
-		add(a.source, name) // nothing from it this time, but it is what was chosen
 	}
 	return ids, names
 }
@@ -502,6 +500,11 @@ func (a *App) browseNotes(q string, found programs, say func(text, action string
 		say("Your package managers did not answer, so what they have is missing here.", "", nil)
 	case answer.query == q && len(answer.found.Unreachable) > 0:
 		say(silent(answer.found.Unreachable), "", nil)
+	}
+	if a.source == sourceAll && a.category == "All" && a.tools.parts != q {
+		if n := len(toolsShown(found.tools, sourceAll, true)) - len(toolsShown(found.tools, sourceAll, false)); n > 0 {
+			say(plural(n, "package")+" more from the registries of programming languages. Most are parts for programmers.", "Show them too", func() { a.tools.parts = q })
+		}
 	}
 	if found.needNix > 0 {
 		say(fmt.Sprintf("Nixpkgs has %s more, but Nix is not installed.", thousands(found.needNix)), "Open Settings", func() { a.navigate(viewPreferences) })

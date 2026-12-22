@@ -35,6 +35,7 @@ import (
 	"github.com/Ryoku-dev/ryostore-app/internal/platform"
 	"github.com/Ryoku-dev/ryostore-app/internal/service"
 	"github.com/Ryoku-dev/ryostore-app/internal/spots"
+	"github.com/Ryoku-dev/ryostore-app/internal/stars"
 	"github.com/Ryoku-dev/ryostore-app/internal/state"
 	"github.com/Ryoku-dev/ryostore-app/internal/team"
 	"github.com/Ryoku-dev/ryostore-app/internal/updater"
@@ -69,6 +70,8 @@ type catalogResult struct {
 	source string
 	total  int
 	err    error
+	cached bool // from an earlier fetch
+	more   bool // and a newer one is on its way
 }
 
 type App struct {
@@ -81,52 +84,56 @@ type App struct {
 	updateError   string
 	updateReadAt  time.Time
 
-	nixCheckAt                               time.Time
-	nixCopy                                  kit.Plaque
-	desktopInstallButton                     kit.Plaque
-	desktopRemoveButton                      kit.Plaque
-	jobs                                     []*job
-	jobCh                                    chan jobResult
-	team                                     team.List // under mu
-	asked                                    question
-	asking                                   kit.Confirm
-	seenAt                                   map[string]time.Time
-	smallOrder                               []string
-	galleryList                              layout.List
-	openFolder                               string
-	entryCounts                              map[string]int
-	wholeEntries                             map[string]desktopcatalog.Entry
-	narrow, narrowRail                       bool
-	treeDismiss                              kit.Click
-	countedEntries                           []desktopcatalog.Entry
-	navGroupMotion                           map[string]*anim.Tween
-	promoDeadline                            time.Time
-	promoPaused                              bool
-	promoPause                               kit.Click
-	setupYes, setupNo                        kit.Plaque
-	setupDownload                            bool
-	bootstrapBusy                            bool
-	bootstrapResult                          chan error
-	promoGroup                               string
-	promoIndex, promoFrom                    int
-	promoStart                               time.Time
-	promoPrev, promoNext                     kit.Click
-	promoOpen                                kit.Plaque
-	promoDots                                map[int]*kit.Click
-	promoDotMorph                            map[int]*anim.Tween
-	desktopReceipts                          []desktopcatalog.Receipt
-	receiptProblems                          []string
-	receiptRefresh                           kit.Plaque
-	installedDesktopFilter                   string
-	installedDesktopReverse                  bool
-	installedTabSelection                    tabSelection
-	installedTabMotion                       time.Time
-	sheetFolio                               kit.Folio
-	collapseAllBtn                           kit.Click
-	compactSearchBtn                         kit.Click
-	navHoverLean                             map[string]*anim.Tween
-	navSelection                             railSelection
-	desktopEntries                           []desktopcatalog.Entry
+	nixCheckAt              time.Time
+	nixCopy                 kit.Plaque
+	desktopInstallButton    kit.Plaque
+	desktopRemoveButton     kit.Plaque
+	jobs                    []*job
+	jobCh                   chan jobResult
+	team                    team.List // under mu
+	asked                   question
+	asking                  kit.Confirm
+	seenAt                  map[string]time.Time
+	smallOrder              []string
+	galleryList             layout.List
+	openFolder              string
+	entryCounts             map[string]int
+	wholeEntries            map[string]desktopcatalog.Entry
+	narrow, narrowRail      bool
+	treeDismiss             kit.Click
+	countedEntries          []desktopcatalog.Entry
+	navGroupMotion          map[string]*anim.Tween
+	promoDeadline           time.Time
+	promoPaused             bool
+	promoPause              kit.Click
+	setupYes, setupNo       kit.Plaque
+	setupDownload           bool
+	bootstrapBusy           bool
+	bootstrapResult         chan error
+	promoGroup              string
+	promoIndex, promoFrom   int
+	promoStart              time.Time
+	promoPrev, promoNext    kit.Click
+	promoOpen               kit.Plaque
+	promoDots               map[int]*kit.Click
+	promoDotMorph           map[int]*anim.Tween
+	desktopReceipts         []desktopcatalog.Receipt
+	receiptProblems         []string
+	receiptRefresh          kit.Plaque
+	installedDesktopFilter  string
+	installedDesktopReverse bool
+	installedTabSelection   tabSelection
+	installedTabMotion      time.Time
+	sheetFolio              kit.Folio
+	collapseAllBtn          kit.Click
+	compactSearchBtn        kit.Click
+	navHoverLean            map[string]*anim.Tween
+	navSelection            railSelection
+	desktopEntries          []desktopcatalog.Entry
+	updatesKept             struct {
+		receipts     []desktopcatalog.Receipt
+		entries, out []desktopcatalog.Entry
+	}
 	desktopRefresh                           chan []desktopcatalog.Entry
 	desktopSynced                            bool
 	desktopSelected                          string
@@ -212,7 +219,13 @@ type App struct {
 	galleryNext       kit.Click
 	galleryIndex      int
 	galleryCount      int
+	galleryURLs       []string
+	lightbox          lightbox
+	film              *film
 	motionStart       time.Time
+	tabStart          time.Time // when a filter of a page was changed, and to which side
+	tabDir            int
+	glides            map[*layout.List]*glide
 	motionFrom        string
 	storefrontList    layout.List
 	list              layout.List
@@ -249,10 +262,11 @@ type App struct {
 	catalogLoading       bool
 	catalogPending       int
 	catalogEpoch         uint64
+	flathubAt            time.Time // when its list was fetched
+	stars                *stars.Book
+	opening              *splash
 	discoverCacheKey     string
 	discoverApps         []model.Application
-	discoverCats         []string
-	discoverCount        int
 	spots                spots.Board // under mu
 	spotsAsked           time.Time
 	installedIDs         map[string]struct{}
@@ -273,29 +287,47 @@ const WindowAppID = "dev.ryoku.ryostore"
 func Run() error {
 	// what an older build saved under the name ryomarket comes along first
 	legacy.Migrate()
-	c, err := catalog.Load()
-	if err != nil {
-		return err
-	}
-	if cachedApps, _, ok := catalog.LoadFlathubCache(); ok {
-		c.Merge(cachedApps)
-	}
-	nixCacheLoaded := false
-	if cachedApps, ok := catalog.LoadNixCache(); ok {
-		c.Merge(cachedApps)
-		nixCacheLoaded = true
-	}
 	st, err := state.Open()
 	if err != nil {
 		return err
 	}
+	opening := openSplash(st.Data.Appearance.ReducedMotion || desktopLook.ReduceMotion)
+	go func() {
+		a, err := open(st)
+		if err == nil {
+			opening.played()
+			a.opening = opening
+			// what compositor rules, the dock and the desktop entry match on. It is
+			// fixed here rather than taken from the binary's name, and read when
+			// the window comes up, which the small one has done by now.
+			app.ID = WindowAppID
+			err = a.loop()
+			a.finishChanges()
+		}
+		updater.Stop()
+		if err != nil {
+			log.Printf("Ryostore: %v", err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}()
+	app.Main()
+	return nil
+}
+
+// open reads what the first page needs. Nixpkgs is by far the largest list and
+// comes in behind the open window (see startCatalogRefresh).
+func open(st *state.Store) (*App, error) {
+	c, err := catalog.Load()
+	if err != nil {
+		return nil, err
+	}
+	apps, flathubAt, ok := catalog.LoadFlathubCache()
+	if ok {
+		c.Merge(apps)
+	}
 	host := platform.Detect()
 	catalog.DiscoverNix()
-	if host.Distro == model.DistroNixOS && !nixCacheLoaded {
-		if cachedApps, ok := catalog.LoadLegacyNixOSCache(); ok {
-			c.Merge(cachedApps)
-		}
-	}
 	selected := host.Distro
 	if selected == model.DistroUnknown {
 		selected = model.DistroGeneric
@@ -303,13 +335,9 @@ func Run() error {
 	host.Distro = selected
 	desktopEntries, err := desktopcatalog.Load()
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	// The toplevel app id is what compositor rules, the dock and the desktop
-	// entry match on, so it is fixed here rather than taken from the binary's
-	// name, and read when the window is created below.
-	app.ID = WindowAppID
 	win := new(app.Window)
 	win.Option(
 		app.Title("Ryostore"),
@@ -321,6 +349,7 @@ func Run() error {
 		win:               win,
 		theme:             newTheme(),
 		catalog:           c,
+		flathubAt:         flathubAt,
 		service:           service.New(c),
 		state:             st,
 		host:              host,
@@ -369,6 +398,7 @@ func Run() error {
 	a.storefrontList.Axis = layout.Vertical
 	a.theme = newTheme()
 	a.tools.client = gpk.New()
+	a.stars = stars.Open(filepath.Join(filepath.Dir(filepath.Dir(imageCachePath(""))), "stars.json"), a.redraw)
 	a.query.SingleLine = true
 	for _, key := range []string{viewDiscover, viewBrowse, viewInstalled, viewUpdates} {
 		a.navButtons[key] = new(kit.Click)
@@ -382,19 +412,7 @@ func Run() error {
 	a.loadTeam()
 	go trimPictures(filepath.Dir(imageCachePath("")), keptPictures)
 	go a.watchTheme(context.Background())
-
-	go func() {
-		err := a.loop()
-		a.finishChanges()
-		updater.Stop()
-		if err != nil {
-			log.Printf("Ryostore: %v", err)
-			os.Exit(1)
-		}
-		os.Exit(0)
-	}()
-	app.Main()
-	return nil
+	return a, nil
 }
 
 func (a *App) loop() error {
@@ -411,6 +429,7 @@ func (a *App) loop() error {
 			gtx := app.NewContext(&ops, e)
 			a.layout(gtx)
 			e.Frame(gtx.Ops)
+			a.opening.close()
 		}
 	}
 }
@@ -520,7 +539,7 @@ catalogue:
 	for {
 		select {
 		case result := <-a.catalogCh:
-			if a.catalogPending > 0 {
+			if a.catalogPending > 0 && !result.more {
 				a.catalogPending--
 			}
 			a.catalogLoading = a.catalogPending > 0
@@ -539,7 +558,7 @@ catalogue:
 			}
 			a.catalogEpoch++
 			a.invalidateDiscoverCache()
-			if !hidden && (strings.Contains(result.source, "repositories") || result.source == "Nixpkgs") {
+			if !hidden && !result.cached && (strings.Contains(result.source, "repositories") || result.source == "Nixpkgs") {
 				a.status = fmt.Sprintf("%s synced · %d packages", result.source, result.total)
 				a.statusBad = false
 			}
@@ -620,6 +639,7 @@ func (a *App) layout(gtx layout.Context) layout.Dimensions {
 			paint.FillShape(gtx.Ops, colors.line, clip.Rect(image.Rect(size.X-max(1, gtx.Dp(1)), 0, size.X, size.Y)).Op())
 		}
 	}(gtx)
+	a.pictureLayer(gtx)
 	a.noticeLayer(gtx)
 	a.questionLayer(gtx)
 	a.pollInstallCounts(gtx)
@@ -632,13 +652,12 @@ func (a *App) framedSheet(gtx layout.Context) layout.Dimensions {
 	}
 	return kit.Pane{Kind: kit.PanePage}.Layout(gtx, sharedTheme, func(gtx layout.Context) layout.Dimensions {
 		size := gtx.Constraints.Max
+		// Everything on the page is drawn inside this clip. One with the pane's
+		// own corners costs each word and picture a texture of its own, and both
+		// the inset and the sheet's marks keep clear of the corners as it is.
+		defer clip.Rect{Max: size}.Push(gtx.Ops).Pop()
 		if engraved() {
-			topCut := gtx.Dp(sharedTheme.Cut.Large)
-			footCut := gtx.Dp(sharedTheme.Cut.Mid)
-			defer clip.Outline{Path: kit.Shape(gtx, sharedTheme, image.Rectangle{Max: size}, topCut, topCut, footCut, footCut)}.Op().Push(gtx.Ops).Pop()
 			a.engraveSheet(gtx, size)
-		} else {
-			defer partClip(gtx, image.Rectangle{Max: size}, sharedTheme.Spec().Corner.Pane).Push(gtx.Ops).Pop()
 		}
 
 		inset := unit.Dp(28)
@@ -693,32 +712,29 @@ func (a *App) ensureDiscoverCache() {
 	if key == a.discoverCacheKey {
 		return
 	}
-	providers := sourceKinds(a.source)
-	if a.source == sourceAll {
-		providers = a.browseProviders()
+	// what a.offered lets through, said as sources: asked of sixty thousand apps
+	// one by one, it holds up the page
+	kinds := []model.ProviderKind{}
+	if a.sourceChoices().Flatpak {
+		kinds = append(kinds, model.ProviderFlatpak)
+	}
+	if a.nixUsable() {
+		kinds = append(kinds, model.ProviderNixProfile, model.ProviderNixConfig)
+	}
+	if a.source != sourceAll {
+		wanted := sourceKinds(a.source)
+		kinds = slices.DeleteFunc(kinds, func(k model.ProviderKind) bool { return !slices.Contains(wanted, k) })
 	}
 	curated := a.view != viewBrowse && a.source == sourceAll && a.category == "All"
-	result := catalog.BrowseResult{Categories: []string{"All"}}
+	var result catalog.BrowseResult
 	if a.source != "nix-flake" && a.sourceEnabled(a.source) {
-		result = a.catalog.BrowseFilteredFor(a.selected, "", a.category, providers, curated, func(item model.Application) bool {
-			return item.Ecosystem == nil && a.offered(item)
-		})
+		result = a.catalog.BrowseFilteredFor(a.selected, "", a.category, kinds, curated, func(item model.Application) bool { return item.Ecosystem == nil })
 	}
 	a.discoverCacheKey = key
 	a.discoverApps = result.Apps
-	if a.sourceChoices().Apps && (a.source == sourceAll || a.source == "nix-flake") {
-		var official []model.Application
-		if a.category == "All" || a.category == "Ryoku" || a.category == "" {
-			official = a.officialShowcaseApps()
-		}
-		a.discoverApps = append(official, a.discoverApps...)
-		result.Count += len(official)
-		if a.source == sourceAll && !slices.Contains(result.Categories, "Ryoku") {
-			result.Categories = append(result.Categories, "Ryoku")
-		}
+	if a.sourceChoices().Apps && (a.source == sourceAll || a.source == "nix-flake") && (a.category == "All" || a.category == "Ryoku" || a.category == "") {
+		a.discoverApps = append(a.officialShowcaseApps(), a.discoverApps...)
 	}
-	a.discoverCats = result.Categories
-	a.discoverCount = result.Count
 }
 
 func (a *App) invalidateDiscoverCache() {
@@ -940,15 +956,21 @@ func (a *App) inspect(item model.Application) {
 }
 
 func (a *App) mergeCatalog(apps []model.Application) {
-	const chunkSize = 512
+	const chunkSize = 128 // a millisecond or so
 	for start := 0; start < len(apps); start += chunkSize {
 		end := start + chunkSize
 		if end > len(apps) {
 			end = len(apps)
 		}
 		a.catalog.Merge(apps[start:end])
+		// a frame asks for the catalogue a hundred times, and without a pause it
+		// waits for a chunk each time
+		time.Sleep(2 * time.Millisecond)
 	}
 }
+
+// catalogFor is how long a list of apps is used before it is fetched again.
+const catalogFor = 12 * time.Hour
 
 func (a *App) startCatalogRefresh() {
 	a.loadInstallCounts()
@@ -970,7 +992,9 @@ func (a *App) startCatalogRefresh() {
 			a.win.Invalidate()
 		}()
 	}
-	start := func(kind model.ProviderKind, source string, limit time.Duration, load func(context.Context) ([]model.Application, int, error)) {
+	// cached is what was fetched before and when, shown at once. It is fetched
+	// again only when it is old.
+	start := func(kind model.ProviderKind, source string, limit time.Duration, cached func() ([]model.Application, time.Time), load func(context.Context) ([]model.Application, int, error)) {
 		if a.softwareStarted[kind] {
 			return
 		}
@@ -980,6 +1004,17 @@ func (a *App) startCatalogRefresh() {
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), limit)
 			defer cancel()
+			before, at := cached()
+			a.mergeCatalog(before)
+			if time.Since(at) < catalogFor || load == nil {
+				a.catalogCh <- catalogResult{source: source, cached: true}
+				a.redraw()
+				return
+			}
+			if len(before) > 0 {
+				a.catalogCh <- catalogResult{source: source, cached: true, more: true}
+				a.redraw()
+			}
 			apps, total, err := load(ctx)
 			if err == nil {
 				a.mergeCatalog(apps)
@@ -993,7 +1028,8 @@ func (a *App) startCatalogRefresh() {
 		}()
 	}
 	if choices.Flatpak {
-		start(model.ProviderFlatpak, "Flathub", 90*time.Second, func(ctx context.Context) ([]model.Application, int, error) {
+		known := func() ([]model.Application, time.Time) { return nil, a.flathubAt }
+		start(model.ProviderFlatpak, "Flathub", 90*time.Second, known, func(ctx context.Context) ([]model.Application, int, error) {
 			items, total, err := (metadata.FlathubClient{}).SearchAll(ctx)
 			if err != nil {
 				return nil, 0, err
@@ -1003,11 +1039,22 @@ func (a *App) startCatalogRefresh() {
 			return apps, total, nil
 		})
 	}
-	if choices.Nix && catalog.NixAvailable() {
-		start(model.ProviderNixProfile, "Nixpkgs", 15*time.Minute, func(ctx context.Context) ([]model.Application, int, error) {
+	if choices.Nix {
+		known := func() ([]model.Application, time.Time) {
+			apps, at, ok := catalog.LoadNixCache()
+			if !ok && a.host.Distro == model.DistroNixOS {
+				apps, _ = catalog.LoadLegacyNixOSCache()
+			}
+			return apps, at
+		}
+		fetch := func(ctx context.Context) ([]model.Application, int, error) {
 			apps, err := catalog.NixApplications(ctx)
 			return apps, len(apps), err
-		})
+		}
+		if !catalog.NixAvailable() {
+			fetch = nil
+		}
+		start(model.ProviderNixProfile, "Nixpkgs", 15*time.Minute, known, fetch)
 	}
 }
 

@@ -62,35 +62,30 @@ func Load() (*Catalog, error) {
 	return c, nil
 }
 
+var portable = []model.ProviderKind{model.ProviderNixProfile, model.ProviderFlatpak, model.ProviderNixFlake, model.ProviderAppImage, model.ProviderUpstream}
+
+// allowedProviders are the ways an app can come to each system.
+var allowedProviders = map[model.Distro][]model.ProviderKind{
+	model.DistroGeneric: portable,
+	model.DistroFedora:  append(slices.Clone(portable), model.ProviderDNF),
+	model.DistroArch:    append(slices.Clone(portable), model.ProviderPacman),
+	model.DistroCachyOS: append(slices.Clone(portable), model.ProviderPacman),
+	model.DistroVoid:    append(slices.Clone(portable), model.ProviderXBPS),
+	model.DistroNixOS:   append(slices.Clone(portable), model.ProviderNixConfig),
+}
+
 func validateApp(app model.Application) error {
-	validDistros := map[model.Distro]bool{}
-	for _, distro := range model.SupportedDistros() {
-		validDistros[distro] = true
-	}
-	validProviders := map[model.ProviderKind]bool{
-		model.ProviderDNF: true, model.ProviderPacman: true, model.ProviderXBPS: true,
-		model.ProviderNixFlake: true, model.ProviderNixProfile: true, model.ProviderNixConfig: true, model.ProviderFlatpak: true,
-		model.ProviderAppImage: true, model.ProviderUpstream: true,
-	}
-	allowedProviders := map[model.Distro]map[model.ProviderKind]bool{
-		model.DistroGeneric: {model.ProviderNixProfile: true, model.ProviderFlatpak: true, model.ProviderNixFlake: true, model.ProviderAppImage: true, model.ProviderUpstream: true},
-		model.DistroFedora:  {model.ProviderDNF: true, model.ProviderNixFlake: true, model.ProviderNixProfile: true, model.ProviderFlatpak: true, model.ProviderAppImage: true, model.ProviderUpstream: true},
-		model.DistroArch:    {model.ProviderPacman: true, model.ProviderNixFlake: true, model.ProviderNixProfile: true, model.ProviderFlatpak: true, model.ProviderAppImage: true, model.ProviderUpstream: true},
-		model.DistroCachyOS: {model.ProviderPacman: true, model.ProviderNixFlake: true, model.ProviderNixProfile: true, model.ProviderFlatpak: true, model.ProviderAppImage: true, model.ProviderUpstream: true},
-		model.DistroVoid:    {model.ProviderXBPS: true, model.ProviderNixFlake: true, model.ProviderNixProfile: true, model.ProviderFlatpak: true, model.ProviderAppImage: true, model.ProviderUpstream: true},
-		model.DistroNixOS:   {model.ProviderNixFlake: true, model.ProviderNixProfile: true, model.ProviderNixConfig: true, model.ProviderFlatpak: true, model.ProviderAppImage: true, model.ProviderUpstream: true},
-	}
 	for distro, variants := range app.Variants {
-		if !validDistros[distro] {
+		if !slices.Contains(model.SupportedDistros(), distro) {
 			return fmt.Errorf("unsupported distro key %q", distro)
 		}
 		recommended := 0
 		seen := map[string]bool{}
 		for _, variant := range variants {
-			if !validProviders[variant.Kind] {
+			if providerBit(variant.Kind) == 0 {
 				return fmt.Errorf("unknown provider %q", variant.Kind)
 			}
-			if !allowedProviders[distro][variant.Kind] {
+			if !slices.Contains(allowedProviders[distro], variant.Kind) {
 				return fmt.Errorf("provider %s is not valid for %s", variant.Kind, distro)
 			}
 			if variant.Kind == model.ProviderAppImage || variant.Kind == model.ProviderUpstream {

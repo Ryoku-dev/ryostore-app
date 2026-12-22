@@ -193,7 +193,7 @@ func (a *App) searchPage(gtx layout.Context) layout.Dimensions {
 	a.loadInstalled()
 	found := a.search(text)
 	waiting := a.waiting(strings.ToLower(text))
-	tools := toolsShown(found.tools, sourceAll)
+	tools := toolsShown(found.tools, sourceAll, false)
 	if len(found.items)+len(found.apps)+len(tools)+len(found.creators) == 0 && !waiting {
 		hint := "Try a shorter word."
 		if !a.softwareEnabled() {

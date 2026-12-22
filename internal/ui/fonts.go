@@ -12,7 +12,8 @@ import (
 //go:embed assets/SpaceGrotesk-*.ttf assets/SPACE-GROTESK-OFL.txt assets/Fraunces-Regular.ttf assets/FRAUNCES-OFL.txt
 var typeAssets embed.FS
 
-var appShaper = func() *text.Shaper {
+// shippedFonts are the faces the store brings along.
+var shippedFonts = func() []font.FontFace {
 	collection := append([]font.FontFace(nil), lithicfonts.Collection()...)
 	for _, name := range []string{"SpaceGrotesk-Regular.ttf", "SpaceGrotesk-SemiBold.ttf", "Fraunces-Regular.ttf"} {
 		data, err := typeAssets.ReadFile("assets/" + name)
@@ -31,5 +32,7 @@ var appShaper = func() *text.Shaper {
 		}
 		collection = append(collection, faces...)
 	}
-	return text.NewShaper(text.WithCollection(collection))
+	return collection
 }()
+
+var appShaper = text.NewShaper(text.WithCollection(shippedFonts))

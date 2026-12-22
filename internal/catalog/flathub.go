@@ -53,16 +53,17 @@ func FlathubApplications(items []metadata.FlathubSearchApp) []model.Application 
 	return apps
 }
 
-func LoadFlathubCache() ([]model.Application, int, bool) {
+// LoadFlathubCache is the last list fetched, and when that was.
+func LoadFlathubCache() ([]model.Application, time.Time, bool) {
 	data, err := os.ReadFile(flathubCachePath())
 	if err != nil {
-		return nil, 0, false
+		return nil, time.Time{}, false
 	}
 	var cache flathubCache
 	if json.Unmarshal(data, &cache) != nil || cache.Version != flathubCacheVersion || len(cache.Apps) == 0 {
-		return nil, 0, false
+		return nil, time.Time{}, false
 	}
-	return cache.Apps, cache.Total, true
+	return cache.Apps, cache.FetchedAt, true
 }
 
 func SaveFlathubCache(apps []model.Application, total int) error {

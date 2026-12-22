@@ -162,12 +162,12 @@ func TestDownloadsShowsAToolsJobWithoutAnApp(t *testing.T) {
 
 func TestToolsActivityNamesTheStage(t *testing.T) {
 	cases := map[string]string{
-		"(1/1) downloading ripgrep":            "Downloading",
-		"(1/1) installing ripgrep":             "Installing",
-		"==> Making package: foo 1.0":          "Building",
-		":: Proceed with installation? [Y/n]":  "",
-		"checking keyring":                     "Checking",
-		"removing ripgrep":                     "Removing",
+		"(1/1) downloading ripgrep":           "Downloading",
+		"(1/1) installing ripgrep":            "Installing",
+		"==> Making package: foo 1.0":         "Building",
+		":: Proceed with installation? [Y/n]": "",
+		"checking keyring":                    "Checking",
+		"removing ripgrep":                    "Removing",
 	}
 	for in, want := range cases {
 		if got := toolsActivity(in); got != want {
@@ -231,8 +231,18 @@ func TestAToolsPageInstallsFromTheManagerChosenThere(t *testing.T) {
 			t.Errorf("the page does not say %q: %s", want, said)
 		}
 	}
+	a.mu.Lock()
+	a.tools.page.repo, a.tools.page.known = readme.ParseRepo("https://github.com/BurntSushi/ripgrep")
+	a.mu.Unlock()
+	w.frames()
+	if !strings.Contains(w.labels(), "By BurntSushi") {
+		t.Fatalf("no maker: %s", w.labels())
+	}
 	a.chooseTool(a.tools.page, 1)
-	waitFor(t, w, "anyone can publish")
+	waitFor(t, w, "does not say where its project lives")
+	if said := w.labels(); strings.Contains(said, "BurntSushi") || !strings.Contains(said, "anyone can publish") {
+		t.Errorf("pip's package is passed off as the project's: %s", said)
+	}
 	w.click(t, "Install")
 	if !a.asking.Dialog.Open || !strings.Contains(w.labels(), "With pip") {
 		t.Fatalf("the question names another source: %s", w.labels())
@@ -267,5 +277,14 @@ func TestToolPicksAreComplete(t *testing.T) {
 			}
 			seen[p.pkg] = true
 		}
+	}
+}
+
+func TestAResultIsAPickOnlyFromAManagerThatWouldHaveIt(t *testing.T) {
+	if pick := pickOf([]gpk.Result{{Name: "bat", Source: "npm"}, {Name: "bat", Source: "pacman"}}); pick == nil || pick.repo != "https://github.com/sharkdp/bat" {
+		t.Errorf("pacman's bat is %+v", pick)
+	}
+	if pick := pickOf([]gpk.Result{{Name: "bat", Source: "npm"}}); pick != nil {
+		t.Errorf("npm's bat is taken for %s", pick.repo)
 	}
 }

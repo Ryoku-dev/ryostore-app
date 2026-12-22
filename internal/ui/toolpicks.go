@@ -1,5 +1,11 @@
 package ui
 
+import (
+	"slices"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
+)
+
 // toolPick is a tool chosen by hand for the Tools page: what it does in one
 // line, and a picture of it at work that somebody looked at.
 type toolPick struct {
@@ -29,6 +35,24 @@ func (p toolPick) command() string {
 		return p.run
 	}
 	return p.pkg
+}
+
+// pickOf is the pick these packages of one name are, if they are one. The name
+// alone does not say so: npm's "bat" is something else.
+func pickOf(found []gpk.Result) *toolPick {
+	for _, r := range found {
+		if _, _, checked := toolOrigin(r.Source); !checked && r.Source != "aur" {
+			continue
+		}
+		for _, shelf := range toolShelves {
+			for _, pick := range shelf.picks {
+				if slices.Contains(pick.packages(), r.Name) {
+					return &pick
+				}
+			}
+		}
+	}
+	return nil
 }
 
 const (

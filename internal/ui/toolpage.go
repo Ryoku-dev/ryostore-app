@@ -54,6 +54,13 @@ func (p toolPage) source() (gpk.Result, bool) {
 	return p.found[p.chosen], true
 }
 
+// picked is whether the page's package is the pick itself, not another manager's
+// package of the same name.
+func (p toolPage) picked() bool {
+	r, ok := p.source()
+	return p.pick != nil && (!ok || pickOf([]gpk.Result{r}) != nil)
+}
+
 // pictures are the picked picture first, then the README's.
 func (p toolPage) pictures() []string {
 	var out []string
@@ -122,6 +129,9 @@ func (a *App) findTool(page *toolPage) {
 	a.mu.Lock()
 	a.tools.settle(found)
 	page.looking, page.found = false, found
+	if page.pick == nil {
+		page.pick = pickOf(found)
+	}
 	page.chosen = max(0, slices.IndexFunc(found, func(r gpk.Result) bool { return r.Installed }))
 	if len(found) == 0 && failed != nil {
 		page.err = failed.Error()
@@ -136,7 +146,7 @@ func (a *App) detailTool(page *toolPage) {
 	a.mu.RLock()
 	r, ok := page.source()
 	detail, have := page.details[toolKey(r)]
-	picked := page.pick != nil && page.chosen == 0
+	picked := page.picked()
 	a.mu.RUnlock()
 	if !ok {
 		return
@@ -161,15 +171,15 @@ func (a *App) detailTool(page *toolPage) {
 		details[key] = d
 	}
 	page.details = details
-	// another manager's package of this name can be another project. One that
-	// names no project says nothing against the page's.
-	other := known && repo != page.repo && !(page.known && strings.EqualFold(repo.URL(), page.repo.URL()))
+	// another manager's package of this name can be another project, so the page
+	// never keeps the last one's pictures and words for it.
+	other := known != page.known || known && !strings.EqualFold(repo.URL(), page.repo.URL())
 	if other {
-		page.repo, page.known, page.text = repo, true, readme.Page{}
+		page.repo, page.known, page.text, page.reading = repo, known, readme.Page{}, false
 	}
 	a.mu.Unlock()
 	a.redraw()
-	if other {
+	if other && known {
 		a.readTool(page, repo)
 	}
 }
@@ -209,7 +219,7 @@ func (a *App) toolDetail(gtx layout.Context) layout.Dimensions {
 	a.mu.RUnlock()
 	r, found := shown.source()
 	summary := r.Description
-	if shown.pick != nil && (shown.chosen == 0 || summary == "") {
+	if shown.picked() {
 		summary = shown.pick.line
 	}
 	id := toolPrefix + shown.repo.Owner + "/" + shown.repo.Name
@@ -248,6 +258,12 @@ func (a *App) toolDetail(gtx layout.Context) layout.Dimensions {
 	}
 	if len(shown.text.Blocks) > 0 || shown.reading {
 		p.body = func(gtx layout.Context) layout.Dimensions { return a.toolReadme(gtx, shown) }
+	}
+	if _, told := shown.details[toolKey(r)]; p.body == nil && told && !shown.known {
+		p.body = func(gtx layout.Context) layout.Dimensions {
+			why := choose(toolHome(shown, r) == "", "This package does not say where its project lives", "Its project's code is not somewhere the Store can read")
+			return label(a.theme, 14, why+", so there are no pictures and no description to show.", colors.subtle).Layout(gtx)
+		}
 	}
 	if shown.pick != nil {
 		if kin := toolKin(*shown.pick, tileColumns(gtx)); len(kin) > 0 {
@@ -345,7 +361,7 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 	case job != nil:
 		add(func(gtx layout.Context) layout.Dimensions { return a.jobNote(gtx, job) })
 	case r.Installed:
-		if shown.pick != nil {
+		if shown.picked() {
 			say("It is on this computer. Type "+shown.pick.command()+" in a terminal to start it.", colors.bright)
 		} else {
 			say("It is on this computer.", colors.bright)

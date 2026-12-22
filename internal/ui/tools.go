@@ -628,7 +628,8 @@ func (a *App) toolsRow(gtx layout.Context, g toolGroup) layout.Dimensions {
 	r := g.lead()
 	click := a.desktopClickable("tool-row:" + g.name)
 	if click.Clicked(gtx) {
-		a.openTool(&toolPage{name: g.name, names: []string{g.name}, found: a.everyPackage(g)})
+		found := a.everyPackage(g)
+		a.openTool(&toolPage{pick: pickOf(found), name: g.name, names: []string{g.name}, found: found})
 		gtx.Execute(op.InvalidateCmd{})
 	}
 	border := choose(lit(gtx, click), colors.accent, mediaBorder())
@@ -663,6 +664,9 @@ func (a *App) toolsRowWords(gtx layout.Context, g toolGroup, r gpk.Result) layou
 	about := monoLabel(a.theme, 11, from, colors.subtle)
 	about.MaxLines = 1
 	home := ""
+	if pick := pickOf(g.found); pick != nil {
+		home = pick.repo
+	}
 	for _, other := range g.found {
 		if home == "" {
 			home = other.Homepage

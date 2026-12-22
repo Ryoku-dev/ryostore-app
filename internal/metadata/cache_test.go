@@ -10,7 +10,7 @@ import (
 func TestAppMetadataCacheExpiresAndPreservesDescription(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	id := "org.example.App"
-	app := FlathubApp{ID: id, Description: "A complete, useful description.", Name: "Example"}
+	app := FlathubApp{ID: id, Description: "A complete, useful description.", Name: "Example", Links: map[string]string{"homepage": "https://example.org"}}
 	if err := SaveAppCache(id, app); err != nil {
 		t.Fatal(err)
 	}

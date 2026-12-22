@@ -175,6 +175,55 @@ func Registry(manager string) bool {
 	return false
 }
 
+// twins take packages from the same registry as another manager. gpk asks only
+// that one, so what it finds is theirs to install too.
+var twins = map[string][]string{"npm": {"pnpm", "bun"}, "pip": {"pipx", "uv"}}
+
+// Sources are the managers here whose packages can be searched for. The others,
+// such as go and maven, have no list to look through.
+func (c *Client) Sources(ctx context.Context) ([]string, error) {
+	list, err := c.Managers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	here := func(name string) bool {
+		return slices.ContainsFunc(list, func(m Manager) bool { return m.Name == name })
+	}
+	var names []string
+	for _, m := range list {
+		switch m.Name {
+		case "flatpak", "nix", "local", "go", "maven", "mise", "pkgsrc", "nuget":
+			continue
+		case "pnpm", "bun":
+			if !here("npm") {
+				continue
+			}
+		case "pipx", "uv":
+			if !here("pip") {
+				continue
+			}
+		}
+		names = append(names, m.Name)
+	}
+	return names, nil
+}
+
+// withTwins repeats what a registry has for every manager here that takes from it.
+func withTwins(results []Result, managers []string) []Result {
+	var out []Result
+	for _, r := range results {
+		out = append(out, r)
+		for _, twin := range twins[r.Source] {
+			if slices.Contains(managers, twin) {
+				same := r
+				same.Source, same.Installed = twin, false
+				out = append(out, same)
+			}
+		}
+	}
+	return out
+}
+
 // managerNames are the managers to search: the system's, then the languages'.
 // Flatpak and Nix are left out, for the Store has those itself.
 func (c *Client) managerNames(ctx context.Context) (names [2][]string, err error) {
@@ -233,7 +282,7 @@ func (c *Client) Search(ctx context.Context, query string, limit int) (Found, er
 		}
 		parts[1].Unreachable = managers[1]
 	}
-	found := Found{Results: append(parts[0].Results, parts[1].Results...), Unreachable: append(parts[0].Unreachable, parts[1].Unreachable...)}
+	found := Found{Results: append(parts[0].Results, withTwins(parts[1].Results, managers[1])...), Unreachable: append(parts[0].Unreachable, parts[1].Unreachable...)}
 	c.mu.Lock()
 	if c.searches == nil || len(c.searches) > 64 {
 		c.searches = map[string]searchCache{}

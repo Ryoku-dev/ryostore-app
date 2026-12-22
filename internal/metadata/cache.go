@@ -38,7 +38,7 @@ func LoadAppCache(id string) (FlathubApp, bool) {
 		return FlathubApp{}, false
 	}
 	var entry appCache
-	if json.Unmarshal(data, &entry) != nil || entry.ID != id || entry.FetchedAt.IsZero() || time.Since(entry.FetchedAt) > 24*time.Hour || entry.FetchedAt.After(time.Now().Add(time.Minute)) {
+	if json.Unmarshal(data, &entry) != nil || entry.ID != id || entry.App.Links == nil || entry.FetchedAt.IsZero() || time.Since(entry.FetchedAt) > 24*time.Hour || entry.FetchedAt.After(time.Now().Add(time.Minute)) {
 		return FlathubApp{}, false
 	}
 	return entry.App, true

@@ -75,9 +75,23 @@ const (
 type Block struct {
 	Kind Kind
 	Text string
+	// Lines are what is typed in a terminal, of a Code block that is that.
+	Lines []Line
+	// Options are what a tool's help says it takes, of a Code block that is that.
+	Options []Option
+	level   int // of a Heading
 }
 
+// Line is a command, what its project says about it, and what it answers.
+type Line struct{ Note, Command, Output string }
+
+// Option is a flag or a command of a tool and what it does. One without a Name
+// is a heading over those that follow.
+type Option struct{ Name, Says string }
+
 type Page struct {
+	// Usage is the part that says how to start and use it. It is not in Blocks.
+	Usage    []Block
 	Blocks   []Block
 	Pictures []string
 	// Cut is true when the README goes on after the last block.
@@ -173,6 +187,7 @@ var (
 	thanks    = regexp.MustCompile(`(?i)^\W*(special )?thanks to\b.{0,20}$`)
 	menu      = regexp.MustCompile(`^(\[[^\]]+\]\W*)+$|^https?://\S+$`)
 	// skipped are the parts the store does itself or that are not about the tool
+	usage   = regexp.MustCompile(`(?i)^\W*(basic |quick |command.?line |cli |simple |example )?(usage|use|quick ?start|getting started|examples?|how to (use|run|start)|running|commands?)\b`)
 	skipped = regexp.MustCompile(`(?i)^\W*((table of )?contents?|index|news|change ?log|\d{1,2} \w+ \d{4})\b|\binstall|\bbuild(ing)?\b|compil|contribut|licen[cs]e|sponsor|donat|\bdownload|star history|credits|acknowledg|packag|communit|\bauthors?\b|maintain|support(ing)? (me|us|the)|\btoc\b`)
 )
 
@@ -180,6 +195,8 @@ const (
 	keptPictures = 8
 	keptBlocks   = 18
 	keptRunes    = 2000
+	usageBlocks  = 10
+	usageRunes   = 2400
 )
 
 // Parse turns Markdown into blocks and picture addresses. It reads the parts
@@ -192,8 +209,169 @@ func Parse(text string, base *url.URL, repo Repo) Page {
 		refs[strings.ToLower(m[1])] = m[2]
 	}
 	page := Page{Pictures: pictures(text, base, repo, refs)}
-	page.Blocks, page.Cut = blocks(reference.ReplaceAllString(text, ""), repo)
+	all := blocks(reference.ReplaceAllString(text, ""), repo)
+	start := slices.IndexFunc(all, func(b Block) bool { return b.Kind == Heading && usage.MatchString(b.Text) })
+	if start >= 0 {
+		end, code := start+1, false
+		for end < len(all) && (all[end].Kind != Heading || all[end].level > all[start].level) {
+			code = code || all[end].Kind == Code
+			end++
+		}
+		// one without a command is a text like any other
+		if code {
+			page.Usage, page.Cut = kept(installed(all[start+1:end]), usageBlocks, usageRunes)
+			all = slices.Delete(all, start, end)
+		}
+	}
+	rest, cut := kept(all, keptBlocks, keptRunes)
+	page.Blocks, page.Cut = rest, page.Cut || cut
 	return page
+}
+
+var fromSource = regexp.MustCompile(`^((cargo|go|docker|podman|nix|npm|yarn|pnpm|bun|uv|poetry|make) run|docker|make|git clone)\b`)
+
+// installed leaves out how to run a tool that is not on this computer yet, and
+// the "or" before it.
+func installed(all []Block) []Block {
+	var out []Block
+	for _, b := range all {
+		if b.Kind == Code && len(b.Lines) > 0 && !slices.ContainsFunc(b.Lines, func(l Line) bool { return !fromSource.MatchString(l.Command) }) {
+			if n := len(out) - 1; n >= 0 && out[n].Kind == Text && len(strings.Fields(out[n].Text)) < 5 {
+				out = out[:n]
+			}
+			continue
+		}
+		out = append(out, b)
+	}
+	return out
+}
+
+// kept is the start of a text, and whether there is more.
+func kept(all []Block, blocks, runes int) (out []Block, cut bool) {
+	for _, b := range all {
+		n := utf8.RuneCountInString(b.Text)
+		if len(out) >= blocks || runes < n && len(out) > 0 {
+			cut = true
+			break
+		}
+		runes -= n
+		out = append(out, b)
+	}
+	for len(out) > 0 && out[len(out)-1].Kind == Heading {
+		out = out[:len(out)-1]
+	}
+	// a heading whose part was left out says nothing, nor does a line that leads to it
+	said := out[:0:0]
+	for i, b := range out {
+		last := i+1 == len(out)
+		leads := b.Kind == Text && strings.HasSuffix(b.Text, ":") && !last && out[i+1].Kind != Code && out[i+1].Kind != Bullet
+		if !leads && (b.Kind != Heading || last || out[i+1].Kind != Heading) {
+			said = append(said, b)
+		}
+	}
+	return said, cut
+}
+
+var (
+	prompt = regexp.MustCompile(`^\s*(\$|%|❯|➜|>)\s+(\S.*)$`)
+	shells = []string{"sh", "bash", "shell", "console", "zsh", "fish", "terminal", "shell-session", "shellsession", "shellscript", "cmd"}
+	// runners start a tool that is not installed
+	runners = []string{"npx", "bunx", "uvx", "pipx", "cargo", "go", "python", "python3", "node", "sudo", "docker", "nix", "curl", "git", "echo", "cat", "man"}
+)
+
+// typed reads code as what someone types in a terminal, or gives nothing when
+// it is something else, such as a settings file.
+func typed(lang, code string, repo Repo) []Line {
+	lines := strings.Split(code, "\n")
+	prompts := slices.ContainsFunc(lines, func(l string) bool { m := prompt.FindStringSubmatch(l); return m != nil && m[1] != ">" })
+	known := func(l string) bool {
+		first, _, _ := strings.Cut(strings.TrimSpace(l), " ")
+		return strings.EqualFold(strings.TrimPrefix(first, "./"), repo.Name) || slices.Contains(runners, first)
+	}
+	if !prompts && !slices.Contains(shells, lang) && !(lang == "" && slices.ContainsFunc(lines, known)) {
+		return nil
+	}
+	var out []Line
+	note, open := "", false // open is a command that goes on in the next line
+	for _, l := range lines {
+		bare := strings.TrimSpace(l)
+		m := prompt.FindStringSubmatch(l)
+		switch {
+		case bare == "":
+			open = false
+		case open:
+			last := &out[len(out)-1]
+			last.Command = strings.TrimSpace(strings.TrimSuffix(last.Command, "\\")) + " " + strings.TrimSpace(strings.TrimSuffix(bare, "\\"))
+			open = strings.HasSuffix(bare, "\\")
+		case strings.HasPrefix(bare, "# ") || strings.HasPrefix(bare, "#") && !prompts:
+			if said := strings.TrimSpace(strings.TrimLeft(bare, "#")); said != "" {
+				note = strings.TrimSpace(note + " " + said)
+			}
+		case prompts && m == nil:
+			if len(out) > 0 { // what the last one prints
+				last := &out[len(out)-1]
+				last.Output = strings.TrimLeft(last.Output+"\n"+strings.TrimRight(l, " "), "\n")
+			}
+		case !prompts && lang == "" && !known(l):
+			return nil // a layout, a log or another language
+		default:
+			if m != nil {
+				bare = m[2]
+			}
+			open = strings.HasSuffix(bare, "\\")
+			out = append(out, Line{Note: note, Command: bare})
+			note = ""
+		}
+	}
+	for i, l := range out {
+		l.Command = strings.TrimPrefix(l.Command, "./") // it is installed, not in this folder
+		out[i].Command = l.Command
+		// a # after a gap says what the command does
+		if at := strings.Index(l.Command, " #"); at > 0 && !strings.ContainsAny(l.Command[at:], `"'`) {
+			out[i].Command = strings.TrimSpace(l.Command[:at])
+			out[i].Note = strings.TrimSpace(l.Note + " " + strings.TrimLeft(l.Command[at:], " #"))
+		}
+	}
+	return out
+}
+
+var (
+	flag      = regexp.MustCompile(`(?m)^\s*--?\w`)
+	helpUsage = regexp.MustCompile(`(?i)^usage:\s*(.*)$`)
+	gap       = regexp.MustCompile(`\s{2,}|\t`)
+)
+
+// options reads the text a tool prints for --help. Its columns are made for a
+// terminal's width, and fall apart in any other.
+func options(code string) []Option {
+	if len(flag.FindAllString(code, 3)) < 3 {
+		return nil
+	}
+	var out []Option
+	for line := range strings.Lines(code) {
+		bare := strings.TrimSpace(line)
+		indent := len(line) - len(strings.TrimLeft(line, " \t"))
+		columns := gap.Split(bare, 2)
+		switch m := helpUsage.FindStringSubmatch(bare); {
+		case bare == "":
+		case m != nil:
+			out = append(out, Option{Says: "Usage"})
+			if m[1] != "" {
+				out = append(out, Option{Name: m[1]})
+			}
+		case strings.HasPrefix(bare, "-") || len(columns) == 2 && indent > 0 && indent <= 8:
+			columns = append(columns, "")
+			out = append(out, Option{Name: columns[0], Says: columns[1]})
+		case indent == 0:
+			out = append(out, Option{Says: strings.TrimSuffix(bare, ":")})
+		case len(out) > 0 && out[len(out)-1].Name != "" && indent > 8:
+			last := &out[len(out)-1]
+			last.Says = strings.TrimSpace(last.Says + " " + bare)
+		default:
+			out = append(out, Option{Name: bare})
+		}
+	}
+	return out
 }
 
 func pictures(text string, base *url.URL, repo Repo, refs map[string]string) []string {
@@ -251,25 +429,29 @@ func pictures(text string, base *url.URL, repo Repo, refs map[string]string) []s
 	return out
 }
 
-func blocks(text string, repo Repo) (out []Block, cut bool) {
+func blocks(text string, repo Repo) (out []Block) {
 	text = tables.ReplaceAllString(text, "")
 	text = htmlHead.ReplaceAllStringFunc(text, func(s string) string {
 		m := htmlHead.FindStringSubmatch(s)
 		return "\n\n" + strings.Repeat("#", int(m[1][0]-'0')) + " " + strings.Join(strings.Fields(m[2]), " ") + "\n\n"
 	})
 	text = htmlItem.ReplaceAllString(htmlBreak.ReplaceAllString(text, "\n"), "\n- ")
-	runes, skip := 0, 0 // skip is the heading level of a part that is left out
+	skip, level := 0, 0 // skip is the heading level of a part that is left out
+	lang := ""
 	add := func(kind Kind, s string) {
 		if skip > 0 || strings.TrimSpace(s) == "" {
 			return
 		}
-		if n := utf8.RuneCountInString(s); len(out) >= keptBlocks || runes+n > keptRunes && len(out) > 0 {
-			cut = true
-			return
-		} else {
-			runes += n
+		b := Block{Kind: kind, Text: s}
+		switch kind {
+		case Heading:
+			b.level = level
+		case Code:
+			if b.Lines = typed(lang, s, repo); b.Lines == nil {
+				b.Options = options(s)
+			}
 		}
-		out = append(out, Block{kind, s})
+		out = append(out, b)
 	}
 	var words []string
 	kind, advert := Text, false
@@ -286,8 +468,9 @@ func blocks(text string, repo Repo) (out []Block, cut bool) {
 		}
 		words, kind = nil, Text
 	}
-	head := func(level int, title string) {
+	head := func(depth int, title string) {
 		flush()
+		level = depth
 		if skip > 0 && level > skip {
 			return
 		}
@@ -306,15 +489,35 @@ func blocks(text string, repo Repo) (out []Block, cut bool) {
 		}
 		add(Heading, title)
 	}
-	fence := ""
+	fence, blank := "", true
+	const inset = "    " // a fence that is not closed by a line of its own
 	var code []string
+	closeCode := func() {
+		add(Code, strings.Trim(strings.Join(code, "\n"), "\n"))
+		fence, code = "", nil
+	}
 	for line := range strings.Lines(text) {
 		line = strings.TrimRight(line, " \t\n")
 		bare := strings.TrimSpace(line)
+		indented := strings.HasPrefix(line, inset) || strings.HasPrefix(line, "\t")
+		after := blank
+		blank = bare == ""
+		if fence == inset {
+			if indented || bare == "" {
+				code = append(code, strings.TrimPrefix(strings.ReplaceAll(line, "\t", inset), inset))
+				continue
+			}
+			closeCode()
+		}
+		if indented && after && fence == "" && bare != "" && (len(out) == 0 || out[len(out)-1].Kind != Bullet) && !strings.HasPrefix(bare, "<") && !bullet.MatchString(line) {
+			flush()
+			fence, lang = inset, ""
+			code = append(code, strings.TrimPrefix(strings.ReplaceAll(line, "\t", inset), inset))
+			continue
+		}
 		if fence != "" {
 			if strings.HasPrefix(bare, fence) {
-				add(Code, strings.Trim(strings.Join(code, "\n"), "\n"))
-				fence, code = "", nil
+				closeCode()
 			} else {
 				code = append(code, strings.ReplaceAll(line, "\t", "    "))
 			}
@@ -323,6 +526,8 @@ func blocks(text string, repo Repo) (out []Block, cut bool) {
 		if strings.HasPrefix(bare, "```") || strings.HasPrefix(bare, "~~~") {
 			flush()
 			fence = bare[:3]
+			lang = strings.ToLower(strings.TrimLeft(bare, "`~ "))
+			lang, _, _ = strings.Cut(lang, " ")
 			continue
 		}
 		bare = notice.ReplaceAllString(strings.TrimSpace(strings.TrimLeft(bare, ">")), "")
@@ -350,19 +555,11 @@ func blocks(text string, repo Repo) (out []Block, cut bool) {
 		}
 		words = append(words, bare)
 	}
+	if fence == inset {
+		closeCode()
+	}
 	flush()
-	for len(out) > 0 && out[len(out)-1].Kind == Heading {
-		out = out[:len(out)-1]
-	}
-	// a heading whose part was left out says nothing
-	kept := out[:0]
-	for i, b := range out {
-		if b.Kind == Heading && i+1 < len(out) && out[i+1].Kind == Heading {
-			continue
-		}
-		kept = append(kept, b)
-	}
-	return kept, cut
+	return out
 }
 
 func choose(ok bool, a, b int) int {

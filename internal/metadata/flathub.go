@@ -37,6 +37,7 @@ type FlathubApp struct {
 	Icon          string
 	Categories    []string
 	Screenshots   []Screenshot
+	Links         map[string]string // homepage, vcs_browser, bugtracker and others
 	Releases      []struct {
 		Version   string `json:"version"`
 		Timestamp string `json:"timestamp"`
@@ -87,6 +88,7 @@ type flathubWire struct {
 	Icons         []json.RawMessage `json:"icons"`
 	Categories    []string          `json:"categories"`
 	Screenshots   []json.RawMessage `json:"screenshots"`
+	Links         map[string]string `json:"urls"`
 	Releases      []struct {
 		Version   string `json:"version"`
 		Timestamp string `json:"timestamp"`
@@ -140,7 +142,11 @@ func (c FlathubClient) App(ctx context.Context, id string) (FlathubApp, error) {
 		DeveloperName: wire.DeveloperName,
 		Categories:    wire.Categories,
 		Releases:      wire.Releases,
+		Links:         wire.Links,
 		Icon:          icon,
+	}
+	if app.Links == nil {
+		app.Links = map[string]string{} // an older cache has none
 	}
 	for _, raw := range wire.Screenshots {
 		shot := parseScreenshot(raw)

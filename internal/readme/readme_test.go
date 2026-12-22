@@ -2,6 +2,7 @@ package readme
 
 import (
 	"net/url"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -61,14 +62,17 @@ func TestParse(t *testing.T) {
 	base, _ := url.Parse(repo.raw())
 	page := Parse(sample, base, repo)
 	want := []Block{
-		{Text, "A simple terminal UI for git commands, with rebase --onto and snake_case_names & links."},
-		{Heading, "Features"},
-		{Bullet, "Stage lines on two rows"},
-		{Bullet, "Rebase: move (-i)"},
-		{Text, "Read this."},
-		{Code, "lazygit --help"},
+		{Kind: Text, Text: "A simple terminal UI for git commands, with rebase --onto and snake_case_names & links."},
+		{Kind: Heading, Text: "Features"},
+		{Kind: Bullet, Text: "Stage lines on two rows"},
+		{Kind: Bullet, Text: "Rebase: move (-i)"},
+		{Kind: Text, Text: "Read this."},
+		{Kind: Code, Text: "lazygit --help", Lines: []Line{{Command: "lazygit --help"}}},
 	}
-	if !slices.Equal(page.Blocks, want) {
+	for i := range page.Blocks {
+		page.Blocks[i].level = 0
+	}
+	if !reflect.DeepEqual(page.Blocks, want) {
 		t.Errorf("blocks:\n%+v\nwant\n%+v", page.Blocks, want)
 	}
 	const raw = "https://raw.githubusercontent.com/jesseduffield/lazygit/"
@@ -91,5 +95,59 @@ func TestParseRepoOnlyKnowsSourceHosts(t *testing.T) {
 		if r, ok := ParseRepo(page); ok {
 			t.Errorf("%q is not a repository, got %+v", page, r)
 		}
+	}
+}
+
+// How to use a tool comes out on its own, with what is typed told apart from
+// what is said about it and what it prints.
+func TestTheWayToUseItIsLiftedOut(t *testing.T) {
+	base, _ := url.Parse("https://raw.githubusercontent.com/svenstaro/genact/HEAD/")
+	page := Parse(`# genact
+A nonsense activity generator.
+
+## Installation
+`+"```\ncargo install genact\n```"+`
+
+## Running
+Without options it plays everything.
+
+    ./genact -h
+
+`+"```sh\n# only this one\ngenact -m cc\n\ngenact \\\n  --speed-factor 2   # faster\n```"+`
+
+`+"```console\n$ genact --list-modules\nbootlog\ncargo\n```"+`
+
+## Configuration
+`+"```toml\n# colours\ntheme = 'dark'\n```"+`
+`, base, Repo{Host: "github.com", Owner: "svenstaro", Name: "genact"})
+	if len(page.Usage) != 4 || !slices.Equal(page.Usage[1].Lines, []Line{{Command: "genact -h"}}) || page.Usage[0].Text != "Without options it plays everything." {
+		t.Fatalf("usage: %+v", page.Usage)
+	}
+	if got, want := page.Usage[2].Lines, []Line{{Note: "only this one", Command: "genact -m cc"}, {Note: "faster", Command: "genact --speed-factor 2"}}; !slices.Equal(got, want) {
+		t.Errorf("lines %+v, want %+v", got, want)
+	}
+	if got, want := page.Usage[3].Lines, []Line{{Command: "genact --list-modules", Output: "bootlog\ncargo"}}; !slices.Equal(got, want) {
+		t.Errorf("lines %+v, want %+v", got, want)
+	}
+	for _, b := range page.Blocks {
+		if len(b.Lines) > 0 {
+			t.Errorf("a settings file became commands: %+v", b.Lines)
+		}
+	}
+	if len(page.Blocks) != 3 {
+		t.Errorf("the rest: %+v", page.Blocks)
+	}
+}
+
+func TestHelpTextIsATable(t *testing.T) {
+	page := Parse("# tool\n\nWhat it is, in a line.\n\n## Usage\n\n```\nA generator\n\nUsage: tool [OPTIONS]\n\nOptions:\n  -l, --list             List them\n  -m, --modules <NAME>   Run these [possible values: a,\n                         b, c]\n      --print\n          Print it\n  -h, --help             Print help\n```\n", nil, Repo{Host: "github.com", Owner: "o", Name: "tool"})
+	var got []Option
+	for _, b := range append(page.Usage, page.Blocks...) {
+		got = append(got, b.Options...)
+	}
+	want := []Option{{"", "A generator"}, {"", "Usage"}, {"tool [OPTIONS]", ""}, {"", "Options"}, {"-l, --list", "List them"},
+		{"-m, --modules <NAME>", "Run these [possible values: a, b, c]"}, {"--print", "Print it"}, {"-h, --help", "Print help"}}
+	if !slices.Equal(got, want) {
+		t.Errorf("options = %q", got)
 	}
 }

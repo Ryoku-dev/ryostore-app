@@ -195,3 +195,28 @@ echo '{"schema":1,"data":[{"name":"half","source":"aur"}],"unreachable":["pacman
 		t.Error("the AUR did not answer, and nobody says so")
 	}
 }
+
+// PyPI is one place for pip, pipx and uv, and npm's for pnpm and bun. gpk only
+// searches it for the first of them.
+func TestManagersOfOneRegistryShareWhatItHas(t *testing.T) {
+	c := fake(t, `if [ "$1" = managers ]; then echo '{"schema":1,"data":[
+{"name":"pacman","available":true},{"name":"pip","available":true},{"name":"uv","available":true},{"name":"pipx","available":false},
+{"name":"bun","available":true},{"name":"cargo","available":true},{"name":"go","available":true},{"name":"local","available":true},{"name":"flatpak","available":true}]}'; exit 0; fi
+case "$*" in *pacman*) echo '{"schema":1,"data":[]}'; exit 0;; esac
+echo '{"schema":1,"data":[{"name":"ruff","source":"pip","installed":true},{"name":"ruff","source":"cargo"}]}'`)
+	sources, err := c.Sources(context.Background())
+	if got := strings.Join(sources, " "); err != nil || got != "pacman pip uv cargo" {
+		t.Fatalf("sources = %q, %v", got, err)
+	}
+	found, err := c.Search(context.Background(), "ruff", 10)
+	var got []string
+	for _, r := range found.Results {
+		got = append(got, r.Source)
+		if r.Source == "uv" && r.Installed {
+			t.Error("pip has it, not uv")
+		}
+	}
+	if strings.Join(got, " ") != "pip uv cargo" || err != nil {
+		t.Fatalf("results from %v, %v", got, err)
+	}
+}

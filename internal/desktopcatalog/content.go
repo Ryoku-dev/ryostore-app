@@ -114,6 +114,9 @@ func Install(ctx context.Context, e Entry) error {
 	if e.Category == "rice" {
 		return runContentHelper(ctx, "install-rice", e.Release.ID, e.Release.Version, e.Release.ManifestSHA)
 	}
+	if e.Category == "bundle" {
+		return runContentHelper(ctx, "install-bundle", e.Release.ID, e.Release.Version, e.Release.ManifestSHA)
+	}
 	root, err := ContentRoot()
 	if err != nil {
 		return err
@@ -247,6 +250,9 @@ func Remove(ctx context.Context, e Entry, receipts []Receipt) error {
 	}
 	if !CanRemove(e, receipts) {
 		return fmt.Errorf("remove the full %s subshell instead of a single component", e.Release.Name)
+	}
+	if e.Category == "bundle" && r.Source == "" {
+		return runContentHelper(ctx, "remove-bundle", e.Release.ID)
 	}
 	if r.Source != "" || r.Category == "barstyles" || r.Category == "rices" {
 		args := []string{"remove", r.Category, r.ID}

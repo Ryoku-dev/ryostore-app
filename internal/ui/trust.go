@@ -74,7 +74,7 @@ func (a *App) teamItem(e desktopcatalog.Entry) bool {
 		}
 		r = local
 	}
-	if e.ProductCategory() == "subshells" && r.Official {
+	if (e.ProductCategory() == "subshells" || e.Category == "bundle") && r.Official {
 		return true
 	}
 	if login := makerLogin(e); login != "" {

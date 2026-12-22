@@ -25,8 +25,17 @@ func runBundledContent(args []string) error {
 	previous := standaloneContent
 	standaloneContent = true
 	defer func() { standaloneContent = previous }()
-	if len(args) > 0 && (args[0] == "store-registry" || args[0] == "install-store" || args[0] == "install-rice") {
+	if len(args) > 0 && (args[0] == "store-registry" || args[0] == "install-store" || args[0] == "install-rice" || args[0] == "install-bundle") {
 		return runStoreContent(context.Background(), os.Stdout, args)
+	}
+	if len(args) > 0 && args[0] == "remove-bundle" {
+		if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
+			return fmt.Errorf("installation disabled in preview")
+		}
+		if len(args) != 2 || !productIDPattern.MatchString(args[1]) {
+			return fmt.Errorf("remove-bundle needs <id>")
+		}
+		return removeProduct(context.Background(), "bundles", args[1])
 	}
 	if len(args) < 2 {
 		return fmt.Errorf("usage: ryostore-content <verify|install|remove|install-fastfetch|remove-fastfetch|apply-fastfetch|install-lockscreen|remove-lockscreen|apply-part> <absolute content root> ...")

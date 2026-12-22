@@ -23,6 +23,7 @@ type tracksFile struct {
 	Schema    int               `json:"schema"`
 	Subshells []json.RawMessage `json:"subshells"`
 	Rices     []json.RawMessage `json:"rices"`
+	Bundles   []json.RawMessage `json:"bundles"`
 }
 
 type trackedItem struct {
@@ -220,7 +221,7 @@ func readTracks(cache *Cache, raw []byte, err error) (map[string]storePin, error
 		return nil, err
 	}
 	tracked := map[string][]trackedEntry{}
-	for category, items := range map[string][]json.RawMessage{"subshells": file.Subshells, "rices": file.Rices} {
+	for category, items := range map[string][]json.RawMessage{"subshells": file.Subshells, "rices": file.Rices, "bundles": file.Bundles} {
 		tracked[category] = selectTracks(items, category, onUnstable())
 	}
 	return applyTracks(cache, tracked)

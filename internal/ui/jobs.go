@@ -48,7 +48,7 @@ type job struct {
 
 	state    jobState
 	progress desktopcatalog.Progress // under App.mu while it runs
-	activity string                  // under App.mu: what a tools job is doing now
+	activity string                  // under App.mu: what a tools job or a bundle is doing now
 	err      error
 	output   string
 	motion   kit.BladeMotion
@@ -188,6 +188,12 @@ func (a *App) finishJob(r jobResult, now time.Time) {
 	j.state, j.err, j.output = choose(r.err == nil, jobDone, jobFailed), r.err, r.output
 	if j.entry != nil {
 		a.desktopReceipts, a.receiptProblems = desktopcatalog.ReadReceipts(desktopcatalog.StoreStateRoot())
+		if j.entry.Category == "bundle" {
+			if j.verb == "remove" && r.err == nil {
+				delete(a.bundlePages, j.key)
+			}
+			a.readBundle(*j.entry)
+		}
 	}
 	if j.plan != nil {
 		_ = a.state.Record(state.Transaction{
@@ -219,9 +225,9 @@ func (a *App) finishJob(r jobResult, now time.Time) {
 }
 
 var (
-	jobWords   = map[string]string{"install": "Installing", "update": "Updating", "remove": "Removing", "apply": "Applying"}
-	jobSuccess = map[string]string{"install": "is installed", "update": "is up to date", "remove": "is removed", "apply": "is applied"}
-	jobFailure = map[string]string{"install": "could not be installed", "update": "could not be updated", "remove": "could not be removed", "apply": "could not be applied"}
+	jobWords   = map[string]string{"install": "Installing", "update": "Updating", "remove": "Removing", "apply": "Applying", "setup": "Setting up"}
+	jobSuccess = map[string]string{"install": "is installed", "update": "is up to date", "remove": "is removed", "apply": "is applied", "setup": "is set up"}
+	jobFailure = map[string]string{"install": "could not be installed", "update": "could not be updated", "remove": "could not be removed", "apply": "could not be applied", "setup": "could not be set up"}
 )
 
 // jobFraction is how far a running job is, or -1 while nobody can tell.
@@ -247,18 +253,17 @@ func (a *App) jobText(j *job) string {
 		return strings.ToUpper(text[:1]) + text[1:]
 	}
 	a.mu.RLock()
-	p := j.progress
+	p, activity := j.progress, j.activity
 	a.mu.RUnlock()
 	switch {
+	case activity != "":
+		return activity
 	case p.Stage == "download" && p.Total > 0:
 		return fmt.Sprintf("Downloading, %s of %s", megabytes(p.Done), megabytes(p.Total))
 	case p.Stage == "extract":
 		return "Unpacking"
 	case p.Stage == "verify":
 		return "Checking the files"
-	}
-	if j.entry == nil && j.app == nil && j.activity != "" {
-		return j.activity
 	}
 	return jobWords[j.verb]
 }
@@ -481,6 +486,10 @@ func (a *App) desktopJob(e desktopcatalog.Entry, verb string, run func(context.C
 }
 
 func (a *App) installDesktop(e desktopcatalog.Entry) {
+	if e.Category == "bundle" {
+		a.setupBundle(e)
+		return
+	}
 	a.desktopJob(e, choose(a.cardAction(e) == cardUpdate, "update", "install"), func(ctx context.Context) error { return desktopcatalog.Install(ctx, e) })
 }
 
@@ -496,6 +505,10 @@ func (a *App) applyDesktop(e desktopcatalog.Entry) {
 }
 
 func (a *App) removeDesktop(e desktopcatalog.Entry) {
+	if e.Category == "bundle" {
+		a.desktopJob(e, "remove", func(ctx context.Context) error { return removeBundle(ctx, e) })
+		return
+	}
 	a.desktopJob(e, "remove", func(ctx context.Context) error { return desktopcatalog.Remove(ctx, e, receiptsNow()) })
 }
 

@@ -8,14 +8,14 @@ import (
 	"os"
 )
 
-// Subshells and rices come from the Store. Fastfetch and standalone
+// Subshells, rices and bundles come from the Store. Fastfetch and standalone
 // lockscreens are installed exclusively from the version-matched local bundle.
 func runStoreContent(ctx context.Context, out io.Writer, args []string) error {
 	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
 		return fmt.Errorf("store access disabled in preview")
 	}
-	if (args[0] == "store-registry" && len(args) != 1) || (args[0] == "install-store" && len(args) < 4) || (args[0] == "install-rice" && len(args) != 4) {
-		return fmt.Errorf("expected store-registry, install-store <id> <version> <manifest hash> [part ...] or install-rice <id> <version> <manifest hash>")
+	if (args[0] == "store-registry" && len(args) != 1) || (args[0] == "install-store" && len(args) < 4) || ((args[0] == "install-rice" || args[0] == "install-bundle") && len(args) != 4) {
+		return fmt.Errorf("expected store-registry, install-store <id> <version> <manifest hash> [part ...], install-rice or install-bundle <id> <version> <manifest hash>")
 	}
 	cache := newCatalogCache()
 	fallback := cache.fallback
@@ -46,6 +46,18 @@ func runStoreContent(ctx context.Context, out io.Writer, args []string) error {
 		}
 		return countRequestedInstall(ctx, cache, "rices", rices, args[1:], false)
 	}
+	bundles, _, err := loadProductRegistry(ctx, cache, "bundles", true)
+	if err != nil && args[0] == "install-bundle" {
+		return err
+	}
+	if err != nil && !productRegistryAbsent(err) {
+		// a mirror of the first Store has bundles in another format; the rest of it still counts
+		fmt.Fprintln(tracksLog, "ryostore: bundles ignored:", err)
+	}
+	if args[0] == "install-bundle" {
+		// The setup that follows is what installs anything, so this is not counted.
+		return installRequestedProduct(ctx, cache, "bundles", bundles, args[1:])
+	}
 	data, _, err := cache.Fetch(ctx, "subshells/registry.json", false)
 	if err != nil {
 		return err
@@ -54,6 +66,7 @@ func runStoreContent(ctx context.Context, out io.Writer, args []string) error {
 		Base     string
 		Registry json.RawMessage
 		Rices    []ProductEntry
+		Bundles  []ProductEntry      `json:",omitempty"`
 		Pins     map[string]storePin `json:",omitempty"`
-	}{cache.base, data, rices, pins})
+	}{cache.base, data, rices, bundles, pins})
 }

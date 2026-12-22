@@ -28,6 +28,8 @@ func desktopCategoryGloss(id string) string {
 		return "殻"
 	case "bar":
 		return "帯"
+	case "bundle":
+		return "一式"
 	case "rice":
 		return "装い"
 	case "colorscheme":
@@ -78,7 +80,7 @@ func (a *App) currentSheetMeta() sheetPageMeta {
 	case a.searching():
 		return sheetPageMeta{where: "Search / “" + strings.TrimSpace(a.query.Text()) + "”"}
 	case a.view == viewPreferences:
-		meta = sheetPageMeta{number: "07", where: "Settings", gloss: "設定"}
+		meta = sheetPageMeta{number: "09", where: "Settings", gloss: "設定"}
 	case !ok:
 		meta.where = "Browse all"
 	case len(folder.rows) == 0:

@@ -60,6 +60,21 @@ type Release struct {
 	} `json:"metadata"`
 	DownloadPaused      bool   `json:"downloadPaused"`
 	DownloadPauseReason string `json:"downloadPauseReason"`
+	// Choices are what a bundle can install, each on or off. PackageManagers
+	// are the editions of Ryoku it is for, as `ryoku-host pkgmgr` names them.
+	Choices               []Choice `json:"choices"`
+	PackageManagers       []string `json:"packageManagers"`
+	PackageManagersReason string   `json:"packageManagersReason"`
+}
+
+type Choice struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Summary string `json:"summary"`
+	Group   string `json:"group"`
+	Default bool   `json:"default"`
+	// PackageManagers limits a choice further; empty is everywhere the bundle is.
+	PackageManagers []string `json:"packageManagers,omitempty"`
 }
 
 type Entry struct {
@@ -72,6 +87,7 @@ type Entry struct {
 type Category struct{ ID, Label string }
 
 var Categories = []Category{
+	{"bundle", "Bundles"},
 	{"subshells", "Subshells"}, {"rice", "Rices"}, {"bar", "Bars"}, {"colorscheme", "Colour themes"},
 	{"launcher", "App launchers"}, {"desktopWidgets", "Widgets"}, {"dock", "Docks"},
 	{"fastfetch", "Fastfetch"}, {"lockscreen", "Lock screens"}, {"settings", "Settings panels"}, {"notification", "Notifications"},
@@ -199,6 +215,30 @@ func ParseRices(releases []Release) ([]Entry, error) {
 	return entries, nil
 }
 
+var choicePattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
+// ParseBundles reads the ready-made setups. Like rices, none ship with the app.
+// A choice's id becomes part of a file name mise reads, so it is held to one shape.
+func ParseBundles(releases []Release) ([]Entry, error) {
+	seen := map[string]bool{}
+	var entries []Entry
+	for _, r := range releases {
+		if !choicePattern.MatchString(r.ID) || r.Name == "" || r.Version == "" || r.Path != "bundles/"+r.ID || !validPath(r.Manifest) || !digest(r.ManifestSHA) || seen[r.ID] || len(r.Parts) > 0 || len(r.Choices) == 0 {
+			return nil, fmt.Errorf("invalid bundle %q", r.ID)
+		}
+		seen[r.ID] = true
+		choices := map[string]bool{}
+		for _, c := range r.Choices {
+			if !choicePattern.MatchString(c.ID) || c.Name == "" || choices[c.ID] {
+				return nil, fmt.Errorf("invalid choice %q in bundle %q", c.ID, r.ID)
+			}
+			choices[c.ID] = true
+		}
+		entries = append(entries, Entry{Release: r, Category: "bundle", Name: r.Name})
+	}
+	return entries, nil
+}
+
 func ParseFastfetch(data []byte) ([]Entry, error) {
 	var doc struct{ Fastfetch []Release }
 	if err := json.Unmarshal(data, &doc); err != nil {
@@ -265,7 +305,7 @@ func (e Entry) LicenseURL() string {
 	if base == "" {
 		base = "https://github.com/Ryoku-dev/ryostore-app/blob/main/content"
 	}
-	if !strings.HasPrefix(base, "https://") {
+	if !strings.HasPrefix(base, "https://") || e.Category == "rice" { // a rice has no licence file
 		return ""
 	}
 	return base + "/" + e.Release.Path + "/LICENSE"
@@ -281,6 +321,9 @@ func (e Entry) ProductCategory() string {
 	if e.Category == "rice" {
 		return "rices"
 	}
+	if e.Category == "bundle" {
+		return "bundles"
+	}
 	return "subshells"
 }
 
@@ -294,6 +337,9 @@ func (e Entry) CreditID() string {
 	if e.Category == "rice" {
 		return "rices:" + e.Release.ID
 	}
+	if e.Category == "bundle" {
+		return "bundles:" + e.Release.ID
+	}
 	return "desktop:" + e.Release.ID
 }
 
@@ -306,6 +352,9 @@ func (e Entry) ID() string {
 	}
 	if e.Category == "rice" {
 		return "rices:" + e.Release.ID
+	}
+	if e.Category == "bundle" {
+		return "bundles:" + e.Release.ID
 	}
 	return e.Release.ID + ":" + e.Part
 }

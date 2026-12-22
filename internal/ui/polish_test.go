@@ -282,7 +282,7 @@ func TestSheetChromeAndMaximalism(t *testing.T) {
 	}
 	a.navigate(desktopPrefix + "subshells")
 	m = a.currentSheetMeta()
-	if m.number != "02.1" || m.gloss != "殻" || m.where != "Shells / Subshells" {
+	if m.number != "03.1" || m.gloss != "殻" || m.where != "Shells / Subshells" {
 		t.Fatalf("unexpected Subshells meta: %+v", m)
 	}
 	a.desktopSelected = "arcane:"
@@ -292,7 +292,7 @@ func TestSheetChromeAndMaximalism(t *testing.T) {
 	}
 	a.navigate("desktop:installed")
 	m = a.currentSheetMeta()
-	if m.number != "07.1" || m.where != "Library / Installed" {
+	if m.number != "08.1" || m.where != "Library / Installed" {
 		t.Fatalf("unexpected Installed desktop meta: %+v", m)
 	}
 

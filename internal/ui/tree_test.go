@@ -35,7 +35,7 @@ func treeFixture(t *testing.T) *App {
 }
 
 func TestEveryCategoryHasOnePlaceInTheTree(t *testing.T) {
-	placed := slices.Concat(shellCategories, lookCategories, panelCategories)
+	placed := slices.Concat([]string{"bundle"}, shellCategories, lookCategories, panelCategories)
 	for _, c := range desktopcatalog.Categories {
 		n := 0
 		for _, id := range placed {

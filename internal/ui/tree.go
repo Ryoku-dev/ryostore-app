@@ -21,7 +21,7 @@ type treeRowSpec struct {
 	lit              bool   // the count asks for something
 }
 
-// Where each desktop category lives. A category of the catalogue that is in
+// Where each desktop category lives; Bundles is a folder of its own. A category of the catalogue that is in
 // none of these can't be found: TestEveryCategoryHasOnePlaceInTheTree.
 var (
 	shellCategories = []string{"subshells", "bar", "dock", "launcher", "desktopWidgets", "sidebar", "overview"}
@@ -43,10 +43,14 @@ func (a *App) tree() []treeFolder {
 	if a.viewEnabled(viewCreators) {
 		folders = append(folders, treeFolder{id: viewCreators, numeral: "01", title: "Creators", gloss: "作者"})
 	}
+	if choices.Customisations && a.categoryCounts()["bundle"] > 0 {
+		id := desktopPrefix + "bundle"
+		folders = append(folders, treeFolder{id: id, numeral: "02", title: desktopViewLabel(id), gloss: desktopCategoryGloss("bundle")})
+	}
 	if choices.Customisations {
-		add("shells", "02", "Shells", "外殻", a.categoryRows(shellCategories))
-		add("look", "03", "Look", "外観", a.categoryRows(lookCategories))
-		add("panels", "04", "Panels", "盤面", a.categoryRows(panelCategories))
+		add("shells", "03", "Shells", "外殻", a.categoryRows(shellCategories))
+		add("look", "04", "Look", "外観", a.categoryRows(lookCategories))
+		add("panels", "05", "Panels", "盤面", a.categoryRows(panelCategories))
 	}
 	var apps []treeRowSpec
 	app := func(on bool, id, title, source, category string) {
@@ -65,12 +69,12 @@ func (a *App) tree() []treeFolder {
 	app(big, "creative", "Creative", sourceAll, "Graphics")
 	app(big, "gaming", "Gaming", sourceAll, "Gaming")
 	app(big, "development", "Development", sourceAll, "Development")
-	add("apps", "05", "Apps", "応用", apps)
+	add("apps", "06", "Apps", "応用", apps)
 
-	libraryNumeral := "06"
+	libraryNumeral := "07"
 	if a.sourceChoices().Tools {
-		folders = append(folders, treeFolder{id: viewTools, numeral: "06", title: "Tools", gloss: "道具"})
-		libraryNumeral = "07"
+		folders = append(folders, treeFolder{id: viewTools, numeral: "07", title: "Tools", gloss: "道具"})
+		libraryNumeral = "08"
 	}
 
 	installed := 0

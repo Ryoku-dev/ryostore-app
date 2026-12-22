@@ -30,6 +30,8 @@ type product struct {
 	picture  func(i int, small bool) (paint.ImageOp, bool)
 	buy      layout.Widget
 	facts    []kit.Fact
+	// choose is what the reader picks before pressing the button.
+	choose layout.Widget
 	// credits name the work an item is built on; an app's source says it.
 	credits layout.Widget
 	more    []discoverSection
@@ -51,6 +53,9 @@ func (a *App) productPage(gtx layout.Context, p product) layout.Dimensions {
 	left := []layout.Widget{}
 	if p.pictures > 0 {
 		left = append(left, func(gtx layout.Context) layout.Dimensions { return a.gallery(gtx, p) })
+	}
+	if p.choose != nil {
+		left = append(left, p.choose)
 	}
 	if about := strings.TrimSpace(p.about); about != "" && about != strings.TrimSpace(p.summary) {
 		left = append(left, func(gtx layout.Context) layout.Dimensions {
@@ -314,6 +319,9 @@ func (a *App) desktopBuy(gtx layout.Context, e desktopcatalog.Entry) layout.Dime
 		return a.jobNote(gtx, j)
 	}
 	state := a.desktopAction(e)
+	if e.Category == "bundle" {
+		state = a.bundleAction(e, state)
+	}
 	if state.enabled && a.desktopInstallButton.Clicked(gtx) {
 		if state.verb == "apply" {
 			a.applyDesktop(e)
@@ -372,6 +380,10 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 		credits:  func(gtx layout.Context) layout.Dimensions { return a.desktopCredits(gtx, e) },
 		more:     a.desktopMore(gtx, e),
 		back:     &a.desktopBack, list: &a.desktopDetailList, start: a.detailMotionStart,
+	}
+	if e.Category == "bundle" {
+		p.choose = func(gtx layout.Context) layout.Dimensions { return a.bundleSection(gtx, e) }
+		p.facts = append(p.facts, kit.Fact{Label: "Set up by", Value: "mise"})
 	}
 	return a.productPage(gtx, p)
 }

@@ -30,6 +30,7 @@ func Refresh(ctx context.Context) ([]Entry, error) {
 		Base     string
 		Registry json.RawMessage
 		Rices    []Release
+		Bundles  []Release
 		Pins     map[string]Pin
 	}
 	if err := json.Unmarshal(raw, &result); err != nil {
@@ -46,7 +47,11 @@ func Refresh(ctx context.Context) ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, e := range rices {
+	bundles, err := ParseBundles(result.Bundles)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range append(rices, bundles...) {
 		e.Release.StoreBase = result.Base
 		entries = append(entries, e)
 	}

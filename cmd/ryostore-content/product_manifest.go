@@ -10,6 +10,8 @@ import (
 	"path"
 	"regexp"
 	"strings"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 )
 
 const (
@@ -173,7 +175,9 @@ type ProductEntry struct {
 	// (a registry entry always names one); Discord is an optional invite to
 	// that project's community. Both surface as links on the detail page.
 	Upstream string `json:"upstream"`
-	Discord  string `json:"discord,omitempty"`
+	// Choices are what a bundle offers to install; carried to the app as they are.
+	Choices []desktopcatalog.Choice `json:"choices,omitempty"`
+	Discord string                  `json:"discord,omitempty"`
 	// Provides lists the contribution ids a subshell offers;
 	// RequiresQmlModules is accepted from the registry and not used here.
 	Provides           *ProductProvides `json:"provides,omitempty"`
@@ -219,7 +223,7 @@ func (entry *ProductEntry) UnmarshalJSON(data []byte) error {
 		"icon": true, "hosts": true, "lastUpdated": true, "downloadPaused": true,
 		"downloadPauseReason": true, "windowManager": true, "windowManagerReason": true,
 		"packageManagers": true, "packageManagersReason": true, "upstream": true,
-		"discord": true, "provides": true, "requiresQmlModules": true, "parts": true, "widgets": true, "metadata": true,
+		"discord": true, "choices": true, "provides": true, "requiresQmlModules": true, "parts": true, "widgets": true, "metadata": true,
 	}
 	if err := strictJSONFields(data, allowed); err != nil {
 		return err

@@ -199,6 +199,7 @@ type App struct {
 	lastQuery         string
 	query             kit.Search
 	advanced          kit.Toggle
+	bundlePages       map[string]*bundlePage
 	preferencesButton kit.Click
 	collapseButton    kit.Click
 	searchButton      kit.Click

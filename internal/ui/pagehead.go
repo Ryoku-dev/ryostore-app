@@ -24,6 +24,7 @@ var categorySentences = map[string]string{
 	"desktopWidgets":  "Small things that live on your wallpaper.",
 	"sidebar":         "Panels that slide in from the side of the screen.",
 	"overview":        "Every window and workspace at a glance.",
+	"bundle":          "A computer set up for one thing, with everything it needs. You choose what goes in.",
 	"rice":            "A finished look for the whole desktop, from wallpaper to window borders.",
 	"colorscheme":     "Colours for every part of the desktop at once.",
 	"lockscreen":      "What your computer shows while it is locked.",

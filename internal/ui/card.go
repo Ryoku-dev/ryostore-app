@@ -95,7 +95,7 @@ func (a *App) desktopTile(gtx layout.Context, e desktopcatalog.Entry) layout.Dim
 	click, get := a.desktopClickable(e.ID()), a.desktopPlaque("card:"+e.ID())
 	action := a.cardAction(e)
 	pressed := get.Clicked(gtx)
-	if click.Clicked(gtx) || pressed && (action == cardInstalled || e.Release.DownloadPaused) {
+	if click.Clicked(gtx) || pressed && (action == cardInstalled || e.Release.DownloadPaused || e.Category == "bundle") {
 		a.openDesktopEntry(e, gtx.Now)
 		gtx.Execute(op.InvalidateCmd{})
 	} else if pressed {

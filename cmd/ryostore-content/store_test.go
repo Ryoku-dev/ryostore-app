@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -66,7 +68,7 @@ func TestLiveStoreTransaction(t *testing.T) {
 	entry := f.addCatalogueItem("subshells", "example", testShellManifest(), defaultShellFiles(), nil)
 	handler := http.FileServer(http.Dir(f.catalogue))
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/subshells/") && r.URL.Path != "/rices/registry.json" {
+		if !strings.HasPrefix(r.URL.Path, "/subshells/") && r.URL.Path != "/rices/registry.json" && r.URL.Path != "/bundles/registry.json" {
 			t.Errorf("request to unpublished path %q", r.URL.Path)
 			http.NotFound(w, r)
 			return
@@ -151,5 +153,58 @@ func TestStoreServesRices(t *testing.T) {
 	writeShellTestFile(t, mine, "edited", 0o644)
 	if err := runStoreContent(context.Background(), &out, install); err == nil || !strings.Contains(err.Error(), "you changed") {
 		t.Fatalf("replaced the reader's edits: %v", err)
+	}
+}
+
+func TestStoreServesBundles(t *testing.T) {
+	setTransactionXDG(t)
+	root := t.TempDir()
+	body := []byte("min_version = \"2026.10.7\"\n")
+	sum := func(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
+	manifest, _ := json.Marshal(map[string]any{"schema": 1, "id": "demo", "version": "1.0.0", "category": "bundles", "destination": "ryoku/bundles/demo", "files": []map[string]any{
+		{"source": "mise.toml", "destination": "mise.toml", "sha256": sum(body), "size": len(body), "mode": "0644", "install": true},
+	}})
+	registry, _ := json.Marshal(map[string]any{"schema": 1, "bundles": []map[string]any{{
+		"id": "demo", "name": "Demo", "version": "1.0.0", "author": "Ryoku Team", "summary": "A setup", "description": "A setup", "path": "bundles/demo",
+		"manifest": "manifest.json", "manifestSha256": sum(manifest), "preview": "preview.webp", "screenshots": []string{}, "accent": "#9dcbfb", "surface": "#101418",
+		"tags": []string{}, "upstream": "https://github.com/Ryoku-dev/ryostore", "official": true,
+		"choices": []map[string]any{{"id": "steam", "name": "Steam", "summary": "Games", "group": "Play", "default": true, "packageManagers": []string{"pacman"}}},
+	}}})
+	writeShellTestFile(t, filepath.Join(root, "bundles/demo/mise.toml"), string(body), 0o644)
+	writeShellTestFile(t, filepath.Join(root, "bundles/demo/manifest.json"), string(manifest), 0o644)
+	writeShellTestFile(t, filepath.Join(root, "bundles/registry.json"), string(registry), 0o644)
+	writeShellTestFile(t, filepath.Join(root, "subshells/registry.json"), `{"schema":1,"subshells":[]}`, 0o644)
+	t.Setenv("RYOSTORE_REVAMPED_BASE", root)
+	list := func() (listed struct{ Bundles []ProductEntry }) {
+		var out bytes.Buffer
+		if err := runStoreContent(context.Background(), &out, []string{"store-registry"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(out.Bytes(), &listed); err != nil {
+			t.Fatal(err)
+		}
+		return listed
+	}
+	listed := list().Bundles
+	if len(listed) != 1 || len(listed[0].Choices) != 1 || !listed[0].Choices[0].Default || listed[0].Choices[0].PackageManagers[0] != "pacman" {
+		t.Fatalf("listed %+v", listed)
+	}
+	if err := runBundledContent([]string{"install-bundle", "demo", "1.0.0", listed[0].ManifestSHA256}); err != nil {
+		t.Fatal(err)
+	}
+	installed := filepath.Join(dataHome(), "ryoku/bundles/demo/mise.toml")
+	if got, err := os.ReadFile(installed); err != nil || !bytes.Equal(got, body) {
+		t.Fatalf("installed %q, %v", got, err)
+	}
+	if err := runBundledContent([]string{"remove-bundle", "demo"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(installed); !os.IsNotExist(err) {
+		t.Error("removal left the bundle")
+	}
+	// the first Store's bundles had another format; one must not take the catalogue down
+	writeShellTestFile(t, filepath.Join(root, "bundles/registry.json"), `{"schema":4,"bundles":[]}`, 0o644)
+	if left := list().Bundles; len(left) != 0 {
+		t.Errorf("listed an unreadable bundle: %+v", left)
 	}
 }

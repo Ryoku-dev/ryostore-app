@@ -149,6 +149,9 @@ func (a *App) openDesktopEntry(e desktopcatalog.Entry, now time.Time) {
 	}
 	a.dropGalleries()
 	a.desktopSelected, a.selectedID = e.ID(), ""
+	if e.Category == "bundle" {
+		a.readBundle(e)
+	}
 	a.navigationExpanded = a.navigationExpanded && !a.narrow
 	a.desktopDetailList.Position = layout.Position{}
 	a.galleryIndex = 0

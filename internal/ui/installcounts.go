@@ -96,7 +96,7 @@ func (a *App) loadInstallCounts() {
 }
 
 func (a *App) reportedInstalls(e desktopcatalog.Entry) string {
-	if !a.counts.enabled || e.Part != "" {
+	if !a.counts.enabled || !e.Whole() {
 		return ""
 	}
 	category := e.ProductCategory()

@@ -100,7 +100,7 @@ func (r Receipt) Holds(e Entry) bool {
 	if r.ID != e.Release.ID || (r.Category != e.ProductCategory() && !(r.Category == "barstyles" && e.ProductCategory() == "subshells")) {
 		return false
 	}
-	if e.Part == "" {
+	if e.Whole() {
 		return true
 	}
 	if r.Category == "barstyles" {

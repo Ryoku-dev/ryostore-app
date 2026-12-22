@@ -149,7 +149,8 @@ func Install(ctx context.Context, e Entry) error {
 func CanApply(e Entry) bool {
 	switch e.Category {
 	case "subshells":
-		return e.Part == ""
+		_, bar := e.Release.Parts["bar"]
+		return e.Part == "" && (bar || !e.Release.Metadata.ComponentsOnly)
 	case "bar", "preset", "fastfetch", "rice",
 		"dock", "launcher", "osd", "notification", "sidebar",
 		"clipboard", "wallpaperPicker", "cheatsheet", "overview",
@@ -166,7 +167,7 @@ func CanRemove(e Entry, receipts []Receipt) bool {
 	if !ok {
 		return false
 	}
-	if e.Part != "" && r.Category == "subshells" && r.Parts == nil {
+	if !e.Whole() && r.Category == "subshells" && r.Parts == nil {
 		return false
 	}
 	return true
@@ -259,7 +260,7 @@ func Remove(ctx context.Context, e Entry, receipts []Receipt) error {
 		if r.Source != "" {
 			args = append(args, "--source", r.Source)
 		}
-		if e.Part != "" && r.Parts != nil {
+		if !e.Whole() && r.Parts != nil {
 			args = append(args, "--part", e.Part)
 		}
 		return runCommand(ctx, "ryostore", args...)
@@ -275,7 +276,7 @@ func Remove(ctx context.Context, e Entry, receipts []Receipt) error {
 		return runContentHelper(ctx, "remove-lockscreen", root, e.Release.ID)
 	}
 	args := []string{"remove", root, e.Release.ID}
-	if e.Part != "" {
+	if !e.Whole() {
 		args = append(args, e.Part)
 	}
 	return runContentHelper(ctx, args...)

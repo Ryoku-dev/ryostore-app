@@ -141,7 +141,7 @@ func creatorDirectory(entries []desktopcatalog.Entry, apps []model.Application) 
 		}
 		if credit, ok := submissionFor(e.CreditID()); ok && credit.Login != "" {
 			p := get(credit.Login)
-			if e.Part != "" {
+			if !e.Whole() {
 				p.components = append(p.components, e)
 			} else {
 				p.desktop = append(p.desktop, e)

@@ -41,7 +41,13 @@ func (a *App) creatorGroups(p creatorProfile) []creatorGroup {
 		}
 	}
 	for _, c := range desktopcatalog.Categories {
-		if items := desktopcatalog.Filter(own, c.ID, ""); len(items) > 0 {
+		var items []desktopcatalog.Entry
+		for _, e := range own {
+			if e.Shelf() == c.ID {
+				items = append(items, e)
+			}
+		}
+		if len(items) > 0 {
 			out = append(out, creatorGroup{id: c.ID, title: c.Label, items: items})
 		}
 	}

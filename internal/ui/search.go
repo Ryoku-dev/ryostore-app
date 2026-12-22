@@ -113,7 +113,7 @@ func (a *App) searchItems(q string) []desktopcatalog.Entry {
 	for _, e := range desktopcatalog.BrowseFilter(a.desktopEntries, "", "") {
 		text := strings.Join([]string{e.Name, e.Release.Name, e.Release.Summary, e.Part}, " ")
 		// a bar stands for its whole collection, the other parts come with theirs
-		if e.Part == "" || e.Part == "bar" {
+		if e.Whole() || e.Part == "bar" {
 			text += " " + e.Release.Author + " " + makerLogin(e) + " " + originLabel(e)
 		}
 		text = strings.ToLower(text)
@@ -125,8 +125,8 @@ func (a *App) searchItems(q string) []desktopcatalog.Entry {
 		if c := nameRank(x.Name, q) - nameRank(y.Name, q); c != 0 {
 			return c
 		}
-		if (x.Part == "") != (y.Part == "") {
-			return choose(x.Part == "", -1, 1)
+		if x.Whole() != y.Whole() {
+			return choose(x.Whole(), -1, 1)
 		}
 		return strings.Compare(strings.ToLower(x.Name), strings.ToLower(y.Name))
 	})

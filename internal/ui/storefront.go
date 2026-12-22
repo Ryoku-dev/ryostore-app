@@ -114,7 +114,7 @@ func (a *App) newest(shown []desktopcatalog.Entry) []desktopcatalog.Entry {
 	}
 	var out []desktopcatalog.Entry
 	for _, e := range a.desktopEntries {
-		if e.Part == "" && !acceptedAt(e.CreditID()).IsZero() && !slices.ContainsFunc(shown, sameEntry(e)) {
+		if e.Whole() && !acceptedAt(e.CreditID()).IsZero() && !slices.ContainsFunc(shown, sameEntry(e)) {
 			out = append(out, e)
 		}
 	}

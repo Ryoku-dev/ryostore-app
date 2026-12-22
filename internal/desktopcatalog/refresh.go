@@ -91,14 +91,14 @@ func mergeRegistry(raw []byte, base string) ([]Entry, error) {
 	// manifests can leave an un-installable component in the picker.
 	local := make(map[string]Release)
 	for _, e := range bundled {
-		if e.Category == "subshells" && e.Part == "" {
+		if e.ProductCategory() == "subshells" && e.Whole() {
 			local[e.Release.ID] = e.Release
 		}
 	}
 	selected := make(map[string]bool)
 	latest := make(map[string]Release)
 	for _, e := range remote {
-		if e.Part != "" {
+		if !e.Whole() {
 			continue
 		}
 		r := e.Release

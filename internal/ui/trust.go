@@ -57,7 +57,7 @@ var bundledReleases = sync.OnceValue(func() map[string]desktopcatalog.Release {
 	releases := map[string]desktopcatalog.Release{}
 	entries, _ := desktopcatalog.Load()
 	for _, e := range entries {
-		if e.Part == "" {
+		if e.Whole() {
 			releases[e.CreditID()] = e.Release
 		}
 	}

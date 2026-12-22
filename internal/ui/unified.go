@@ -247,7 +247,7 @@ func (a *App) desktopEntryForReceipt(r desktopcatalog.Receipt) (desktopcatalog.E
 		if r.HoldsAll(e) {
 			return e, true
 		}
-		if !found && e.Part == "" && r.Holds(e) {
+		if !found && e.Whole() && r.Holds(e) {
 			from, found = e, true
 		}
 	}

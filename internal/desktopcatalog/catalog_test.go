@@ -2,6 +2,8 @@ package desktopcatalog
 
 import (
 	"encoding/json"
+	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -205,6 +207,62 @@ func TestOnlyAWebAddressIsAnUpstream(t *testing.T) {
 		}
 		if r.Upstream != want {
 			t.Errorf("%q became %q", raw, r.Upstream)
+		}
+	}
+}
+
+// Items that are only a part, or only a bar, were listed as subshells too: the
+// page left out a list of names, and nobody added the new ones to it.
+func TestAPartSubmittedAloneIsListedOnceUnderItsKind(t *testing.T) {
+	sha := strings.Repeat("a", 64)
+	row := func(id, metadata, parts string) string {
+		return fmt.Sprintf(`{"id":%q,"name":"Name of %s","version":"1.0.0","path":"subshells/%s","manifest":"manifest.json","manifestSha256":%q,"metadata":{%s},"parts":{"desktop":{"files":9}%s}}`, id, id, id, sha, metadata, parts)
+	}
+	const only = `"componentsOnly":true`
+	entries, err := Parse([]byte(`{"subshells":[` + strings.Join([]string{
+		row("lock", only, `,"lockscreen/lock":{"name":"lock"}`),
+		row("dock", only, `,"dock/dock":{}`),
+		row("search", only, `,"launcher/search":{}`),
+		row("clock", only, `,"desktopWidgets/clock":{}`),
+		row("strip", only+`,"standaloneBar":true`, `,"bar":{}`),
+		row("pair", only, `,"dock/pair":{},"launcher/pair":{}`),
+		row("full", `"standaloneBar":true`, `,"bar":{},"dock/full":{},"lockscreen/full":{},"desktopWidgets/full":{"name":"full"}`),
+	}, ",") + `]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := map[string][]string{}
+	for _, e := range BrowseFilter(entries, "", "") {
+		pages[e.Category] = append(pages[e.Category], e.Release.ID)
+	}
+	want := map[string][]string{
+		"subshells": {"full"}, "bar": {"strip"}, "dock": {"dock", "pair", "full"},
+		"launcher": {"search", "pair"}, "desktopWidgets": {"clock", "full"}, "lockscreen": {"lock", "full"},
+	}
+	if !reflect.DeepEqual(pages, want) {
+		t.Fatalf("pages\n got %v\nwant %v", pages, want)
+	}
+
+	if sets := Filter(entries, "desktopWidgets", ""); sets[1].Name != "Name of full Widgets" {
+		t.Fatalf("a widget set without a name is called %q", sets[1].Name)
+	}
+	lock := Filter(entries, "lockscreen", "")[0]
+	if !lock.Whole() || lock.Name != "Name of lock" || !CanApply(lock) {
+		t.Fatalf("a lock screen of its own is not offered as one: %+v", lock)
+	}
+	for _, e := range entries {
+		if e.Release.ID == "pair" && e.Part == "" && CanApply(e) {
+			t.Fatal("a set without a bar would be applied as a bar")
+		}
+	}
+	// what earlier versions installed from the Subshells page is still found and removable
+	for _, r := range []Receipt{
+		{ID: "lock", Category: "subshells", Version: "1.0.0", Parts: []string{"lockscreen/lock"}},
+		{ID: "lock", Category: "subshells", Version: "1.0.0", Parts: []string{"desktop"}},
+		{ID: "lock", Category: "subshells", Version: "1.0.0"},
+	} {
+		if !r.HoldsAll(lock) || !CanRemove(lock, []Receipt{r}) {
+			t.Errorf("installed lock screen lost: %+v", r)
 		}
 	}
 }

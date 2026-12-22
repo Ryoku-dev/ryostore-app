@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -83,6 +84,28 @@ type Entry struct {
 	Category string
 	Name     string
 }
+
+// sole is the one part of an item that is nothing else: a lock screen, a dock
+// or a bar submitted on its own.
+func (r Release) sole() string {
+	only := ""
+	for key := range r.Parts {
+		if key == "desktop" || key == "core" {
+			continue
+		}
+		if only != "" {
+			return ""
+		}
+		only = key
+	}
+	if !r.Metadata.ComponentsOnly {
+		return ""
+	}
+	return only
+}
+
+// Whole says that e is all its item has, not a part that comes with more.
+func (e Entry) Whole() bool { return e.Part == "" || e.Part == e.Release.sole() }
 
 type Category struct{ ID, Label string }
 
@@ -274,6 +297,14 @@ func Parse(data []byte) ([]Entry, error) {
 			return nil, fmt.Errorf("invalid or duplicate release %q", r.ID)
 		}
 		seen[r.ID] = true
+		if sole := r.sole(); sole != "" {
+			if !validPath(sole) {
+				return nil, fmt.Errorf("invalid part %q in %s", sole, r.ID)
+			}
+			kind, _, _ := strings.Cut(sole, "/")
+			entries = append(entries, Entry{Release: r, Part: sole, Category: kind, Name: r.Name})
+			continue
+		}
 		entries = append(entries, Entry{Release: r, Category: "subshells", Name: r.Name})
 		keys := make([]string, 0, len(r.Parts))
 		for key := range r.Parts {
@@ -292,6 +323,9 @@ func Parse(data []byte) ([]Entry, error) {
 			name := part.Name
 			if name == "" {
 				name = r.Name + " " + key
+			}
+			if key == "desktopWidgets/"+name { // a set may go without a name, and then has its id for one
+				name = r.Name + " Widgets"
 			}
 			entries = append(entries, Entry{Release: r, Part: key, Category: kind, Name: name})
 		}
@@ -398,25 +432,30 @@ func Filter(entries []Entry, category, query string) []Entry {
 	return out
 }
 
-// BrowseFilter keeps standalone bars and full subshells in their own storefront
-// categories without discarding installable components or receipt identities.
+// barFirst are bars that came with a preset and panels before a bar could be
+// submitted on its own. Their metadata reads like a subshell's, so they are
+// named. The list is closed: a new bar says componentsOnly.
+var barFirst = []string{"chroma", "dynamic-island", "karuma", "orbit", "qsbar", "ricelin"}
+
+// Shelf is the category whose page e belongs on.
+func (e Entry) Shelf() string {
+	if e.Category == "subshells" && slices.Contains(barFirst, e.Release.ID) {
+		return "bar"
+	}
+	return e.Category
+}
+
+// BrowseFilter lists every item once: a subshell without its bar, a bar without
+// the item around it, and a set of parts as those parts.
 func BrowseFilter(entries []Entry, category, query string) []Entry {
-	results := Filter(entries, category, query)
-	out := results[:0]
-	for _, e := range results {
+	return slices.DeleteFunc(Filter(entries, category, query), func(e Entry) bool {
+		partsOnly := e.Release.Metadata.ComponentsOnly
 		switch e.Category {
 		case "subshells":
-			switch e.Release.ID {
-			case "chroma", "dynamic-island", "karuma", "orbit", "qsbar", "ricelin":
-				continue
-			}
+			return partsOnly || e.Shelf() == "bar"
 		case "bar":
-			switch e.Release.ID {
-			case "arcane", "end-4-pc", "glasspane", "gokko", "hakuspace", "ii-p3drovfx", "imi", "iris", "lumania", "minflair", "nomarchy", "oxta", "python", "tansu", "sukunabikona":
-				continue
-			}
+			return !partsOnly && !slices.Contains(barFirst, e.Release.ID)
 		}
-		out = append(out, e)
-	}
-	return out
+		return false
+	})
 }

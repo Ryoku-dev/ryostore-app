@@ -150,7 +150,7 @@ func (a *App) countEntries() {
 		}
 		a.wholeEntries = map[string]desktopcatalog.Entry{}
 		for _, e := range a.desktopEntries {
-			if e.Part == "" {
+			if e.Whole() {
 				a.wholeEntries[e.ProductCategory()+"/"+e.Release.ID] = e
 			}
 		}

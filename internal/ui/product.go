@@ -501,7 +501,7 @@ func (a *App) partsOf(e desktopcatalog.Entry) []desktopcatalog.Entry {
 func (a *App) desktopMore(gtx layout.Context, e desktopcatalog.Entry) []discoverSection {
 	var out []discoverSection
 	parts := a.partsOf(e)
-	if whole, ok := a.wholeOf(e); e.Part != "" && ok {
+	if whole, ok := a.wholeOf(e); !e.Whole() && ok {
 		parts = append([]desktopcatalog.Entry{whole}, parts...)
 	}
 	if len(parts) > 0 {
@@ -512,11 +512,11 @@ func (a *App) desktopMore(gtx layout.Context, e desktopcatalog.Entry) []discover
 	}
 	cols := tileColumns(gtx)
 	shown := func(other desktopcatalog.Entry) bool {
-		return other.Release.ID == e.Release.ID || other.Part != "" && e.Part == ""
+		return other.Release.ID == e.Release.ID || !other.Whole() && e.Whole()
 	}
 	login, linked := a.maker(e)
 	if linked {
-		made := slices.DeleteFunc(arrange(desktopcatalog.BrowseFilter(a.desktopEntries, "", ""), login, orderNewest), func(other desktopcatalog.Entry) bool { return other.Part != "" || shown(other) })
+		made := slices.DeleteFunc(arrange(desktopcatalog.BrowseFilter(a.desktopEntries, "", ""), login, orderNewest), func(other desktopcatalog.Entry) bool { return !other.Whole() || shown(other) })
 		if len(made) > 0 {
 			out = append(out, discoverSection{id: "maker", title: "More by " + login, build: a.cards(made[:min(cols, len(made))]), all: "by " + login, open: func() { a.openCreator(login) }})
 		}

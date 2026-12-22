@@ -287,6 +287,13 @@ func TestSheetChromeAndMaximalism(t *testing.T) {
 	}
 	a.desktopSelected = "arcane:"
 	m = a.currentSheetMeta()
+	if a.query.SetText("arc"); a.currentSheetMeta().where != "Search / “arc” / Arcane" {
+		t.Errorf("an item opened from a search is under %q", a.currentSheetMeta().where)
+	}
+	a.query.SetText("")
+	if megabytes(15_255) != "15 KB" || megabytes(0) != "0.0 MB" || megabytes(400_000) != "0.4 MB" {
+		t.Error("small sizes read as nothing")
+	}
 	if m.where != "Shells / Subshells / Arcane" {
 		t.Fatalf("unexpected detail meta: %+v", m)
 	}

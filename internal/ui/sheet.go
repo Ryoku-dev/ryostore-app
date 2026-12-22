@@ -76,9 +76,13 @@ func desktopCategoryGloss(id string) string {
 func (a *App) currentSheetMeta() sheetPageMeta {
 	var meta sheetPageMeta
 	folder, row, ok := a.openRow()
+	query := strings.TrimSpace(a.query.Text())
+	found := sheetPageMeta{where: "Search / “" + query + "”"}
 	switch {
 	case a.searching():
-		return sheetPageMeta{where: "Search / “" + strings.TrimSpace(a.query.Text()) + "”"}
+		return found
+	case query != "" && (a.desktopSelected != "" || a.selectedID != ""):
+		meta = found // not the page that was open before the search
 	case a.view == viewPreferences:
 		meta = sheetPageMeta{number: "09", where: "Settings", gloss: "設定"}
 	case !ok:

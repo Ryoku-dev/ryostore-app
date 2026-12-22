@@ -270,6 +270,9 @@ func (a *App) jobText(j *job) string {
 
 func megabytes(n int64) string {
 	mb := float64(n) / 1e6
+	if n > 0 && mb < 0.1 {
+		return fmt.Sprintf("%.0f KB", max(1, float64(n)/1e3))
+	}
 	if mb < 10 {
 		return fmt.Sprintf("%.1f MB", mb)
 	}

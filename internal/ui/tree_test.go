@@ -225,9 +225,6 @@ type storeWindow struct {
 
 func newStoreWindow(a *App, size image.Point) *storeWindow {
 	a.reducedMotion.Value = true
-	for _, l := range []*layout.List{&a.list, &a.detailList, &a.desktopList, &a.desktopDetailList, &a.creatorList, &a.storefrontList} {
-		l.Axis = layout.Vertical
-	}
 	// pictures at hand, so nothing is fetched
 	for _, app := range a.catalog.All() {
 		a.images[app.ID] = paint.NewImageOp(image.NewNRGBA(image.Rect(0, 0, 1, 1)))

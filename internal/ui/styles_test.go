@@ -94,7 +94,8 @@ func TestPagesLayOutInEveryStyle(t *testing.T) {
 						}
 						node.Desc.Bounds = seen
 						for _, other := range buttons {
-							if hit := seen.Intersect(other.Bounds); !hit.Empty() {
+							// a button may lie on top of its card, never half on it or under it
+							if hit := seen.Intersect(other.Bounds); !hit.Empty() && hit != seen {
 								t.Errorf("%q %v runs into %q %v", node.Desc.Label, seen, other.Label, other.Bounds)
 							}
 						}

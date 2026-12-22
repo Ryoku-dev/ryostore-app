@@ -36,7 +36,6 @@ func settingsFixture(t *testing.T) *App {
 	t.Cleanup(func() { startDetached, styleSettingsAvailable = launch, available })
 	a := storefrontFixture(t)
 	a.state = st
-	a.detailList.Axis = layout.Vertical
 	a.view = viewPreferences
 	return a
 }

@@ -23,8 +23,14 @@ func storefrontFixture(t *testing.T) *App {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &App{catalog: c, service: service.New(c), state: &state.Store{}, selected: model.DistroNixOS, theme: newTheme(), source: sourceAll, category: "All", view: viewBrowse,
+	a := &App{catalog: c, service: service.New(c), state: &state.Store{}, selected: model.DistroNixOS, theme: newTheme(), source: sourceAll, category: "All", view: viewBrowse,
 		cardButtons: map[string]*kit.Click{}, images: map[string]paint.ImageOp{}, screenshots: map[string]map[int]paint.ImageOp{}}
+	// A list lies on its side unless told: pages in it are a million pixels wide,
+	// and their pictures took the build machine's whole memory.
+	for _, l := range []*layout.List{&a.list, &a.detailList, &a.desktopList, &a.desktopDetailList, &a.creatorList, &a.storefrontList} {
+		l.Axis = layout.Vertical
+	}
+	return a
 }
 
 // officialSource is the Ryoku flake, or Ryoku's own repository when the tests run

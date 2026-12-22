@@ -476,6 +476,7 @@ func TestNewestOnUnstableTakesAPromotedRelease(t *testing.T) {
 	}{
 		"promoted":     {`[{"tag_name":"ryostore-` + nextRev + `"},{"tag_name":"ryostore-` + newRev + `","prerelease":true}]`, "ahead", nextRev},
 		"main only":    {`[{"tag_name":"ryostore-` + nextRev + `"},{"tag_name":"ryostore-` + newRev + `","prerelease":true}]`, "diverged", newRev},
+		"out of order": {`[{"tag_name":"ryostore-` + newRev + `","prerelease":true,"created_at":"2026-12-22T16:59:45Z"},{"tag_name":"ryostore-` + nextRev + `","prerelease":true,"created_at":"2026-12-22T17:50:36Z"}]`, "ahead", nextRev},
 		"all promoted": {`[{"tag_name":"ryostore-` + nextRev + `"},{"tag_name":"ryostore-` + newRev + `"}]`, "ahead", nextRev},
 	} {
 		t.Run(name, func(t *testing.T) {

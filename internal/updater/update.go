@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -57,9 +58,10 @@ type status struct {
 }
 
 type release struct {
-	Tag        string `json:"tag_name"`
-	Draft      bool   `json:"draft"`
-	Prerelease bool   `json:"prerelease"`
+	Tag        string    `json:"tag_name"`
+	Draft      bool      `json:"draft"`
+	Prerelease bool      `json:"prerelease"`
+	Created    time.Time `json:"created_at"` // when its commit was made
 	Assets     []struct {
 		Name   string `json:"name"`
 		Digest string `json:"digest"`
@@ -509,6 +511,8 @@ func newest(ctx context.Context, branch string) (release, string, error) {
 		if err := getJSON(ctx, "/releases?per_page=30", &list); err != nil {
 			return release{}, "", err
 		}
+		// GitHub mixes up the releases of one day
+		slices.SortStableFunc(list, func(x, y release) int { return y.Created.Compare(x.Created) })
 	} else {
 		var latest release
 		if err := getJSON(ctx, "/releases/latest", &latest); err != nil {

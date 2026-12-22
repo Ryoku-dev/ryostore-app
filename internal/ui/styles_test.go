@@ -12,6 +12,7 @@ import (
 	"gioui.org/op/paint"
 	"gioui.org/unit"
 	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
 	"github.com/Ryoku-dev/ryostore-app/internal/metadata"
 	"github.com/Ryoku-dev/ryostore-app/internal/service"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/design"
@@ -32,7 +33,6 @@ func TestPagesLayOutInEveryStyle(t *testing.T) {
 		"browse":    func(a *App) {},
 		"category":  func(a *App) { a.view = desktopPrefix + "subshells" },
 		"desktop":   func(a *App) { a.view = desktopPrefix + "installed" },
-		"sources":   func(a *App) { a.sourcesOpen = true },
 		"nothing":   func(a *App) { a.query.SetText("zzzz") },
 		"app":       func(a *App) { a.selectedID = "blender" },
 		"component": func(a *App) { a.openDesktopEntry(entries[0], time.Now()) },
@@ -41,8 +41,16 @@ func TestPagesLayOutInEveryStyle(t *testing.T) {
 		"installed": func(a *App) { a.view = viewInstalled },
 		"updates":   func(a *App) { a.view = viewUpdates },
 		"settings":  func(a *App) { a.view = viewPreferences },
-		"tools":     func(a *App) { a.view, a.tools.client = viewTools, fakeGpk(t) },
-		"setup":     func(a *App) { a.view, a.welcome, a.welcomeStep = viewWelcome, true, 2 },
+		"tools": func(a *App) {
+			a.tools.client = fakeGpk(t)
+			a.openPrograms(kindTools, "All", "")
+		},
+		"found": func(a *App) {
+			a.tools.client = fakeGpk(t)
+			a.tools.answer = toolsAnswer{query: "blender", n: 1, found: gpk.Found{Results: []gpk.Result{{Name: "blender-tool", Source: "pacman", Description: "for blender"}}}}
+			a.openPrograms(kindAny, "All", "blender")
+		},
+		"setup": func(a *App) { a.view, a.welcome, a.welcomeStep = viewWelcome, true, 2 },
 	}
 	for _, style := range []design.Style{design.Lithic, design.Material, design.Adwaita, design.Fluent} {
 		for _, size := range []image.Point{{X: 1280, Y: 820}, {X: 760, Y: 600}} {
@@ -52,7 +60,7 @@ func TestPagesLayOutInEveryStyle(t *testing.T) {
 					files.write(t, "shell.json", "")
 					t.Setenv("LITHIC_DESIGN", style.String())
 					applyDesktop(lithicpalette.ReadDesktop())
-					a.sourceButtons, a.navButtons, a.providerButtons = map[string]*kit.Click{}, map[string]*kit.Click{}, map[string]*kit.Click{}
+					a.navButtons, a.providerButtons = map[string]*kit.Click{}, map[string]*kit.Click{}
 					a.desktopEntries = entries
 					a.reducedMotion.Value = true
 					// pictures at hand, so nothing is fetched
@@ -71,9 +79,6 @@ func TestPagesLayOutInEveryStyle(t *testing.T) {
 						ops.Reset()
 						a.layout(layout.Context{Ops: &ops, Now: time.Now(), Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(size)})
 						router.Frame(&ops)
-					}
-					if name == "sources" {
-						return // a menu lies over the page
 					}
 					var buttons []input.SemanticDesc
 					// walk keeps the innermost things to press and reports whether it met any

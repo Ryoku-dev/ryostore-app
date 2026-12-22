@@ -54,10 +54,10 @@ func TestSearchFindsItemsAppsAndCreators(t *testing.T) {
 		if theirs != len(found.creators[0].desktop) || theirs != len(found.items) {
 			t.Fatalf("from %s: %d of %d items by aethctl, who made %d", view, theirs, len(found.items), len(found.creators[0].desktop))
 		}
-		if order := found.order("aethctl"); order[0] != 2 {
+		if order := found.order("aethctl"); order[0] != 3 {
 			t.Fatalf("from %s: the creator who was named is not on top: %v", view, order)
 		}
-		if order := a.search("glasspane").order("glasspane"); order != [3]int{0, 1, 2} {
+		if order := a.search("glasspane").order("glasspane"); order != [4]int{0, 1, 2, 3} {
 			t.Fatalf("from %s: groups in the order %v", view, order)
 		}
 		if a.view != view || !a.searching() {
@@ -138,8 +138,8 @@ func TestNothingFoundSaysSo(t *testing.T) {
 	if !strings.Contains(said, `Nothing found for “zzzz”`) {
 		t.Error("the page does not say that nothing was found")
 	}
-	// the sidebar has a row for Apps and for Creators as well
-	headings := func() (n [3]int) {
+	// the sidebar has a row for Creators as well
+	headings := func() (n [4]int) {
 		for _, line := range strings.Split(w.labels(), "\n") {
 			if at := slices.Index(searchGroups[:], line); at >= 0 {
 				n[at]++
@@ -148,12 +148,12 @@ func TestNothingFoundSaysSo(t *testing.T) {
 		return n
 	}
 	none := headings()
-	if none != [3]int{0, 1, 1} {
+	if none != [4]int{0, 0, 0, 1} {
 		t.Errorf("a heading over nothing: %v", none)
 	}
 	a.query.SetText("lhenr1que")
 	w.frames()
-	if got := headings(); got != [3]int{1, 1, 2} {
+	if got := headings(); got != [4]int{1, 0, 0, 2} {
 		t.Errorf("a search that finds a creator and no apps shows the wrong headings: %v", got)
 	}
 }

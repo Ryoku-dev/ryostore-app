@@ -65,7 +65,7 @@ func (a *App) loadSetupChoices() {
 }
 
 func (a *App) finishSetup() {
-	next := state.SourceChoices{Customisations: a.setupCustom.Value, Apps: a.setupApps.Value, Nix: a.setupNix.Value, Flatpak: a.setupFlatpak.Value, Tools: a.sourceChoices().Tools, ToolsKnown: true}
+	next := state.SourceChoices{Customisations: a.setupCustom.Value, Apps: a.setupApps.Value, Nix: a.setupNix.Value, Flatpak: a.setupFlatpak.Value, Tools: a.sourceChoices().Tools && a.setupDownload, ToolsKnown: true}
 
 	previous := a.state.Data
 	a.state.Data.Sources = &next
@@ -80,9 +80,6 @@ func (a *App) finishSetup() {
 	a.status, a.statusBad = "", false
 	a.navigate(viewDiscover)
 	a.invalidateDiscoverCache()
-	if a.catalog != nil {
-		a.refreshCatalogStats()
-	}
 	if a.win != nil {
 		a.startCatalogRefresh()
 		a.win.Invalidate()

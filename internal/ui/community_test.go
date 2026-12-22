@@ -14,21 +14,10 @@ import (
 func TestAppsByRyokuDevs(t *testing.T) {
 	a := treeFixture(t)
 	a.state.Data.Sources = &state.SourceChoices{Apps: true}
-	row := func() (out treeRowSpec, ok bool) {
-		for _, f := range a.tree() {
-			for _, r := range f.rows {
-				if r.id == viewDevApps {
-					return r, true
-				}
-			}
-		}
-		return
+	a.navigate(viewDevApps)
+	if f, _, ok := a.openRow(); !ok || f.id != viewBrowse {
+		t.Fatalf("the page belongs to %q", f.id)
 	}
-	r, ok := row()
-	if !ok || r.count != 2 {
-		t.Fatalf("the sidebar says %+v", r)
-	}
-	a.openTreeRow(r)
 	for _, size := range []image.Point{{760, 2400}, {1280, 1600}} {
 		said := newStoreWindow(a, size).labels()
 		for _, words := range []string{"By Ryoku devs", "Tendril", "Valen", "View submissions by aethctl", "View submissions by dodo986", "Made by the Ryoku team"} {
@@ -61,7 +50,7 @@ func TestAppsByRyokuDevs(t *testing.T) {
 		t.Fatalf("a search does not find a community project: %+v", got)
 	}
 	a.state.Data.Sources = &state.SourceChoices{Customisations: true}
-	if _, ok := row(); ok || a.viewEnabled(viewDevApps) {
+	if a.viewEnabled(viewDevApps) {
 		t.Fatal("the page is there with apps turned off")
 	}
 }

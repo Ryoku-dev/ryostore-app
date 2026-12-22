@@ -17,6 +17,7 @@ import (
 	"gioui.org/widget"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 	"github.com/Ryoku-dev/ryostore-app/internal/readme"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
@@ -33,6 +34,7 @@ type toolPage struct {
 	name    string
 	names   []string
 	found   []gpk.Result
+	inNix   []gpk.Result // what Nixpkgs has by these names
 	chosen  int
 	looking bool
 	err     string
@@ -81,6 +83,8 @@ func (a *App) openPick(pick toolPick) {
 
 func (a *App) openTool(page *toolPage) {
 	a.dropGalleries()
+	a.toolsClient()
+	page.inNix = a.nixNamed(page.names)
 	page.looking = len(page.found) == 0
 	if at := slices.IndexFunc(page.found, func(r gpk.Result) bool { return r.Installed }); at > 0 {
 		page.chosen = at
@@ -126,6 +130,8 @@ func (a *App) findTool(page *toolPage) {
 			}
 		}
 	}
+	found = append(found, page.inNix...)
+	slices.SortStableFunc(found, byTrust)
 	a.mu.Lock()
 	a.tools.settle(found)
 	page.looking, page.found = false, found
@@ -151,7 +157,9 @@ func (a *App) detailTool(page *toolPage) {
 	if !ok {
 		return
 	}
-	if !have {
+	if !have && r.Source == nixSource {
+		detail.Homepage = r.Homepage
+	} else if !have {
 		var err error
 		if detail, err = a.tools.client.Info(context.Background(), r.Name, r.Source); err != nil {
 			detail.Homepage = r.Homepage
@@ -313,6 +321,8 @@ func toolOrigin(source string) (name, sentence string, checked bool) {
 	switch source {
 	case "pacman", "apt", "dnf", "xbps", "apk", "portage", "nix", "guix", "pkg", "pkgsrc", "macports":
 		return "Your system (" + source + ")", "From your system's own packages. Its maintainers look after them.", true
+	case nixSource, "nix-profile":
+		return "Nixpkgs", "From Nixpkgs. Its maintainers look after the packages.", true
 	case "aur":
 		return "The AUR", "Built on your computer from a recipe that another user wrote. Nobody checks it first.", false
 	case "brew", "brew-cask":
@@ -351,7 +361,7 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 	say := func(text string, ink color.NRGBA) { add(label(a.theme, 13, text, ink).Layout) }
 
 	r, found := shown.source()
-	key := "gpk:" + toolKey(r)
+	key := a.packageJob(r)
 	switch job := a.activeJob(key); {
 	case shown.looking:
 		act("install", "Looking for it…", true, false, nil)
@@ -360,7 +370,7 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 		say(choose(shown.err != "", shown.err, "None of the package managers on this computer has it. Its project says how to get it."), colors.subtle)
 	case job != nil:
 		add(func(gtx layout.Context) layout.Dimensions { return a.jobNote(gtx, job) })
-	case r.Installed:
+	case a.packageHere(r):
 		if shown.picked() {
 			say("It is on this computer. Type "+shown.pick.command()+" in a terminal to start it.", colors.bright)
 		} else {
@@ -369,6 +379,16 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 		act("remove", "Remove", false, true, func() { a.toolsRemove(r) })
 	default:
 		act("install", "Install", true, true, func() { a.toolsInstall(r) })
+	}
+	if item, _, ok := a.nixItem(r); ok && a.selected == model.DistroNixOS {
+		if at := slices.IndexFunc(item.Variants[a.selected], func(v model.Variant) bool { return v.Kind == model.ProviderNixConfig }); at >= 0 {
+			act("config", choose(a.showConfig, "Hide the lines to add", "Add it to your NixOS configuration"), false, true, func() { a.showConfig = !a.showConfig })
+			if a.showConfig {
+				add(func(gtx layout.Context) layout.Dimensions {
+					return a.nixConfigGuide(gtx, item.Variants[a.selected][at])
+				})
+			}
+		}
 	}
 	if home := toolHome(shown, r); home != "" {
 		act("site", choose(strings.HasPrefix(home, hub), "GitHub  ↗", "Website  ↗"), false, true, func() { openLink(home) })
@@ -393,7 +413,7 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 				gtx.Execute(op.InvalidateCmd{})
 			}
 			name, _, _ := toolOrigin(r.Source)
-			detail := strings.Join(slices.DeleteFunc([]string{r.Version, choose(r.Installed, "installed", ""), r.Description}, func(s string) bool { return s == "" }), " · ")
+			detail := strings.Join(slices.DeleteFunc([]string{r.Version, choose(a.packageHere(r), "installed", ""), choose(r.Name == shown.name, "", r.Name), r.Description}, func(s string) bool { return s == "" }), " · ")
 			children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				return layout.Inset{Top: unit.Dp(choose(i == 0, 8, 0))}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 					return a.choiceCard(gtx, id, click, name, detail, i == shown.chosen, true)

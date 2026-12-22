@@ -1,138 +1,569 @@
 package ui
 
 import (
+	"cmp"
+	"fmt"
 	"image"
+	"image/color"
 	"slices"
 	"strings"
 	"time"
 
-	"gioui.org/io/semantic"
+	"gioui.org/io/key"
 	"gioui.org/layout"
 	"gioui.org/op"
-	"gioui.org/op/clip"
-	"gioui.org/op/paint"
+	"gioui.org/text"
 	"gioui.org/unit"
-	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
+// The page Apps and tools is the one place to install a program. Nobody has to
+// know beforehand if it is an app or a package, or who has it: a search goes
+// through everything, and the filters are there for those who do know.
+
+const (
+	kindAny   = ""
+	kindApps  = "apps"
+	kindTools = "tools"
+	kindRyoku = "ryoku"
+)
+
+const (
+	appsTitle  = "Apps"
+	toolsTitle = "Tools and packages"
+	// how much of each a search shows before "Show all"
+	appRows  = 2
+	toolRows = 6
+)
+
+func (a *App) browseKinds() (ids, labels []string) {
+	c := a.sourceChoices()
+	add := func(on bool, id, label string) {
+		if on {
+			ids, labels = append(ids, id), append(labels, label)
+		}
+	}
+	add(true, kindAny, "Everything")
+	add(a.softwareEnabled(), kindApps, appsTitle)
+	add(c.Tools || a.nixUsable(), kindTools, toolsTitle)
+	add(c.Apps, kindRyoku, "Made for Ryoku")
+	return ids, labels
+}
+
+// appCategories are the catalogue's categories in the words of the page.
+var appCategories = []struct{ id, title string }{
+	{"All", "Every category"},
+	{"Internet", "Internet"},
+	{"Communication", "Chat and calls"},
+	{"Audio", "Music and sound"},
+	{"Video", "Video"},
+	{"Graphics", "Drawing and photos"},
+	{"Gaming", "Games"},
+	{"Office", "Office"},
+	{"Development", "Programming"},
+	{"System", "System"},
+	{"Utilities", "Small helpers"},
+}
+
+// narrowed is what the page's filters leave of a search.
+func (a *App) narrowed(p programs, kind string) (apps []model.Application, tools []toolGroup) {
+	if kind != kindTools {
+		for _, item := range p.apps {
+			if kind == kindRyoku && item.Ecosystem == nil || a.category != "All" && !slices.Contains(item.Categories, a.category) {
+				continue
+			}
+			if kinds := sourceKinds(a.source); a.source != sourceAll && !slices.ContainsFunc(kinds, func(k model.ProviderKind) bool { return hasKind(item, a.selected, k) }) &&
+				!slices.ContainsFunc(p.from[item.ID], func(r gpk.Result) bool { return r.Source == a.source }) {
+				continue
+			}
+			apps = append(apps, item)
+		}
+	}
+	if kind == kindApps || kind == kindRyoku || a.category != "All" {
+		return apps, nil
+	}
+	return apps, toolsShown(p.tools, a.source)
+}
+
+func toolsShown(groups []toolGroup, source string) []toolGroup {
+	source = choose(source == "nix-profile", nixSource, source)
+	var out []toolGroup
+	for _, g := range groups {
+		if source == sourceAll {
+			if !g.weak {
+				out = append(out, g)
+			}
+			continue
+		}
+		if only := slices.DeleteFunc(slices.Clone(g.found), func(r gpk.Result) bool { return r.Source != source }); len(only) > 0 {
+			g.found = only
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
+// setBrowse changes a filter and starts at the top of what it leaves.
+func (a *App) setBrowse(kind, category, source string) {
+	a.browseKind, a.category, a.source = kind, category, source
+	a.list.Position = layout.Position{}
+	a.motionStart = time.Now()
+	a.redraw()
+}
+
+// openPrograms opens the page on a filter, with words already typed or none.
+func (a *App) openPrograms(kind, category, words string) {
+	a.navigate(viewBrowse)
+	a.tools.search.SetText(words)
+	a.tools.shown = words
+	a.setBrowse(kind, category, sourceAll)
+}
+
 func (a *App) browse(gtx layout.Context) layout.Dimensions {
-	a.ensureDiscoverCache()
-	facts := pageFacts{count: thousands(a.discoverCount) + choose(a.discoverCount == 1, " app", " apps"), controls: []layout.Widget{a.sourcesButton, a.categoryMenu()}}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.pageHead(gtx, facts) }),
-		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return layout.Stack{}.Layout(gtx,
-				layout.Expanded(func(gtx layout.Context) layout.Dimensions {
-					gtx.Constraints.Min = gtx.Constraints.Max
-					if len(a.discoverApps) == 0 {
-						return a.empty(gtx, "No matches", "Try a different category or source.")
-					}
-					return a.appGrid(gtx, a.discoverApps)
-				}),
-				layout.Stacked(func(gtx layout.Context) layout.Dimensions {
-					if !a.sourcesOpen {
-						return layout.Dimensions{}
-					}
-					if a.sourceDismiss.Clicked(gtx) {
-						a.sourcesOpen = false
-					}
-					a.sourceDismiss.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: gtx.Constraints.Max} })
-					return a.sourcePopover(gtx)
-				}),
-			)
-		}),
-	)
-}
-
-func (a *App) sourcesButton(gtx layout.Context) layout.Dimensions {
-	if a.filtersButton.Clicked(gtx) {
-		a.sourcesOpen = !a.sourcesOpen
-		if a.sourcesOpen {
-			a.sourcePopoverMotion = gtx.Now
+	text := a.tools.search.Text()
+	if text != a.tools.shown {
+		// other words are another list
+		a.tools.shown, a.list.Position = text, layout.Position{}
+	}
+	a.askPackages(text)
+	a.loadInstalled()
+	q := strings.ToLower(strings.TrimSpace(text))
+	if q == "" && !a.sourceEnabled(a.source) {
+		a.source = sourceAll // it only has something for a search
+	}
+	found := a.programs(text)
+	for {
+		ev, ok := gtx.Event(key.Filter{Focus: &a.tools.search.Editor, Name: key.NameReturn}, key.Filter{Focus: &a.tools.search.Editor, Name: key.NameEnter})
+		if !ok {
+			break
+		}
+		if ev, ok := ev.(key.Event); ok && ev.State == key.Press {
+			a.tools.enter = q
 		}
 	}
-	return button(a.theme, &a.filtersButton, "Sources", false).Layout(gtx)
-}
-
-func (a *App) categoryMenu() layout.Widget {
-	cats := a.discoverCats
-	at := slices.IndexFunc(cats, func(cat string) bool { return strings.EqualFold(a.category, cat) })
-	if at < 0 {
-		cats, at = append(slices.Clone(cats), a.category), len(cats)
+	if a.entered(q, min(scoreRank(found.appScore), scoreRank(found.toolScore))) {
+		a.openBestProgram(found, a.browseKind)
+		gtx.Execute(op.InvalidateCmd{})
 	}
-	labels := slices.Clone(cats)
-	for i, cat := range labels {
-		if cat == "All" {
-			labels[i] = "Every category"
+
+	rows := []layout.Widget{func(gtx layout.Context) layout.Dimensions { return a.browseHead(gtx, q, found) }}
+	var grid []model.Application
+	switch {
+	case q != "":
+		rows, grid = a.foundRows(gtx, rows, q, found)
+	case a.browseKind == kindTools:
+		rows = a.toolsStart(gtx, rows, len(toolShelves))
+	case a.browseKind == kindRyoku:
+		rows = append(rows, a.sectionRows(a.ryokuSections())...)
+	case a.browseKind == kindAny && a.category == "All" && a.source == sourceAll:
+		rows = append(rows, a.sectionRows(append(a.softwareSections(), a.ryokuSections()...))...)
+		if a.packagesOn() || a.nixUsable() || len(rows) == 1 {
+			rows = a.toolsStart(gtx, rows, 2)
+		}
+	default:
+		a.ensureDiscoverCache()
+		if grid = a.discoverApps; len(grid) == 0 {
+			rows = append(rows, a.nothing("Nothing here", "Try another category or another source."))
 		}
 	}
-	return a.picker(&a.categoryPicker, 210, labels, at, func(i int) {
-		a.category = cats[i]
-		a.list.Position = layout.Position{}
-		a.motionStart = time.Now()
-	})
-}
-
-func (a *App) sourcePopover(gtx layout.Context) layout.Dimensions {
-	if !a.motionReduced() && !a.sourcePopoverMotion.IsZero() {
-		t := float32(gtx.Now.Sub(a.sourcePopoverMotion)) / float32(took(200*time.Millisecond, sharedTheme.Motion.MenuIn))
-		if t >= 1 {
-			a.sourcePopoverMotion = time.Time{}
-		} else {
-			t = max(0, t)
-			v := ease(t)
-			dy := -int(float32(gtx.Dp(10)) * (1 - v))
-			defer paint.PushOpacity(gtx.Ops, anim.EaseOutCubic(t)).Pop()
-			defer op.Offset(image.Pt(0, dy)).Push(gtx.Ops).Pop()
-			gtx.Execute(op.InvalidateCmd{})
+	cols := tileColumns(gtx)
+	return a.scrollList(gtx, &a.list, len(rows)+(len(grid)+cols-1)/cols, func(gtx layout.Context, i int) layout.Dimensions {
+		gtx.Constraints.Min.Y = 0
+		if i == 0 {
+			return rows[0](gtx) // the search stays put while the rest comes in
 		}
-	}
-	width := min(gtx.Constraints.Max.X, gtx.Dp(unit.Dp(340)))
-	gtx.Constraints.Min.X = width
-	gtx.Constraints.Max.X = width
-	gtx.Constraints.Min.Y = 0
-	a.sourceSurface.Clicked(gtx)
-	return layout.Background{}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		size := gtx.Constraints.Min
-		kit.OverlaySurface(gtx, sharedTheme, image.Rectangle{Max: size})
-		return layout.Dimensions{Size: size}
-	}, func(gtx layout.Context) layout.Dimensions {
-		return a.sourceSurface.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-			return layout.UniformInset(unit.Dp(18)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(heading(a.theme, unit.Sp(16), "Installation sources", colors.bright).Layout),
-					layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
-					layout.Rigid(a.sourceRail),
-					layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						dims := a.switchLine(gtx, &a.advanced, "Advanced sources")
-						if a.advanced.Changed() {
-							a.source = sourceAll
-							a.invalidateDiscoverCache()
-							a.refreshCatalogStats()
-						}
-						return dims
-					}),
-					layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
-					layout.Rigid(label(a.theme, unit.Sp(11), "Compatible with this system. Esc to close.", colors.subtle).Layout),
-				)
-			})
+		return a.staggerReveal(gtx, a.motionStart, i, 0, 14, 260*time.Millisecond, 40*time.Millisecond, func(gtx layout.Context) layout.Dimensions {
+			if i < len(rows) {
+				return rows[i](gtx)
+			}
+			return cellRow(gtx, cols, (i-len(rows))*cols, len(grid), func(gtx layout.Context, i int) layout.Dimensions { return a.appCard(gtx, grid[i]) })
 		})
 	})
 }
 
-// switchLine is a switch at the end of its words.
-func (a *App) switchLine(gtx layout.Context, toggle *kit.Toggle, text string) layout.Dimensions {
-	record := op.Record(gtx.Ops)
-	dims := layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-		layout.Flexed(1, label(a.theme, 13, text, colors.bright).Layout),
-		layout.Rigid(layout.Spacer{Width: 12}.Layout),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return toggle.Layout(gtx, sharedTheme) }),
+// entered is true once Return was pressed on these words and what it should open
+// is certain: a name that fits is, a guess waits for the managers.
+func (a *App) entered(q string, rank int) bool {
+	if a.tools.enter == "" {
+		return false
+	}
+	if a.tools.enter == q && rank >= 2 && a.waiting(q) {
+		return false
+	}
+	same := a.tools.enter == q
+	a.tools.enter = ""
+	return same
+}
+
+func (a *App) openBestProgram(p programs, kind string) {
+	apps, tools := a.narrowed(p, kind)
+	switch {
+	case len(tools) > 0 && (len(apps) == 0 || p.toolScore > p.appScore):
+		a.openGroup(tools[0])
+	case len(apps) > 0:
+		a.openDetail(apps[0])
+	}
+}
+
+func (a *App) nothing(title, hint string) layout.Widget {
+	return func(gtx layout.Context) layout.Dimensions {
+		gtx.Constraints = layout.Exact(image.Pt(gtx.Constraints.Max.X, gtx.Dp(260)))
+		return a.empty(gtx, title, hint)
+	}
+}
+
+func centred(w layout.Widget) layout.Widget {
+	return func(gtx layout.Context) layout.Dimensions {
+		gtx.Constraints.Min.Y = 0
+		return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints.Min.X = 0
+			return w(gtx)
+		})
+	}
+}
+
+func (a *App) said(size unit.Sp, words string, ink color.NRGBA) layout.Widget {
+	l := label(a.theme, size, words, ink)
+	l.Alignment = text.Middle
+	return centred(l.Layout)
+}
+
+const pickerWidth = unit.Dp(190)
+
+// browseHead is the title, the search, then what narrows it down.
+func (a *App) browseHead(gtx layout.Context, q string, found programs) layout.Dimensions {
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(centred(heading(a.theme, 28, "Apps and tools", colors.bright).Layout)),
+		layout.Rigid(layout.Spacer{Height: 4}.Layout),
+		layout.Rigid(a.said(14, pageSentence(viewBrowse), colors.subtle)),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Top: 20, Bottom: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return toolsColumn(gtx, 640, func(gtx layout.Context) layout.Dimensions {
+					a.tools.search.Placeholder = "Search by name or by what it does"
+					return a.tools.search.Layout(gtx, sharedTheme)
+				})
+			})
+		}),
+		layout.Rigid(centred(func(gtx layout.Context) layout.Dimensions {
+			chips := op.Record(gtx.Ops)
+			kinds := a.kindChips(gtx, q, found)
+			call := chips.Stop()
+			// room is kept for both pickers: the second comes with the results, and
+			// must not push the page down
+			axis := choose(kinds.Size.X+2*gtx.Dp(pickerWidth+10)+gtx.Dp(10) > gtx.Constraints.Max.X, layout.Vertical, layout.Horizontal)
+			parts := []layout.FlexChild{layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return layout.Inset{Right: 10, Bottom: 6}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					call.Add(gtx.Ops)
+					return kinds
+				})
+			})}
+			if pickers := a.browsePickers(q, found); len(pickers) > 0 {
+				parts = append(parts, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return controlRow(gtx, pickers) }))
+			}
+			return layout.Flex{Axis: axis, Alignment: layout.Middle}.Layout(gtx, parts...)
+		})),
+		layout.Rigid(layout.Spacer{Height: 16}.Layout),
 	)
-	call := record.Stop()
-	defer clip.Rect{Max: dims.Size}.Push(gtx.Ops).Pop()
-	semantic.LabelOp(text).Add(gtx.Ops)
-	call.Add(gtx.Ops)
-	return dims
+}
+
+func (a *App) kindChips(gtx layout.Context, q string, found programs) layout.Dimensions {
+	ids, labels := a.browseKinds()
+	var counts []int
+	if q != "" {
+		for _, id := range ids {
+			apps, tools := a.narrowed(found, id)
+			counts = append(counts, len(apps)+len(tools))
+		}
+	}
+	return a.choiceChips(gtx, "programs", labels, counts, max(0, slices.Index(ids, a.browseKind)), func(i int) {
+		// what belongs to one kind does not follow to another
+		keep := ids[i] == kindAny || ids[i] == kindApps
+		a.setBrowse(ids[i], choose(keep, a.category, "All"), choose(keep || q != "", a.source, sourceAll))
+	})
+}
+
+// browsePickers are the categories, which only apps have, and the sources that
+// have something to show.
+func (a *App) browsePickers(q string, found programs) []layout.Widget {
+	var out []layout.Widget
+	if a.browseKind == kindAny && a.softwareEnabled() || a.browseKind == kindApps {
+		titles := make([]string, len(appCategories))
+		at := 0
+		for i, c := range appCategories {
+			if titles[i] = c.title; c.id == a.category {
+				at = i
+			}
+		}
+		out = append(out, a.picker(&a.categoryPicker, pickerWidth, titles, at, func(i int) { a.setBrowse(a.browseKind, appCategories[i].id, a.source) }))
+	}
+	if a.browseKind == kindRyoku || a.browseKind == kindTools && q == "" {
+		return out
+	}
+	ids, names := a.browseSources(q, found)
+	if len(ids) > 2 || a.source != sourceAll {
+		out = append(out, a.picker(&a.sourcePicker, pickerWidth, names, max(0, slices.Index(ids, a.source)), func(i int) { a.setBrowse(a.browseKind, a.category, ids[i]) }))
+	}
+	return out
+}
+
+func (a *App) browseSources(q string, found programs) (ids, names []string) {
+	add := func(id, name string) {
+		if !slices.Contains(ids, id) {
+			ids, names = append(ids, id), append(names, name)
+		}
+	}
+	add(sourceAll, "From anywhere")
+	if a.sourceChoices().Flatpak {
+		add("flatpak", "Flathub")
+	}
+	if a.nixUsable() {
+		add("nix-profile", "Nixpkgs")
+	}
+	if q != "" {
+		var from []string
+		list := func(found []gpk.Result) {
+			for _, r := range found {
+				if r.Source != nixSource && !slices.Contains(from, r.Source) {
+					from = append(from, r.Source)
+				}
+			}
+		}
+		for _, found := range found.from {
+			list(found)
+		}
+		for _, g := range found.tools {
+			list(g.found)
+		}
+		slices.SortFunc(from, func(x, y string) int {
+			return cmp.Or(sourceTrust(x)-sourceTrust(y), strings.Compare(x, y))
+		})
+		for _, source := range from {
+			name, _, _ := toolOrigin(source)
+			add(source, name)
+		}
+	}
+	if a.source != sourceAll {
+		name, _, _ := toolOrigin(a.source)
+		add(a.source, name) // nothing from it this time, but it is what was chosen
+	}
+	return ids, names
+}
+
+// foundRows are the results of a search: what was typed most likely first.
+func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, found programs) ([]layout.Widget, []model.Application) {
+	apps, tools := a.narrowed(found, a.browseKind)
+	waiting := a.waiting(q) && a.browseKind != kindApps && a.browseKind != kindRyoku && a.category == "All"
+	filtered := a.browseKind != kindAny || a.category != "All" || a.source != sourceAll
+	cols := tileColumns(gtx)
+	quiet := func(text string, action string, do func()) {
+		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Top: 4, Bottom: 12}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				words := label(a.theme, 13, text, colors.subtle)
+				if action == "" {
+					return words.Layout(gtx)
+				}
+				press := a.managementControl("browse", action)
+				if press.Clicked(gtx) {
+					do()
+					gtx.Execute(op.InvalidateCmd{})
+				}
+				return layout.Flex{Alignment: layout.Middle}.Layout(gtx, layout.Rigid(words.Layout), layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(a.theme, press, action, false)))
+			})
+		})
+	}
+	head := func(title string, n int) {
+		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Top: 6, Bottom: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return a.ruledSectionHead(gtx, title, choose(n > 0, thousands(n), ""))
+			})
+		})
+	}
+	all := func(id string, n int, kind string) {
+		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+			press := a.desktopPlaque("browse-all:" + id)
+			if press.Clicked(gtx) {
+				a.setBrowse(kind, a.category, a.source)
+				gtx.Execute(op.InvalidateCmd{})
+			}
+			return layout.Inset{Bottom: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return layout.W.Layout(gtx, button(a.theme, press, "Show all "+thousands(n), false).Layout)
+			})
+		})
+	}
+	cards := func(apps []model.Application) {
+		for start := 0; start < len(apps); start += cols {
+			rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+				return cellRow(gtx, cols, start, len(apps), func(gtx layout.Context, i int) layout.Dimensions { return a.appCard(gtx, apps[i]) })
+			})
+		}
+	}
+
+	near := false
+	if rank := min(scoreRank(found.appScore), scoreRank(found.toolScore)); rank > 0 && !filtered {
+		if others := a.inPlaceOf(q); len(others) > 0 {
+			head("In place of "+strings.TrimSpace(a.tools.search.Text()), 0)
+			cards(others)
+			apps = slices.DeleteFunc(slices.Clone(apps), func(x model.Application) bool {
+				return slices.ContainsFunc(others, func(y model.Application) bool { return x.ID == y.ID })
+			})
+		} else if rank > 1 && !waiting && a.catalog != nil {
+			if app, ok := a.catalog.Near(q, a.offered); ok {
+				near = true
+				head("Did you mean "+app.Name+"?", 0)
+				cards([]model.Application{app})
+				quiet("Nothing is called “"+strings.TrimSpace(a.tools.search.Text())+"”.", "Search for "+app.Name, func() { a.tools.search.SetText(app.Name) })
+			}
+		}
+	}
+
+	below := len(tools) > 0 || waiting // or the apps have the page to themselves
+	if !below && len(apps) > 0 {
+		a.browseNotes(q, found, quiet)
+	}
+	var grid []model.Application
+	showApps := func() {
+		switch n := appRows * cols; {
+		case len(apps) == 0:
+			return
+		case !below:
+			grid = apps
+			head(appsTitle, len(apps))
+		default:
+			head(appsTitle, len(apps))
+			cards(apps[:min(n, len(apps))])
+			if len(apps) > n {
+				all("apps", len(apps), kindApps)
+			}
+		}
+	}
+	showTools := func() {
+		if !below {
+			return
+		}
+		head(toolsTitle, len(tools))
+		shown := tools
+		if a.browseKind == kindAny && len(apps) > 0 {
+			shown = tools[:min(toolRows, len(tools))]
+		}
+		for _, g := range shown {
+			rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+				return layout.Inset{Bottom: 10}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.toolsRow(gtx, g) })
+			})
+		}
+		if waiting {
+			rows = append(rows, a.toolsWorking)
+		}
+		if len(shown) < len(tools) {
+			all("tools", len(tools), kindTools)
+		}
+	}
+	if found.toolScore > found.appScore {
+		showTools()
+		showApps()
+	} else {
+		showApps()
+		showTools()
+	}
+	switch {
+	case below:
+		a.browseNotes(q, found, quiet)
+	case len(apps) > 0 || near:
+	case filtered:
+		rows = append(rows, a.nothing("Nothing found with these filters", "It may be there without them."), centred(func(gtx layout.Context) layout.Dimensions {
+			press := a.managementControl("browse", "Show everything")
+			if press.Clicked(gtx) {
+				a.setBrowse(kindAny, "All", sourceAll)
+				gtx.Execute(op.InvalidateCmd{})
+			}
+			return button(a.theme, press, "Show everything", true).Layout(gtx)
+		}))
+	default:
+		rows = append(rows, a.nothing("Nothing found for “"+strings.TrimSpace(a.tools.search.Text())+"”", "Try a shorter word, or a word for what it should do."))
+		a.browseNotes(q, found, quiet)
+	}
+	return rows, grid
+}
+
+// browseNotes say what a search could not look through.
+func (a *App) browseNotes(q string, found programs, say func(text, action string, do func())) {
+	if a.browseKind == kindApps || a.browseKind == kindRyoku {
+		return
+	}
+	a.mu.RLock()
+	answer := a.tools.answer
+	a.mu.RUnlock()
+	switch {
+	case a.sourceChoices().Tools && !a.packagesOn():
+		say("Your system's own packages were not searched: GlazePKG is not installed.", "", nil)
+	case answer.query == q && answer.err != "":
+		say("Your package managers did not answer, so what they have is missing here.", "", nil)
+	case answer.query == q && len(answer.found.Unreachable) > 0:
+		say(silent(answer.found.Unreachable), "", nil)
+	}
+	if found.needNix > 0 {
+		say(fmt.Sprintf("Nixpkgs has %s more, but Nix is not installed.", thousands(found.needNix)), "Open Settings", func() { a.navigate(viewPreferences) })
+	}
+}
+
+func (a *App) sectionRows(sections []discoverSection) []layout.Widget {
+	var rows []layout.Widget
+	for _, s := range sections {
+		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Bottom: 22}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.section(gtx, s, 0, 0) })
+		})
+	}
+	return rows
+}
+
+// softwareSections are shelves of apps chosen by hand.
+func (a *App) softwareSections() []discoverSection {
+	var out []discoverSection
+	for _, spec := range []struct {
+		id, title, category, all string
+		ids                      []string
+	}{
+		{"everyday", "For every day", "All", "apps", []string{"firefox", "libreoffice", "md.obsidian.Obsidian", "thunderbird", "com.vscodium.codium", "dev.zed.Zed"}},
+		{"creative", "Make something", "Graphics", "drawing and photos", []string{"krita", "inkscape", "kdenlive", "obs-studio", "audacity", "io.github.mifi.losslesscut"}},
+		{"gaming", "Play", "Gaming", "games", []string{"com.valvesoftware.Steam", "net.lutris.Lutris", "com.heroicgameslauncher.hgl", "com.usebottles.bottles", "org.prismlauncher.PrismLauncher", "godot"}},
+	} {
+		if apps := a.curatedApps(spec.ids); len(apps) > 0 {
+			out = append(out, discoverSection{id: spec.id, title: spec.title,
+				build: func(gtx layout.Context) layout.Dimensions { return a.appTiles(gtx, apps) },
+				all:   spec.all, open: func() { a.openPrograms(kindApps, spec.category, "") }})
+		}
+	}
+	return out
+}
+
+// ryokuSections are what the team makes, together and on their own.
+func (a *App) ryokuSections() []discoverSection {
+	var out []discoverSection
+	if apps := a.officialShowcaseApps(); len(apps) > 0 {
+		out = append(out, discoverSection{id: "ryoku", title: "Made for Ryoku", build: func(gtx layout.Context) layout.Dimensions { return a.appTiles(gtx, apps) }})
+	}
+	if apps := a.curatedApps(communityApps); len(apps) > 0 {
+		out = append(out, a.devSection(apps))
+	}
+	return out
+}
+
+func (a *App) devSection(apps []model.Application) discoverSection {
+	return discoverSection{"devs", "By Ryoku devs", func(gtx layout.Context) layout.Dimensions {
+		return cellGrid(gtx, max(1, min(2, gtx.Constraints.Max.X/gtx.Dp(420))), len(apps), func(gtx layout.Context, i int) layout.Dimensions { return a.devAppTile(gtx, apps[i]) })
+	}, "apps by Ryoku devs", func() { a.navigate(viewDevApps) }}
+}
+
+func (a *App) toolsWorking(gtx layout.Context) layout.Dimensions {
+	return layout.Inset{Top: 4, Bottom: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return kit.Working{Active: true, Size: 22}.Layout(gtx, sharedTheme)
+			}),
+			layout.Rigid(layout.Spacer{Width: 12}.Layout),
+			layout.Rigid(label(a.theme, 13, "Looking through your package managers", colors.subtle).Layout),
+		)
+	})
 }

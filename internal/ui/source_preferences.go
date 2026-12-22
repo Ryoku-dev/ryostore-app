@@ -26,10 +26,10 @@ func (a *App) viewEnabled(view string) bool {
 		return a.marketplaceEnabled()
 	case view == viewDevApps:
 		return len(a.curatedApps(communityApps)) > 0
-	case view == viewBrowse || view == viewInstalled:
+	case view == viewBrowse:
+		return a.softwareEnabled() || a.sourceChoices().Tools
+	case view == viewInstalled:
 		return a.softwareEnabled()
-	case view == viewTools:
-		return a.sourceChoices().Tools
 	case view == viewUpdates:
 		return a.marketplaceEnabled()
 	case view == viewCreators:
@@ -45,7 +45,7 @@ func (a *App) viewEnabled(view string) bool {
 func (a *App) sourceEnabled(source string) bool {
 	for _, s := range a.visibleSources() {
 		if s.ID == source {
-			return a.softwareEnabled()
+			return true
 		}
 	}
 	return false
@@ -104,7 +104,6 @@ func (a *App) saveSourceChoices(next state.SourceChoices) bool {
 	a.promoIndex, a.promoFrom = 0, 0
 	a.promoDeadline, a.promoStart = time.Time{}, time.Time{}
 	a.variantSelection = nil
-	a.sourcesOpen = false
 	a.selectedID, a.desktopSelected, a.creatorSelected = "", "", ""
 	a.navigationList.Position = layout.Position{}
 	a.storefrontList.Position = layout.Position{}
@@ -114,9 +113,6 @@ func (a *App) saveSourceChoices(next state.SourceChoices) bool {
 	} else if !a.sourceEnabled(a.source) {
 		a.source = sourceAll
 		a.category = "All"
-	}
-	if a.catalog != nil {
-		a.refreshCatalogStats()
 	}
 	if a.win != nil {
 		if next.Apps || next.Nix {

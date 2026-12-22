@@ -11,6 +11,7 @@ import (
 	"gioui.org/op/paint"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
 	"github.com/Ryoku-dev/ryostore-app/internal/provider"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
@@ -139,7 +140,9 @@ func (a *App) appFacts(item model.Application, selected int) []kit.Fact {
 			facts = append(facts, kit.Fact{Label: "Reported installs", Value: formatCount(int(n-n%5)) + "+"})
 		}
 	}
-	if variants := item.Variants[a.selected]; selected >= 0 && selected < len(variants) {
+	if pack, ok := a.chosenPack(item, selected); ok {
+		facts = append(facts, toolFacts(pack, gpk.Detail{})...)
+	} else if variants := item.Variants[a.selected]; selected >= 0 && selected < len(variants) {
 		v := variants[selected]
 		if v.Version != "" {
 			facts = append(facts, kit.Fact{Label: "Version", Value: v.Version, Mono: engraved()})
@@ -156,7 +159,12 @@ func (a *App) appFacts(item model.Application, selected int) []kit.Fact {
 // appBuy is what can be done with an app: its buttons, then where it comes from
 // when there is a choice.
 func (a *App) appBuy(gtx layout.Context, item model.Application, selected int) layout.Dimensions {
-	if j := a.activeJob(item.ID); j != nil {
+	pack, packed := a.chosenPack(item, selected)
+	job := item.ID
+	if packed {
+		job = a.packageJob(pack)
+	}
+	if j := a.activeJob(job); j != nil {
 		return a.jobNote(gtx, j)
 	}
 	variants := item.Variants[a.selected]
@@ -188,6 +196,13 @@ func (a *App) appBuy(gtx layout.Context, item model.Application, selected int) l
 
 	fits := selected >= 0 && selected < len(variants)
 	switch {
+	case packed && a.packageHere(pack):
+		if command, ok := launchCommand(item, model.Variant{Kind: model.ProviderPacman, Package: pack.Name}); ok {
+			act(control("open"), "Open", true, true, func() { a.launchApplication(item.Name, command) })
+		}
+		act(control("remove"), "Remove", false, true, func() { a.toolsRemove(pack) })
+	case packed:
+		act(&a.actionButton, "Install", true, true, func() { a.toolsInstall(pack) })
 	case !fits:
 		if item.Ecosystem != nil && item.Ecosystem.Independent && len(variants) > 0 {
 			say("Install Nix from the store's Settings first, then come back here.")
@@ -218,10 +233,16 @@ func (a *App) appBuy(gtx layout.Context, item model.Application, selected int) l
 		act(&a.actionButton, "Install", true, true, func() { a.changeApp(item, selected, provider.Install) })
 	}
 	site(false)
-	if j := a.jobFor(item.ID); j != nil && j.state == jobFailed {
+	if j := a.jobFor(job); j != nil && j.state == jobFailed {
 		add(label(a.theme, 13, a.jobText(j)+". "+transactionError(j.err, j.output), colors.bad).Layout)
 	}
-	if fits {
+	if packed {
+		if _, sentence, checked := toolOrigin(pack.Source); checked {
+			say(sentence)
+		} else {
+			add(func(gtx layout.Context) layout.Dimensions { return a.outsideNote(gtx, sentence) })
+		}
+	} else if fits {
 		say(variants[selected].Notes)
 	}
 	if !a.teamApp(item) {
@@ -233,11 +254,37 @@ func (a *App) appBuy(gtx layout.Context, item model.Application, selected int) l
 			from = append(from, i)
 		}
 	}
-	if len(from) > 1 {
+	packs := a.packsOf(item)
+	// what cannot be used here is only listed when nothing else can
+	if usable := slices.DeleteFunc(slices.Clone(from), func(i int) bool {
+		return !a.methodAvailable(variants[i]) && variants[i].Kind == model.ProviderNixProfile
+	}); len(usable)+len(packs) > 0 {
+		from = usable
+	}
+	if len(from)+len(packs) > 1 {
 		add(label(a.theme, 12, "Where to get it", colors.subtle).Layout)
 		for _, i := range from {
 			children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Inset{Top: choose(i == from[0], layout.Inset{Top: 8}.Top, 0)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.methodOption(gtx, item, i, i == selected) })
+				return layout.Inset{Top: choose(i == from[0], layout.Inset{Top: 8}.Top, 0)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return a.methodOption(gtx, item, i, !packed && i == selected)
+				})
+			}))
+		}
+		for i, r := range packs {
+			id := "pack:" + item.ID + ":" + toolKey(r)
+			click := a.desktopClickable(id)
+			if click.Clicked(gtx) {
+				a.choosePack(item, toolKey(r))
+				a.showConfig = false
+				gtx.Execute(op.InvalidateCmd{})
+			}
+			name, _, _ := toolOrigin(r.Source)
+			detail := choose(r.Source == "aur", "Built on your computer. Nobody checks it first.", "Part of your system. Asks for your password.")
+			detail = strings.Join(slices.DeleteFunc([]string{r.Version, choose(r.Installed, "installed", ""), detail}, func(s string) bool { return s == "" }), " · ")
+			children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return layout.Inset{Top: choose(i == 0 && len(from) == 0, layout.Inset{Top: 8}.Top, 0)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return a.choiceCard(gtx, id, click, name, detail, packed && toolKey(r) == toolKey(pack), true)
+				})
 			}))
 		}
 	}
@@ -265,6 +312,9 @@ func (a *App) openDetail(item model.Application) {
 		a.variantSelection = map[string]int{}
 	}
 	a.variantSelection[item.ID] = a.preferredVariant(item)
+	delete(a.packChosen, item.ID)
+	a.loadInstalled()
+	a.findPacks(item)
 	a.showConfig = false
 	a.detailList.Position = layout.Position{}
 	a.inspect(item)

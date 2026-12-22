@@ -85,7 +85,7 @@ func TestTheTreeFollowsTheSources(t *testing.T) {
 				t.Fatalf("%d folders with every source off", len(folders))
 			}
 			for _, f := range folders {
-				if f.id != viewDiscover && f.id != viewCreators && len(f.rows) == 0 {
+				if f.id != viewDiscover && f.id != viewCreators && f.id != viewBrowse && len(f.rows) == 0 {
 					t.Errorf("%s is empty", f.id)
 				}
 				for _, r := range f.rows {

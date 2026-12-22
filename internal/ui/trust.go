@@ -225,11 +225,6 @@ func (a *App) appQuestion(item model.Application, plan provider.Plan) string {
 	if !catalog.CommunityVariant(plan.Variant) {
 		lines = append(lines, plan.Warnings...)
 	}
-	if a.advanced.Value {
-		for _, step := range plan.Steps {
-			lines = append(lines, "• "+step.Title+choose(step.Elevated, " (as administrator)", ""))
-		}
-	}
 	return strings.Join(lines, "\n\n")
 }
 

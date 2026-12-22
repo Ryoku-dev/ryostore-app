@@ -15,10 +15,9 @@ type treeFolder struct {
 }
 
 type treeRowSpec struct {
-	id, view, title  string
-	source, category string // for the rows that open viewBrowse
-	count            int    // -1 hides it
-	lit              bool   // the count asks for something
+	id, view, title string
+	count           int  // -1 hides it
+	lit             bool // the count asks for something
 }
 
 // Where each desktop category lives; Bundles is a folder of its own. A category of the catalogue that is in
@@ -52,29 +51,8 @@ func (a *App) tree() []treeFolder {
 		add("look", "04", "Look", "外観", a.categoryRows(lookCategories))
 		add("panels", "05", "Panels", "盤面", a.categoryRows(panelCategories))
 	}
-	var apps []treeRowSpec
-	app := func(on bool, id, title, source, category string) {
-		if on {
-			apps = append(apps, treeRowSpec{id: "software:" + id, view: viewBrowse, title: title, source: source, category: category, count: -1})
-		}
-	}
-	app(choices.Apps, "apps", "Ryoku apps", "nix-flake", "All")
-	if n := len(a.curatedApps(communityApps)); n > 0 {
-		apps = append(apps, treeRowSpec{id: viewDevApps, view: viewDevApps, title: "By Ryoku devs", count: n})
-	}
-	app(choices.Nix, "nix", "Nixpkgs", "nix-profile", "All")
-	app(choices.Flatpak, "flatpak", "Flatpak", "flatpak", "All")
-	// Ryoku's own apps have no such categories, so these wait for a big source
-	big := choices.Nix || choices.Flatpak
-	app(big, "creative", "Creative", sourceAll, "Graphics")
-	app(big, "gaming", "Gaming", sourceAll, "Gaming")
-	app(big, "development", "Development", sourceAll, "Development")
-	add("apps", "06", "Apps", "応用", apps)
-
-	libraryNumeral := "07"
-	if a.sourceChoices().Tools {
-		folders = append(folders, treeFolder{id: viewTools, numeral: "07", title: "Tools", gloss: "道具"})
-		libraryNumeral = "08"
+	if a.viewEnabled(viewBrowse) {
+		folders = append(folders, treeFolder{id: viewBrowse, numeral: "06", title: "Apps & tools", gloss: "応用"})
 	}
 
 	installed := 0
@@ -93,7 +71,7 @@ func (a *App) tree() []treeFolder {
 		busy := a.activeJobs()
 		library = append(library, treeRowSpec{id: viewDownloads, view: viewDownloads, title: "Downloads", count: orHidden(busy), lit: busy > 0})
 	}
-	add("library", libraryNumeral, "Library", "書庫", library)
+	add("library", "07", "Library", "書庫", library)
 	return folders
 }
 
@@ -163,7 +141,7 @@ func (a *App) openRow() (treeFolder, treeRowSpec, bool) { return a.openRowOf(a.t
 
 func (a *App) openRowOf(folders []treeFolder) (treeFolder, treeRowSpec, bool) {
 	for _, f := range folders {
-		if f.id == a.view && len(f.rows) == 0 {
+		if len(f.rows) == 0 && (f.id == a.view || f.id == viewBrowse && a.view == viewDevApps) {
 			return f, treeRowSpec{id: f.id, view: f.id, title: f.title, count: -1}, true
 		}
 		for _, r := range f.rows {
@@ -176,11 +154,6 @@ func (a *App) openRowOf(folders []treeFolder) (treeFolder, treeRowSpec, bool) {
 }
 
 func (a *App) showsRow(r treeRowSpec) bool {
-	switch r.view {
-	case viewBrowse:
-		// a source's row stays chosen while its categories are looked through
-		return a.view == viewBrowse && a.source == r.source && (r.source != sourceAll || a.category == r.category)
-	}
 	return a.view == r.view || r.id == viewInstalled && (a.view == viewInstalled || a.view == desktopPrefix+"installed")
 }
 
@@ -196,9 +169,6 @@ func (a *App) installedPage() string {
 
 func (a *App) openTreeRow(r treeRowSpec) {
 	a.navigate(r.view)
-	if r.view == viewBrowse {
-		a.source, a.category = r.source, r.category
-	}
 	a.followPage()
 }
 

@@ -97,7 +97,7 @@ func (a *App) appCardButton(gtx layout.Context, item model.Application, get *kit
 		return a.jobMark(gtx, j, 92)
 	}
 	update := slices.IndexFunc(a.updates, func(u service.Update) bool { return u.App.ID == item.ID && a.installedSourceEnabled(u.Installed) })
-	action := choose(update >= 0, cardUpdate, choose(a.appInstalled(item.ID), cardInstalled, cardGet))
+	action := choose(update >= 0, cardUpdate, choose(a.appHere(item), cardInstalled, cardGet))
 	if item.Ecosystem != nil && !item.Supports(a.selected) {
 		l := label(a.theme, 12, item.Ecosystem.Status, colors.subtle)
 		return l.Layout(gtx)

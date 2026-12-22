@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -25,6 +26,7 @@ type Catalog struct {
 	byProvider     map[string]int
 	byName         map[string]map[int]struct{}
 	byPortableRepo map[string]map[int]struct{}
+	byAlias        map[string]map[int]struct{} // what a system may call an app's package
 	curated        map[string]bool
 }
 
@@ -38,7 +40,7 @@ func Load() (*Catalog, error) {
 	c := &Catalog{
 		apps: apps, searchText: make([]string, len(apps)), searchName: make([]string, len(apps)), providerMasks: make([]uint16, len(apps)),
 		byID: make(map[string]int, len(apps)), byProvider: map[string]int{},
-		byName: map[string]map[int]struct{}{}, byPortableRepo: map[string]map[int]struct{}{}, curated: map[string]bool{},
+		byName: map[string]map[int]struct{}{}, byPortableRepo: map[string]map[int]struct{}{}, byAlias: map[string]map[int]struct{}{}, curated: map[string]bool{},
 	}
 	for i := range apps {
 		if apps[i].ID == "" || apps[i].Name == "" {
@@ -52,7 +54,7 @@ func Load() (*Catalog, error) {
 		}
 		c.byID[apps[i].ID] = i
 		c.curated[apps[i].ID] = true
-		c.searchText[i] = apps[i].SearchText()
+		c.searchText[i] = textOf(apps[i])
 		c.searchName[i] = strings.ToLower(apps[i].Name)
 		c.providerMasks[i] = applicationProviderMask(apps[i])
 		c.indexApplication(i, apps[i])
@@ -148,11 +150,16 @@ func (c *Catalog) Merge(apps []model.Application) int {
 		if app.ID == "" || app.Name == "" {
 			continue
 		}
+		packaged := strings.HasPrefix(app.ID, "native:") || strings.HasPrefix(app.ID, "nixpkgs:")
 		if index, ok := c.matchProvider(app); ok {
-			c.setApplication(index, mergeApplication(c.apps[index], app))
+			merge := mergeApplication
+			if packaged && c.apps[index].ID != app.ID {
+				merge = mergeProviderApplication // the app knows its own name best
+			}
+			c.setApplication(index, merge(c.apps[index], app))
 			continue
 		}
-		if strings.HasPrefix(app.ID, "native:") || strings.HasPrefix(app.ID, "nixpkgs:") {
+		if packaged {
 			if index, ok := c.matchName(app.Name); ok {
 				c.setApplication(index, mergeProviderApplication(c.apps[index], app))
 				continue
@@ -179,7 +186,7 @@ func (c *Catalog) Merge(apps []model.Application) int {
 		}
 		index := len(c.apps)
 		c.apps = append(c.apps, app)
-		c.searchText = append(c.searchText, app.SearchText())
+		c.searchText = append(c.searchText, textOf(app))
 		c.searchName = append(c.searchName, strings.ToLower(app.Name))
 		c.providerMasks = append(c.providerMasks, applicationProviderMask(app))
 		c.byID[app.ID] = index
@@ -376,6 +383,7 @@ func (c *Catalog) browse(d model.Distro, query, category string, providers []mod
 	defer c.mu.RUnlock()
 	q := strings.ToLower(strings.TrimSpace(query))
 	cat := strings.ToLower(strings.TrimSpace(category))
+	words := QueryWords(q)
 	wanted := providersMask(providers)
 	if providers != nil && wanted == 0 {
 		return BrowseResult{Categories: []string{"All"}}
@@ -414,8 +422,17 @@ func (c *Catalog) browse(d model.Distro, query, category string, providers []mod
 		for _, name := range app.Categories {
 			seenCategories[name] = struct{}{}
 		}
-		if q != "" && !strings.Contains(c.searchText[i], q) {
-			continue
+		score := 0
+		if q != "" {
+			// the text is looked through first, for most apps end there
+			if slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(c.searchText[i], word) }) {
+				if !strings.Contains(c.searchText[i], q) {
+					continue
+				}
+			}
+			if score = ScoreApp(q, words, app); score == 0 {
+				continue
+			}
 		}
 		if cat != "" && cat != "all" && !hasCategory(app.Categories, cat) {
 			continue
@@ -427,11 +444,7 @@ func (c *Catalog) browse(d model.Distro, query, category string, providers []mod
 			}
 			continue
 		}
-		candidate := browseMatch{
-			app:   app,
-			name:  c.searchName[i],
-			score: searchScoreName(c.searchName[i], q, c.curated[app.ID]),
-		}
+		candidate := browseMatch{app: app, at: i, score: score}
 		if len(matches) < searchResultLimit {
 			matches = append(matches, candidate)
 			if len(matches) == searchResultLimit {
@@ -460,7 +473,7 @@ func (c *Catalog) browse(d model.Distro, query, category string, providers []mod
 
 type browseMatch struct {
 	app   model.Application
-	name  string
+	at    int
 	score int
 }
 
@@ -471,7 +484,7 @@ func (h browseHeap) Less(i, j int) bool {
 	if h[i].score != h[j].score {
 		return h[i].score < h[j].score
 	}
-	return h[i].name > h[j].name
+	return h[i].at > h[j].at
 }
 func (h browseHeap) Swap(i, j int)   { h[i], h[j] = h[j], h[i] }
 func (h *browseHeap) Push(value any) { *h = append(*h, value.(browseMatch)) }
@@ -483,11 +496,13 @@ func (h *browseHeap) Pop() any {
 	return value
 }
 
+// betterBrowseMatch settles a tie by the catalogue's order: Flathub lists what
+// most people use first.
 func betterBrowseMatch(a, b browseMatch) bool {
 	if a.score != b.score {
 		return a.score > b.score
 	}
-	return a.name < b.name
+	return a.at < b.at
 }
 
 func (c *Catalog) ProviderCounts() (int, map[model.ProviderKind]int) {
@@ -599,7 +614,7 @@ func (c *Catalog) ensureIndexes() {
 	if len(c.searchText) != len(c.apps) {
 		c.searchText = make([]string, len(c.apps))
 		for i, app := range c.apps {
-			c.searchText[i] = app.SearchText()
+			c.searchText[i] = textOf(app)
 		}
 	}
 	if len(c.searchName) != len(c.apps) {
@@ -614,11 +629,12 @@ func (c *Catalog) ensureIndexes() {
 			c.providerMasks[i] = applicationProviderMask(app)
 		}
 	}
-	if c.byName != nil && c.byPortableRepo != nil {
+	if c.byName != nil && c.byPortableRepo != nil && c.byAlias != nil {
 		return
 	}
 	c.byName = map[string]map[int]struct{}{}
 	c.byPortableRepo = map[string]map[int]struct{}{}
+	c.byAlias = map[string]map[int]struct{}{}
 	for i, app := range c.apps {
 		c.indexApplication(i, app)
 	}
@@ -629,6 +645,11 @@ func (c *Catalog) indexApplication(index int, app model.Application) {
 	addIndex(c.byName, identityName(app.Name), index)
 	for repo := range portableRepos(app) {
 		addIndex(c.byPortableRepo, repo, index)
+	}
+	if flathubID(app) != "" {
+		for _, name := range PackageNames(app) {
+			addIndex(c.byAlias, identityName(name), index)
+		}
 	}
 }
 
@@ -645,12 +666,15 @@ func (c *Catalog) unindexApplication(index int, app model.Application) {
 	for repo := range portableRepos(app) {
 		removeIndex(c.byPortableRepo, repo, index)
 	}
+	for _, name := range PackageNames(app) {
+		removeIndex(c.byAlias, identityName(name), index)
+	}
 }
 
 func (c *Catalog) setApplication(index int, app model.Application) {
 	c.unindexApplication(index, c.apps[index])
 	c.apps[index] = app
-	c.searchText[index] = app.SearchText()
+	c.searchText[index] = textOf(app)
 	c.searchName[index] = strings.ToLower(app.Name)
 	c.providerMasks[index] = applicationProviderMask(app)
 	c.indexApplication(index, app)

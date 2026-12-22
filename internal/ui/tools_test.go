@@ -21,7 +21,7 @@ const toolsFakeGpk = `#!/bin/sh
 dir=$(dirname "$0")
 case "$1" in
 managers)
-  echo '{"gpk_version":"v0.7.0","schema":1,"data":[{"name":"pacman","available":true,"count":10},{"name":"pip","available":true,"count":5}]}' ;;
+  echo '{"gpk_version":"v0.7.0","schema":1,"data":[{"name":"pacman","available":true,"count":10},{"name":"aur","available":true,"count":1},{"name":"pip","available":true,"count":5}]}' ;;
 search)
   if [ -f "$dir/installed" ]; then inst=true; else inst=false; fi
   echo '{"gpk_version":"v0.7.0","schema":1,"data":[{"name":"ripgrep","version":"16.0.0-1","source":"pacman","description":"fast grep","installed":'$inst'},{"name":"ripgrep","version":"0.1","source":"pip","description":"a wrapper","installed":false},{"name":"ripgrep-all","version":"2","source":"pacman","description":"greps more","installed":false}],"unreachable":["aur"]}' ;;
@@ -60,28 +60,13 @@ func toolsFixture(t *testing.T) (*App, *storeWindow) {
 
 func TestToolsPageSearchesAndInstallsThroughGpk(t *testing.T) {
 	a, w := toolsFixture(t)
-	a.navigate(viewTools)
+	a.navigate(viewBrowse)
 	w.frames()
-	if _, ok := w.find("Tools"); !ok {
-		t.Fatal("the rail has no Tools folder")
+	if _, ok := w.find("Apps & tools"); !ok {
+		t.Fatal("the rail has no page for programs")
 	}
-	// the manager chips arrive from their own goroutine
-	time.Sleep(120 * time.Millisecond)
-	w.frames()
-	if said := w.labels(); !strings.Contains(said, "pacman") || !strings.Contains(said, "pip") {
-		t.Fatalf("every detected manager belongs here, said: %s", said)
-	}
-
 	a.tools.search.SetText("ripgrep")
-	w.frames()
-	time.Sleep(320 * time.Millisecond)
-	w.frames()
-	if said := w.labels(); !strings.Contains(said, "ripgrep") || !strings.Contains(said, "16.0.0-1") {
-		t.Fatalf("the result never rendered, said: %s", said)
-	}
-	w.frames()
-
-	w.frames()
+	waitFor(t, w, "16.0.0-1")
 	w.click(t, "Get")
 	if !a.asking.Dialog.Open || len(a.jobs) != 0 {
 		t.Fatalf("install must ask first: open %v, jobs %d", a.asking.Dialog.Open, len(a.jobs))
@@ -96,30 +81,24 @@ func TestToolsPageSearchesAndInstallsThroughGpk(t *testing.T) {
 		t.Fatalf("the fake install failed: %v", a.jobs[0].err)
 	}
 	// the refreshed search sees the new installed state
-	time.Sleep(320 * time.Millisecond)
-	w.frames()
-	if _, ok := w.find("Remove"); !ok {
-		t.Fatalf("after install the row offers Remove, said: %s", w.labels())
-	}
-
+	waitFor(t, w, "Installed")
+	w.click(t, "Installed") // leads to its page, where it can go again
+	waitFor(t, w, "It is on this computer")
 	w.click(t, "Remove")
 	if !a.asking.Dialog.Open {
 		t.Fatal("remove must ask first")
 	}
 	w.click(t, "Remove package")
 	a.settle(t, a.jobs[len(a.jobs)-1])
-	w.frames()
-	time.Sleep(320 * time.Millisecond)
-	w.frames()
-	if _, ok := w.find("Get"); !ok {
-		t.Fatalf("after remove the row offers Get again, said: %s", w.labels())
-	}
+	waitFor(t, w, "Install")
+	a.selectedID = ""
+	waitFor(t, w, "Get")
 }
 
 func TestToolsPageWithoutGpkSaysSo(t *testing.T) {
 	a, w := toolsFixture(t)
 	a.tools.client = &gpk.Client{Bin: filepath.Join(t.TempDir(), "absent")}
-	a.navigate(viewTools)
+	a.navigate(viewBrowse)
 	w.frames()
 	if said := w.labels(); !strings.Contains(said, "GlazePKG is not installed") {
 		t.Fatalf("a missing gpk must be explained, said: %s", said)
@@ -155,8 +134,8 @@ func TestDownloadsShowsAToolsJobWithoutAnApp(t *testing.T) {
 	w.frames()
 	w.click(t, "View")
 	w.frames()
-	if a.view != viewTools {
-		t.Fatalf("View on a tools job opens Tools, got %s", a.view)
+	if a.view != viewBrowse || a.selectedID != toolPrefix+"ripgrep" {
+		t.Fatalf("View on a package's job opens its page, got %s %q", a.view, a.selectedID)
 	}
 }
 
@@ -204,24 +183,25 @@ func waitFor(t *testing.T, w *storeWindow, text string) {
 
 func TestToolsResultsAreOneRowPerName(t *testing.T) {
 	a, w := toolsFixture(t)
-	a.navigate(viewTools)
+	a.navigate(viewBrowse)
 	w.frames()
 	a.tools.search.SetText("ripgrep")
-	waitFor(t, w, "pacman and 1 more")
+	waitFor(t, w, "Your system (pacman) and 1 more")
 	if said := w.labels(); !strings.Contains(said, "aur did not answer") {
 		t.Errorf("a manager that gave no answer goes unsaid: %s", said)
 	}
-	if len(a.tools.answer.groups) != 2 {
-		t.Fatalf("groups = %+v", a.tools.answer.groups)
+	groups := a.programs("ripgrep").tools
+	if len(groups) != 2 {
+		t.Fatalf("groups = %+v", groups)
 	}
-	if only := toolsShown(a.tools.answer.groups, "pip"); len(only) != 1 || only[0].lead().Source != "pip" {
+	if only := toolsShown(groups, "pip"); len(only) != 1 || only[0].lead().Source != "pip" {
 		t.Errorf("only pip = %+v", only)
 	}
 }
 
 func TestAToolsPageInstallsFromTheManagerChosenThere(t *testing.T) {
 	a, w := toolsFixture(t)
-	a.navigate(viewTools)
+	a.navigate(viewBrowse)
 	w.frames()
 	a.openPick(toolPick{name: "ripgrep", pkg: "ripgrep", run: "rg", line: "Search through text."})
 	waitFor(t, w, "2 other packages")
@@ -260,7 +240,7 @@ func TestAToolsPageInstallsFromTheManagerChosenThere(t *testing.T) {
 
 func TestToolsLandingOffersWhatIsNotHere(t *testing.T) {
 	a, w := toolsFixture(t)
-	a.navigate(viewTools)
+	a.navigate(viewBrowse)
 	waitFor(t, w, "Installed") // btop is, says the list
 	if !strings.Contains(w.labels(), "Something to try") {
 		t.Fatalf("no pick on the page: %s", w.labels())

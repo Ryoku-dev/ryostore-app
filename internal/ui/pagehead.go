@@ -44,7 +44,7 @@ var categorySentences = map[string]string{
 }
 
 // pageSentence says in one line what a page holds.
-func pageSentence(view, source, category string) string {
+func pageSentence(view string) string {
 	switch {
 	case isDesktopView(view):
 		return categorySentences[strings.TrimPrefix(view, desktopPrefix)]
@@ -52,34 +52,16 @@ func pageSentence(view, source, category string) string {
 		return "Meet the people who create original work and bring upstream projects to Ryoku."
 	case view == viewDevApps:
 		return "What people on the Ryoku team make on their own."
-	case view == viewTools:
-		return "Programs for the terminal, from the package managers on this computer."
+	case view == viewBrowse:
+		return "Everything you can install, in one place."
 	case view == viewDownloads:
 		return "What the store is doing, and what it did since you opened it."
 	case view == viewInstalled:
 		return "Apps on this computer that the store can open, update and remove."
 	case view == viewUpdates:
 		return "Newer versions that are ready to install."
-	case view != viewBrowse:
-		return ""
 	}
-	switch source {
-	case "nix-flake":
-		return "Made for Ryoku and kept up to date with it."
-	case "nix-profile":
-		return "The Nix collection, one of the largest there is."
-	case "flatpak":
-		return "Apps from Flathub that work the same on every Linux."
-	}
-	switch category {
-	case "Graphics":
-		return "Draw, edit photos and design."
-	case "Gaming":
-		return "Games, launchers and the tools to play them."
-	case "Development":
-		return "Editors, languages and tools for writing software."
-	}
-	return "Every app from the sources you turned on."
+	return ""
 }
 
 type itemOrder int
@@ -224,10 +206,10 @@ func (a *App) pageHead(gtx layout.Context, facts pageFacts) layout.Dimensions {
 	switch _, row, ok := a.openRow(); {
 	case a.view == viewCreators:
 		title = "Creators"
+	case a.view == viewDevApps:
+		title = "By Ryoku devs"
 	case ok:
 		title = row.title
-	case a.view == viewBrowse:
-		title = "All apps"
 	}
 	art := facts.art != nil && len(facts.art.Artwork()) > 0 && gtx.Constraints.Max.X >= gtx.Dp(820)
 	return layout.Inset{Bottom: 18}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
@@ -238,7 +220,7 @@ func (a *App) pageHead(gtx layout.Context, facts pageFacts) layout.Dimensions {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 							layout.Rigid(heading(a.theme, 28, title, colors.bright).Layout),
 							layout.Rigid(layout.Spacer{Height: 4}.Layout),
-							layout.Rigid(label(a.theme, 14, pageSentence(a.view, a.source, a.category), colors.subtle).Layout),
+							layout.Rigid(label(a.theme, 14, pageSentence(a.view), colors.subtle).Layout),
 							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 								if facts.count == "" {
 									return layout.Dimensions{}

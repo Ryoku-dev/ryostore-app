@@ -28,6 +28,7 @@ import (
 
 	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
+	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
 	"github.com/Ryoku-dev/ryostore-app/internal/legacy"
 	"github.com/Ryoku-dev/ryostore-app/internal/metadata"
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
@@ -48,7 +49,6 @@ const (
 	viewWelcome     = "welcome"
 	viewPreferences = "preferences"
 	viewBrowse      = "browse"
-	viewTools       = "tools"
 	viewInstalled   = "installed"
 	viewUpdates     = "updates"
 )
@@ -145,10 +145,12 @@ type App struct {
 	methodMotion                             map[string]*anim.Tween
 	sidebarWidthMotion                       anim.Tween
 	searchList                               layout.List
-	searchOpen                               [3]bool
+	searchOpen                               [4]bool
+	programsFound                            programs
+	programsFor                              string
+	packChosen                               map[string]string
 	found                                    searchResult
 	foundFor                                 string
-	sourcePopoverMotion                      time.Time
 	appDetailMotionStart                     time.Time
 	galleryFrom                              int
 	galleryDir                               int
@@ -159,6 +161,8 @@ type App struct {
 	originPicker                             kit.Picker
 	pageOrder                                itemOrder
 	makerPicker, orderPicker, categoryPicker kit.Picker
+	sourcePicker                             kit.Picker
+	browseKind                               string
 	// menuOpen is whether the last frame drew an open menu
 	menuOpen bool
 	// searchAsked waits for the search field to be drawn, to focus it
@@ -180,8 +184,6 @@ type App struct {
 	managementButtons  map[string]*kit.Plaque
 	managementRefresh  kit.Plaque
 	launchErrors       chan error
-	sourceDismiss      kit.Click
-	sourceSurface      kit.Click
 	navigationExpanded bool
 	navigationList     layout.List
 	win                *app.Window
@@ -198,14 +200,11 @@ type App struct {
 	selectedID        string
 	lastQuery         string
 	query             kit.Search
-	advanced          kit.Toggle
 	bundlePages       map[string]*bundlePage
 	preferencesButton kit.Click
 	collapseButton    kit.Click
 	searchButton      kit.Click
-	filtersButton     kit.Plaque
 	welcomeButton     kit.Click
-	sourcesOpen       bool
 	collapsed         bool
 	welcome           bool
 	reducedMotion     widget.Bool
@@ -221,7 +220,6 @@ type App struct {
 	detailList        layout.List
 
 	navButtons        map[string]*kit.Click
-	sourceButtons     map[string]*kit.Click
 	cardButtons       map[string]*kit.Click
 	providerButtons   map[string]*kit.Click
 	backButton        kit.Plaque
@@ -250,13 +248,11 @@ type App struct {
 	statusBad            bool
 	catalogLoading       bool
 	catalogPending       int
-	catalogTotal         int
 	catalogEpoch         uint64
 	discoverCacheKey     string
 	discoverApps         []model.Application
 	discoverCats         []string
 	discoverCount        int
-	sourceCounts         map[string]int
 	spots                spots.Board // under mu
 	spotsAsked           time.Time
 	installedIDs         map[string]struct{}
@@ -321,8 +317,6 @@ func Run() error {
 		app.MinSize(unit.Dp(760), unit.Dp(600)),
 	)
 
-	cachedTotal, providerCounts := c.ProviderCounts()
-
 	a := &App{
 		win:               win,
 		theme:             newTheme(),
@@ -337,7 +331,6 @@ func Run() error {
 		list:              layout.List{Axis: layout.Vertical},
 		detailList:        layout.List{Axis: layout.Vertical},
 		navButtons:        map[string]*kit.Click{},
-		sourceButtons:     map[string]*kit.Click{},
 		cardButtons:       map[string]*kit.Click{},
 		providerButtons:   map[string]*kit.Click{},
 		variantSelection:  map[string]int{},
@@ -355,8 +348,6 @@ func Run() error {
 		desktopDetailList: layout.List{Axis: layout.Vertical},
 		desktopButtons:    map[string]*kit.Click{},
 		softwareStarted:   map[model.ProviderKind]bool{},
-		catalogTotal:      cachedTotal,
-		sourceCounts:      buildSourceCounts(cachedTotal, providerCounts),
 		installedIDs:      map[string]struct{}{},
 		scanCh:            make(chan scanResult, 2),
 		metadataCh:        make(chan metadataResult, 4),
@@ -377,7 +368,7 @@ func Run() error {
 	a.launchErrors = make(chan error, 4)
 	a.storefrontList.Axis = layout.Vertical
 	a.theme = newTheme()
-	a.refreshCatalogStats()
+	a.tools.client = gpk.New()
 	a.query.SingleLine = true
 	for _, key := range []string{viewDiscover, viewBrowse, viewInstalled, viewUpdates} {
 		a.navButtons[key] = new(kit.Click)
@@ -514,6 +505,7 @@ scans:
 				a.updateApps = uniqueApplicationsFromUpdates(result.updates)
 			}
 			a.refreshVisibleInstalledIDs()
+			a.programsFor, a.foundFor = "", ""
 			a.scanBusy = false
 			if a.scanAgain {
 				check := a.scanUpdatesRequested || result.checked
@@ -540,14 +532,13 @@ catalogue:
 					delete(a.softwareStarted, model.ProviderNixProfile)
 				}
 				if !hidden {
-					a.status = result.source + " is not answering right now; it will be tried again when you open Software. (" + shortError(result.err) + ")"
+					a.status = result.source + " is not answering right now; it will be tried again when you open Apps & tools. (" + shortError(result.err) + ")"
 					a.statusBad = true
 				}
 				continue
 			}
 			a.catalogEpoch++
 			a.invalidateDiscoverCache()
-			a.refreshCatalogStats()
 			if !hidden && (strings.Contains(result.source, "repositories") || result.source == "Nixpkgs") {
 				a.status = fmt.Sprintf("%s synced · %d packages", result.source, result.total)
 				a.statusBad = false
@@ -698,7 +689,7 @@ func (a *App) engraveSheet(gtx layout.Context, size image.Point) {
 }
 
 func (a *App) ensureDiscoverCache() {
-	key := fmt.Sprintf("%d\x00%s\x00%s\x00%s", a.catalogEpoch, a.source, a.category, fmt.Sprint(a.advanced.Value)+a.view)
+	key := fmt.Sprintf("%d\x00%s\x00%s\x00%s", a.catalogEpoch, a.source, a.category, a.view)
 	if key == a.discoverCacheKey {
 		return
 	}
@@ -710,7 +701,7 @@ func (a *App) ensureDiscoverCache() {
 	result := catalog.BrowseResult{Categories: []string{"All"}}
 	if a.source != "nix-flake" && a.sourceEnabled(a.source) {
 		result = a.catalog.BrowseFilteredFor(a.selected, "", a.category, providers, curated, func(item model.Application) bool {
-			return item.Ecosystem == nil && a.softwareVisible(item)
+			return item.Ecosystem == nil && a.offered(item)
 		})
 	}
 	a.discoverCacheKey = key
@@ -731,7 +722,7 @@ func (a *App) ensureDiscoverCache() {
 }
 
 func (a *App) invalidateDiscoverCache() {
-	a.discoverCacheKey, a.foundFor, a.arrangedKey = "", "", ""
+	a.discoverCacheKey, a.foundFor, a.programsFor, a.arrangedKey = "", "", "", ""
 }
 
 func (a *App) body(gtx layout.Context) layout.Dimensions {
@@ -749,7 +740,7 @@ func (a *App) body(gtx layout.Context) layout.Dimensions {
 		}
 		a.desktopSelected = ""
 	}
-	if strings.HasPrefix(a.selectedID, toolPrefix) && a.view == viewTools {
+	if strings.HasPrefix(a.selectedID, toolPrefix) {
 		return a.toolDetail(gtx)
 	}
 	if a.selectedID != "" {
@@ -778,26 +769,10 @@ func (a *App) body(gtx layout.Context) layout.Dimensions {
 	case viewUpdates:
 		return a.updatesView(gtx)
 	case viewBrowse:
-		if !a.softwareEnabled() {
-			return layout.Dimensions{}
-		}
 		return a.browse(gtx)
-	case viewTools:
-		return a.toolsPage(gtx)
 	default:
 		return a.editorialStorefront(gtx)
 	}
-}
-
-func (a *App) appGrid(gtx layout.Context, apps []model.Application) layout.Dimensions {
-	cols := tileColumns(gtx)
-	return a.scrollList(gtx, &a.list, (len(apps)+cols-1)/cols, func(gtx layout.Context, row int) layout.Dimensions {
-		return cellRow(gtx, cols, row*cols, len(apps), func(gtx layout.Context, i int) layout.Dimensions {
-			return a.staggerReveal(gtx, a.motionStart, i, 0, 14, 260*time.Millisecond, 26*time.Millisecond, func(gtx layout.Context) layout.Dimensions {
-				return a.appCard(gtx, apps[i])
-			})
-		})
-	})
 }
 
 var iconInbox = kit.Icon(symbols.Inbox)

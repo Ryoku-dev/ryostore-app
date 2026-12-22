@@ -129,6 +129,7 @@ func (a *App) updateMethodSelection(gtx layout.Context, item model.Application) 
 	for index, variant := range item.Variants[a.selected] {
 		if a.methodControl(item, index).Clicked(gtx) && a.activeJob(item.ID) == nil && a.methodAvailable(variant) {
 			a.variantSelection[item.ID] = index
+			a.choosePack(item, "")
 			a.showConfig = false
 			gtx.Execute(op.InvalidateCmd{})
 		}
@@ -141,6 +142,16 @@ func (a *App) methodOption(gtx layout.Context, item model.Application, index int
 	if catalog.CommunityVariant(variant) {
 		name = "Upstream Nix flake"
 		detail = "Install directly from the developer’s flake into your user Nix profile."
+	}
+	switch variant.Kind {
+	case model.ProviderFlatpak:
+		name, detail = "Flathub", "Kept apart from your system. No password needed."
+	case model.ProviderNixProfile:
+		if !catalog.CommunityVariant(variant) {
+			name, detail = "Nixpkgs", "Only for you, next to your system. No password needed."
+		}
+	case model.ProviderNixConfig:
+		name, detail = "Your NixOS configuration", "Lines to add yourself. Rebuild when you choose."
 	}
 	available := a.methodAvailable(variant)
 	if !available {

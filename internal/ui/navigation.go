@@ -30,10 +30,10 @@ import (
 var navigationIcons = func() map[string]*widget.Icon {
 	out := map[string]*widget.Icon{}
 	for name, data := range map[string][]byte{
-		viewDiscover: icons.ActionExplore, viewBrowse: icons.ActionViewModule, viewCreators: icons.SocialPeople,
+		viewDiscover: icons.ActionExplore, viewBrowse: icons.NavigationApps, viewCreators: icons.SocialPeople,
 		"promo-play": icons.AVPlayArrow, "promo-pause": icons.AVPause,
-		"shells": icons.HardwareDesktopWindows, "look": icons.ImagePalette, "panels": icons.ActionViewQuilt, "apps": icons.NavigationApps, "library": icons.FileFolder,
-		desktopPrefix + "subshells": icons.HardwareDesktopWindows, desktopPrefix + "bar": icons.ActionViewDay, desktopPrefix + "colorscheme": icons.ImagePalette, desktopPrefix + "launcher": icons.NavigationApps, desktopPrefix + "desktopWidgets": icons.ActionDashboard, desktopPrefix + "dock": icons.HardwareDock, "software:apps": icons.ActionExtension, "software:flatpak": icons.FileCloudDownload, viewTools: icons.ActionBuild, viewDownloads: icons.FileFileDownload, viewDevApps: icons.ActionCode,
+		"shells": icons.HardwareDesktopWindows, "look": icons.ImagePalette, "panels": icons.ActionViewQuilt, "library": icons.FileFolder,
+		desktopPrefix + "subshells": icons.HardwareDesktopWindows, desktopPrefix + "bar": icons.ActionViewDay, desktopPrefix + "colorscheme": icons.ImagePalette, desktopPrefix + "launcher": icons.NavigationApps, desktopPrefix + "desktopWidgets": icons.ActionDashboard, desktopPrefix + "dock": icons.HardwareDock, viewDownloads: icons.FileFileDownload, viewDevApps: icons.ActionCode,
 		desktopPrefix + "fastfetch":       icons.HardwareComputer,
 		desktopPrefix + "rice":            icons.ImageStyle,
 		desktopPrefix + "bundle":          icons.ActionCardTravel,
@@ -82,10 +82,8 @@ var roundedIcons = func() map[string]*widget.Icon {
 }()
 
 var roundedNames = map[string]string{
-	viewDiscover: "explore", viewBrowse: "grid_view", viewCreators: "group",
-	"shells": "desktop_windows", "look": "palette", "panels": "select_window", "apps": "apps", "library": "inventory_2",
-	"software:apps":             "rocket_launch",
-	viewTools:                  "build",
+	viewDiscover: "explore", viewBrowse: "apps", viewCreators: "group",
+	"shells": "desktop_windows", "look": "palette", "panels": "select_window", "library": "inventory_2",
 	desktopPrefix + "subshells": "desktop_windows", desktopPrefix + "bar": "toolbar", desktopPrefix + "colorscheme": "palette",
 	desktopPrefix + "launcher": "apps", desktopPrefix + "desktopWidgets": "widgets", desktopPrefix + "dock": "dock_to_bottom",
 	desktopPrefix + "fastfetch": "terminal", desktopPrefix + "rice": "image", desktopPrefix + "bundle": "deployed_code", desktopPrefix + "all": "grid_view", desktopPrefix + "settings": "settings",
@@ -407,7 +405,7 @@ func (a *App) shortcuts(gtx layout.Context) {
 	if a.asking.Dialog.Open {
 		return
 	}
-	filters := []event.Filter{key.Filter{Name: "/"}, key.Filter{Name: "1", Required: key.ModCtrl}, key.Filter{Name: "2", Required: key.ModCtrl}, key.Filter{Name: "3", Required: key.ModCtrl}, key.Filter{Name: "4", Required: key.ModCtrl}, key.Filter{Name: "5", Required: key.ModCtrl}, key.Filter{Name: "F", Required: key.ModCtrl}, key.Filter{Name: "F", Required: key.ModCtrl | key.ModShift}, key.Filter{Name: key.NameReturn, Required: key.ModCtrl}, key.Filter{Name: ",", Required: key.ModCtrl}, key.Filter{Name: "\\", Required: key.ModCtrl}, key.Filter{Name: key.NameLeftArrow, Required: key.ModAlt}, key.Filter{Name: key.NameRightArrow, Required: key.ModAlt}}
+	filters := []event.Filter{key.Filter{Name: "/"}, key.Filter{Name: "1", Required: key.ModCtrl}, key.Filter{Name: "2", Required: key.ModCtrl}, key.Filter{Name: "3", Required: key.ModCtrl}, key.Filter{Name: "4", Required: key.ModCtrl}, key.Filter{Name: "5", Required: key.ModCtrl}, key.Filter{Name: "F", Required: key.ModCtrl}, key.Filter{Name: key.NameReturn, Required: key.ModCtrl}, key.Filter{Name: ",", Required: key.ModCtrl}, key.Filter{Name: "\\", Required: key.ModCtrl}, key.Filter{Name: key.NameLeftArrow, Required: key.ModAlt}, key.Filter{Name: key.NameRightArrow, Required: key.ModAlt}}
 	if (a.selectedID != "" || a.desktopSelected != "") && !gtx.Focused(&a.query.Editor) {
 		// a page with pictures turns them with the bare arrows
 		filters = append(filters, key.Filter{Name: key.NameLeftArrow}, key.Filter{Name: key.NameRightArrow})
@@ -446,11 +444,7 @@ func (a *App) shortcuts(gtx layout.Context) {
 		case "3":
 			a.navigate(desktopPrefix + "subshells")
 		case "4":
-			for _, f := range a.tree() {
-				if f.id == "apps" {
-					a.openTreeRow(f.rows[0])
-				}
-			}
+			a.navigate(viewBrowse)
 		case "5":
 			a.navigate(a.installedPage())
 		case "/":
@@ -463,10 +457,7 @@ func (a *App) shortcuts(gtx layout.Context) {
 			} else if a.searching() {
 				a.openBestResult(gtx.Now)
 			} else if a.view == viewBrowse {
-				a.ensureDiscoverCache()
-				if len(a.discoverApps) > 0 {
-					a.openDetail(a.discoverApps[0])
-				}
+				a.openBestProgram(a.programs(a.tools.search.Text()), a.browseKind)
 			} else if a.view == viewDiscover {
 				if items := a.promotions(); len(items) > 0 {
 					p := items[a.promoIndex%len(items)]
@@ -480,14 +471,7 @@ func (a *App) shortcuts(gtx layout.Context) {
 				}
 			}
 		case "F":
-			if event.Modifiers.Contain(key.ModShift) && a.softwareEnabled() {
-				if a.view != viewBrowse || a.selectedID != "" {
-					a.navigate(viewBrowse)
-				}
-				a.sourcesOpen = !a.sourcesOpen
-			} else {
-				a.focusSearch(gtx)
-			}
+			a.focusSearch(gtx)
 		case ",":
 			a.navigate(viewPreferences)
 		case "\\":
@@ -502,7 +486,6 @@ func (a *App) shortcuts(gtx layout.Context) {
 				a.navigationExpanded = false
 				continue
 			}
-			a.sourcesOpen = false
 			if a.searching() {
 				a.query.SetText("")
 				gtx.Execute(op.InvalidateCmd{})

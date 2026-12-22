@@ -6,7 +6,7 @@ import (
 	"github.com/Ryoku-dev/ryostore-app/internal/gpk"
 )
 
-// toolPick is a tool chosen by hand for the Tools page: what it does in one
+// toolPick is a tool chosen by hand for the page Apps and tools: what it does in one
 // line, and a picture of it at work that somebody looked at.
 type toolPick struct {
 	name    string // what people call it

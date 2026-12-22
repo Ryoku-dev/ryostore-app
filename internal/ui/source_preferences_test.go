@@ -74,12 +74,11 @@ func TestSourceChoicesHideInstalledCategories(t *testing.T) {
 				}
 			}
 			for id, want := range map[string]bool{
-				viewDiscover:    next.Customisations || software,
-				"look":          next.Customisations,
-				"apps":          software,
-				"library":       next.Customisations || software,
-				viewUpdates:     next.Customisations || software,
-				"software:apps": next.Apps, "software:nix": next.Nix, "software:flatpak": next.Flatpak,
+				viewDiscover: next.Customisations || software,
+				"look":       next.Customisations,
+				viewBrowse:   software,
+				"library":    next.Customisations || software,
+				viewUpdates:  next.Customisations || software,
 				viewCreators: next.Customisations || next.Apps,
 			} {
 				if nav[id] != want {
@@ -120,8 +119,8 @@ func TestSourceChoicesHideInstalledCategories(t *testing.T) {
 			if next.Flatpak || next.Nix {
 				want++
 			}
-			if got := len(a.search("visibility-").apps); got != want {
-				t.Fatalf("%d search results, want %d", got, want)
+			if found := a.search("visibility-"); len(found.apps)+len(found.tools) != want {
+				t.Fatalf("%d apps and %d packages found, want %d in all", len(found.apps), len(found.tools), want)
 			}
 			found := false
 			for _, app := range a.search("Ryotunes").apps {

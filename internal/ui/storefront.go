@@ -82,24 +82,9 @@ func (a *App) discoverSections() []discoverSection {
 		out = append(out, discoverSection{id: "ryoku", build: a.officialShowcase})
 	}
 	if apps := a.curatedApps(communityApps); len(apps) > 0 {
-		out = append(out, discoverSection{"devs", "By Ryoku devs", func(gtx layout.Context) layout.Dimensions {
-			return cellGrid(gtx, max(1, min(2, gtx.Constraints.Max.X/gtx.Dp(420))), len(apps), func(gtx layout.Context, i int) layout.Dimensions { return a.devAppTile(gtx, apps[i]) })
-		}, "apps by Ryoku devs", func() { a.navigate(viewDevApps) }})
+		out = append(out, a.devSection(apps))
 	}
-	for _, spec := range []struct {
-		id, title string
-		ids       []string
-	}{
-		{"creative", "Creative tools", []string{"krita", "inkscape", "kdenlive", "obs-studio", "audacity", "io.github.mifi.losslesscut"}},
-		{"gaming", "Gaming", []string{"com.valvesoftware.Steam", "net.lutris.Lutris", "com.heroicgameslauncher.hgl", "com.usebottles.bottles", "org.prismlauncher.PrismLauncher", "godot"}},
-		{"everyday", "Everyday software", []string{"firefox", "libreoffice", "md.obsidian.Obsidian", "thunderbird", "com.vscodium.codium", "dev.zed.Zed"}},
-	} {
-		if apps := a.curatedApps(spec.ids); len(apps) > 0 {
-			out = append(out, discoverSection{id: spec.id, title: spec.title, build: func(gtx layout.Context) layout.Dimensions {
-				return a.appTiles(gtx, apps)
-			}})
-		}
-	}
+	out = append(out, a.softwareSections()...)
 	return out
 }
 
@@ -183,6 +168,8 @@ func (a *App) navigate(view string) {
 	a.lastQuery = ""
 	a.source = sourceAll
 	a.category = "All"
+	a.browseKind = kindAny
+	a.tools.search.SetText("")
 	a.pageMaker, a.pageOrigin, a.pageOrder = "", "", orderNewest
 	a.selectedID = ""
 	a.desktopSelected = ""
@@ -195,7 +182,6 @@ func (a *App) navigate(view string) {
 	a.list.Position = layout.Position{}
 	a.storefrontList.Position = layout.Position{}
 	a.detailList.Position = layout.Position{}
-	a.sourcesOpen = false
 	a.followPage()
 	if a.narrow {
 		a.navigationExpanded = false

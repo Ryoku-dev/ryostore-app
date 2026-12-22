@@ -78,8 +78,9 @@ exit 1`)
 		t.Fatal(err)
 	}
 	calls, _ := os.ReadFile(filepath.Join(filepath.Dir(c.Bin), "calls"))
-	if got := string(calls); !strings.Contains(got, "-manager") || !strings.Contains(got, "pacman,aur,pip,flatpak") {
-		t.Fatalf("search must span every detected manager, calls:\n%s", got)
+	// npm and pip are asked apart, and the Store has Flatpak itself
+	if got := string(calls); !strings.Contains(got, "\npacman,aur\n") || !strings.Contains(got, "\npip\n") || strings.Contains(got, "flatpak") {
+		t.Fatalf("search must ask the system and the languages apart, calls:\n%s", got)
 	}
 }
 
@@ -158,5 +159,24 @@ echo '{"schema":1,"data":{"name":"bat","source":"pacman","size":"5 MiB","depends
 	d, err := c.Info(context.Background(), "bat", "pacman")
 	if err != nil || d.Size != "5 MiB" || len(d.DependsOn) != 1 {
 		t.Fatalf("info = %+v, %v", d, err)
+	}
+}
+
+// gpk 0.7 says it cannot reach pacman when pacman finds nothing.
+func TestPacmanFindingNothingIsNoFailure(t *testing.T) {
+	c := fake(t, `if [ "$1" = managers ]; then echo '`+managersJSON+`'; exit 0; fi
+case "$2" in
+frefox) echo "error: couldn't reach pacman: exit status 1 (check your connection)" >&2; exit 1 ;;
+offline) echo "error: couldn't reach aur: timeout (check your connection)" >&2; exit 1 ;;
+esac
+echo '{"schema":1,"data":[{"name":"half","source":"aur"}],"unreachable":["pacman"]}'`)
+	if found, err := c.Search(context.Background(), "frefox", 10); err != nil || len(found.Results) != 0 {
+		t.Errorf("nothing found: %+v, %v", found, err)
+	}
+	if found, err := c.Search(context.Background(), "half", 10); err != nil || len(found.Results) != 1 || len(found.Unreachable) != 0 {
+		t.Errorf("only the AUR has it: %+v, %v", found, err)
+	}
+	if _, err := c.Search(context.Background(), "offline", 10); err == nil {
+		t.Error("the AUR did not answer, and nobody says so")
 	}
 }

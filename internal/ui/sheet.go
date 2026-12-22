@@ -130,10 +130,6 @@ func (a *App) sheetScrollProgress() float32 {
 		pos = a.desktopList.Position
 	case a.selectedID != "":
 		pos = a.detailList.Position
-	case a.view == viewTools && a.tools.shelved:
-		pos = a.tools.shelves.Position
-	case a.view == viewTools:
-		pos = a.tools.list.Position
 	case a.view == viewCreators:
 		pos = a.creatorList.Position
 	case a.view == viewDiscover:

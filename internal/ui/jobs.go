@@ -211,7 +211,7 @@ func (a *App) finishJob(r jobResult, now time.Time) {
 	a.startJobs()
 	if strings.HasPrefix(j.key, "gpk:") {
 		// the tools list must show the new installed state, not the cached one
-		a.toolsSearchText(a.tools.search.Text())
+		a.tools.asked = ""
 	}
 	if r.err != nil {
 		a.notice(now, j.name+" "+jobFailure[j.verb]+".", "See why", func() { a.navigate(viewDownloads) })
@@ -428,9 +428,8 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 		case j.app != nil:
 			a.openDetail(*j.app)
 		default:
-			a.navigate(viewTools)
-			if _, name, ok := strings.Cut(j.key, "/"); ok && a.view == viewTools {
-				a.toolsClient()
+			a.navigate(viewBrowse)
+			if _, name, ok := strings.Cut(j.key, "/"); ok && a.view == viewBrowse {
 				a.openTool(&toolPage{name: name, names: []string{name}})
 			}
 		}
@@ -447,8 +446,8 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 				gtx.Constraints = layout.Exact(size)
 				if j.entry == nil {
 					if j.app == nil {
-						// a tools job has no app art; wear the section's mark
-						return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return navIcon(gtx, viewTools, colors.subtle) })
+						// a package has no picture; wear the section's mark
+						return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return navIcon(gtx, viewBrowse, colors.subtle) })
 					}
 					return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.applicationIcon(gtx, *j.app, 48) })
 				}

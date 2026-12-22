@@ -15,39 +15,35 @@ import (
 	"gioui.org/unit"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
-	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
 // searchGroups are the headings over what a search found.
-var searchGroups = [3]string{"For your desktop", "Apps", "Creators"}
+var searchGroups = [4]string{"For your desktop", appsTitle, toolsTitle, "Creators"}
 
 // searchShown is how many of a group are on show before "Show all".
 const searchShown = 6
 
 type searchResult struct {
+	programs
 	items    []desktopcatalog.Entry
-	apps     []model.Application
 	creators []creatorProfile
 }
 
 // ranks are how close the best name in each group comes to the words.
-func (r searchResult) ranks(q string) [3]int {
-	out := [3]int{3, 3, 3}
+func (r searchResult) ranks(q string) [4]int {
+	out := [4]int{3, scoreRank(r.appScore), scoreRank(r.toolScore), 3}
 	if len(r.items) > 0 {
 		out[0] = nameRank(r.items[0].Name, q)
 	}
-	if len(r.apps) > 0 {
-		out[1] = nameRank(r.apps[0].Name, q)
-	}
 	if len(r.creators) > 0 {
-		out[2] = nameRank(r.creators[0].name, q)
+		out[3] = nameRank(r.creators[0].name, q)
 	}
 	return out
 }
 
 // order is the groups with the closest name first.
-func (r searchResult) order(q string) [3]int {
-	ranks, out := r.ranks(q), [3]int{0, 1, 2}
+func (r searchResult) order(q string) [4]int {
+	ranks, out := r.ranks(q), [4]int{0, 1, 2, 3}
 	slices.SortStableFunc(out[:], func(x, y int) int { return ranks[x] - ranks[y] })
 	return out
 }
@@ -64,7 +60,7 @@ func (a *App) followSearch() {
 	}
 	a.lastQuery = a.query.Text()
 	a.searchList.Position = layout.Position{}
-	a.searchOpen = [3]bool{}
+	a.searchOpen = [4]bool{}
 	if strings.TrimSpace(a.lastQuery) != "" {
 		a.selectedID, a.desktopSelected = "", ""
 	}
@@ -86,13 +82,14 @@ func nameRank(name, query string) int {
 // kept until the words, the sources or a catalogue change.
 func (a *App) search(text string) searchResult {
 	q := strings.ToLower(strings.TrimSpace(text))
-	key := fmt.Sprint(a.catalogEpoch, len(a.desktopEntries), a.sourceChoices(), a.advanced.Value, a.selected, "\x00", q)
+	programs := a.programs(q)
+	key := fmt.Sprint(len(a.desktopEntries), "\x00", a.programsFor)
 	if key == a.foundFor {
 		return a.found
 	}
 	var out searchResult
 	if q != "" {
-		out = searchResult{items: a.searchItems(q), apps: a.searchApps(q)}
+		out = searchResult{items: a.searchItems(q), programs: programs}
 		for _, p := range a.creatorProfiles() {
 			if strings.Contains(creatorKey(p.name), q) {
 				out.creators = append(out.creators, p)
@@ -133,39 +130,36 @@ func (a *App) searchItems(q string) []desktopcatalog.Entry {
 	return out
 }
 
-func (a *App) searchApps(q string) []model.Application {
-	if !a.softwareEnabled() || a.catalog == nil {
-		return nil
-	}
-	var out []model.Application
-	if a.sourceChoices().Apps {
-		for _, item := range append(a.officialShowcaseApps(), a.curatedApps(communityApps)...) {
-			if strings.Contains(item.SearchText(), q) {
-				out = append(out, item)
-			}
-		}
-	}
-	out = append(out, a.catalog.BrowseFilteredFor(a.selected, q, "All", a.browseProviders(), false, func(item model.Application) bool {
-		return item.Ecosystem == nil && a.softwareVisible(item)
-	}).Apps...)
-	slices.SortStableFunc(out, func(x, y model.Application) int { return nameRank(x.Name, q) - nameRank(y.Name, q) })
-	return out
-}
-
 // openBestResult opens the result whose name comes closest to the words.
 func (a *App) openBestResult(now time.Time) {
+	a.tools.enter = strings.ToLower(strings.TrimSpace(a.query.Text()))
+	a.openEntered(now)
+}
+
+// openEntered does what Return asked for, once it is certain.
+func (a *App) openEntered(now time.Time) {
 	q, found := strings.ToLower(strings.TrimSpace(a.query.Text())), a.search(a.query.Text())
 	best := found.order(q)[0]
-	if found.ranks(q)[best] == 3 {
+	if !a.entered(q, found.ranks(q)[best]) {
 		return
 	}
 	switch best {
 	case 0:
-		a.openDesktopEntry(found.items[0], now)
+		if len(found.items) > 0 {
+			a.openDesktopEntry(found.items[0], now)
+		}
 	case 1:
-		a.openDetail(found.apps[0])
+		if len(found.apps) > 0 {
+			a.openDetail(found.apps[0])
+		}
 	case 2:
-		a.openCreator(found.creators[0].name)
+		if len(found.tools) > 0 {
+			a.openGroup(found.tools[0])
+		}
+	case 3:
+		if len(found.creators) > 0 {
+			a.openCreator(found.creators[0].name)
+		}
 	}
 }
 
@@ -182,6 +176,9 @@ func (a *App) searchBox(gtx layout.Context) layout.Dimensions {
 			gtx.Execute(op.InvalidateCmd{})
 		}
 	}
+	if a.tools.enter != "" && a.searching() {
+		a.openEntered(gtx.Now)
+	}
 	a.query.Placeholder, a.query.Hint = "Search Ryostore", "/"
 	if a.searchAsked {
 		a.searchAsked = false
@@ -192,8 +189,12 @@ func (a *App) searchBox(gtx layout.Context) layout.Dimensions {
 
 func (a *App) searchPage(gtx layout.Context) layout.Dimensions {
 	text := strings.TrimSpace(a.query.Text())
+	a.askPackages(text)
+	a.loadInstalled()
 	found := a.search(text)
-	if len(found.items)+len(found.apps)+len(found.creators) == 0 {
+	waiting := a.waiting(strings.ToLower(text))
+	tools := toolsShown(found.tools, sourceAll)
+	if len(found.items)+len(found.apps)+len(tools)+len(found.creators) == 0 && !waiting {
 		hint := "Try a shorter word."
 		if !a.softwareEnabled() {
 			hint += " Apps are turned off in Settings, so they were not searched."
@@ -222,7 +223,15 @@ func (a *App) searchPage(gtx layout.Context) layout.Dimensions {
 			rows = append(rows, func(gtx layout.Context) layout.Dimensions {
 				all := a.desktopPlaque("search-all:" + searchGroups[at])
 				if all.Clicked(gtx) {
-					a.searchOpen[at] = true
+					// the page for programs has the filters a long list needs
+					switch at {
+					case 1:
+						a.openPrograms(kindApps, "All", text)
+					case 2:
+						a.openPrograms(kindTools, "All", text)
+					default:
+						a.searchOpen[at] = true
+					}
 					gtx.Execute(op.InvalidateCmd{})
 				}
 				return layout.W.Layout(gtx, button(a.theme, all, fmt.Sprintf("Show all %d", n), false).Layout)
@@ -236,6 +245,11 @@ func (a *App) searchPage(gtx layout.Context) layout.Dimensions {
 		case 1:
 			group(at, len(found.apps), wide, func(gtx layout.Context, i int) layout.Dimensions { return a.appCard(gtx, found.apps[i]) })
 		case 2:
+			group(at, len(tools), 1, func(gtx layout.Context, i int) layout.Dimensions { return a.toolsRow(gtx, tools[i]) })
+			if waiting {
+				rows = append(rows, a.toolsWorking)
+			}
+		case 3:
 			group(at, len(found.creators), wide, func(gtx layout.Context, i int) layout.Dimensions {
 				return a.creatorLine(gtx, found.creators[i])
 			})

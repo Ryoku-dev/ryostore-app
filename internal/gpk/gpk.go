@@ -1,5 +1,5 @@
 // Package gpk drives GlazePKG, the machine's package manager front end, for the
-// Store's Tools section: search, install and remove through the real system
+// Store's tools and packages: search, install and remove through the real system
 // package managers (pacman, the AUR, XBPS, apt, dnf and the rest).
 package gpk
 
@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -133,7 +134,7 @@ func decode[T any](raw []byte) (value T, unreachable []string, err error) {
 
 // Managers lists every package manager gpk detected on this machine, cached
 // for five minutes so opening the page never waits on a scan. gpk auto-detects
-// what is installed; the Tools section offers all of it, not a chosen subset.
+// what is installed; the Store offers all of it, not a chosen subset.
 func (c *Client) Managers(ctx context.Context) ([]Manager, error) {
 	c.mu.Lock()
 	if c.managers != nil && time.Since(c.managersAt) < 5*time.Minute {
@@ -164,24 +165,38 @@ func (c *Client) Managers(ctx context.Context) ([]Manager, error) {
 	return list, nil
 }
 
-func (c *Client) managerNames(ctx context.Context) (string, error) {
-	list, err := c.Managers(ctx)
-	if err != nil {
-		return "", err
+// Registry is true for the managers of programming languages. Theirs are mostly
+// parts for programmers, and anyone can publish one.
+func Registry(manager string) bool {
+	switch manager {
+	case "npm", "pnpm", "bun", "pip", "pipx", "uv", "cargo", "go", "maven", "mise", "gem", "composer", "luarocks", "opam":
+		return true
 	}
-	if len(list) == 0 {
-		return "", errors.New("No package manager was found on this computer.")
-	}
-	names := make([]string, len(list))
-	for i, m := range list {
-		names[i] = m.Name
-	}
-	return strings.Join(names, ","), nil
+	return false
 }
 
-// Search asks every system manager at once. Scoped to them, gpk answers from
-// its own scan cache in well under a second; results are kept for a minute so
-// typing and retyping a query stays instant.
+// managerNames are the managers to search: the system's, then the languages'.
+// Flatpak and Nix are left out, for the Store has those itself.
+func (c *Client) managerNames(ctx context.Context) (names [2][]string, err error) {
+	list, err := c.Managers(ctx)
+	if err != nil {
+		return names, err
+	}
+	for _, m := range list {
+		switch {
+		case m.Name == "flatpak" || m.Name == "nix":
+		case Registry(m.Name):
+			names[1] = append(names[1], m.Name)
+		default:
+			names[0] = append(names[0], m.Name)
+		}
+	}
+	return names, nil
+}
+
+// Search asks every manager at once. The languages are asked apart, for npm
+// alone can fill the whole answer. Results are kept for a minute, so typing and
+// retyping a query stays instant.
 func (c *Client) Search(ctx context.Context, query string, limit int) (Found, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
@@ -191,7 +206,7 @@ func (c *Client) Search(ctx context.Context, query string, limit int) (Found, er
 	if err != nil {
 		return Found{}, err
 	}
-	key := managers + "\x00" + query
+	key := fmt.Sprint(managers, limit, "\x00", query)
 	c.mu.Lock()
 	if hit, ok := c.searches[key]; ok && time.Since(hit.at) < time.Minute {
 		c.mu.Unlock()
@@ -203,7 +218,33 @@ func (c *Client) Search(ctx context.Context, query string, limit int) (Found, er
 	if limit <= 0 {
 		limit = 60
 	}
-	raw, err := c.run(ctx, "search", query, "-json", "-quiet", "-limit", fmt.Sprint(limit), "-manager", managers)
+	var parts [2]Found
+	var failed [2]error
+	var wait sync.WaitGroup
+	for i, names := range managers {
+		if len(names) > 0 {
+			wait.Go(func() { parts[i], failed[i] = c.search(ctx, query, limit, names) })
+		}
+	}
+	wait.Wait()
+	if err := errors.Join(failed[:]...); err != nil {
+		if len(parts[0].Results) == 0 {
+			return Found{}, err
+		}
+		parts[1].Unreachable = managers[1]
+	}
+	found := Found{Results: append(parts[0].Results, parts[1].Results...), Unreachable: append(parts[0].Unreachable, parts[1].Unreachable...)}
+	c.mu.Lock()
+	if c.searches == nil || len(c.searches) > 64 {
+		c.searches = map[string]searchCache{}
+	}
+	c.searches[key] = searchCache{found: found, at: time.Now()}
+	c.mu.Unlock()
+	return found, nil
+}
+
+func (c *Client) search(ctx context.Context, query string, limit int, managers []string) (Found, error) {
+	raw, err := c.run(ctx, "search", query, "-json", "-quiet", "-limit", fmt.Sprint(limit), "-manager", strings.Join(managers, ","))
 	if err != nil {
 		// exit 2 is gpk's "nothing found", not a failure
 		var exit *exec.ExitError
@@ -212,6 +253,10 @@ func (c *Client) Search(ctx context.Context, query string, limit int) (Found, er
 		}
 		if ctx.Err() != nil {
 			return Found{}, ctx.Err()
+		}
+		// gpk 0.7 calls it a failure when pacman finds nothing
+		if strings.HasPrefix(err.Error(), "couldn't reach pacman: exit status 1 ") {
+			return Found{}, nil
 		}
 		return Found{}, fmt.Errorf("the package search failed: %w", err)
 	}
@@ -223,17 +268,12 @@ func (c *Client) Search(ctx context.Context, query string, limit int) (Found, er
 		}
 		return Found{}, err
 	}
-	found := Found{Results: results, Unreachable: unreachable}
-	c.mu.Lock()
-	if c.searches == nil {
-		c.searches = map[string]searchCache{}
-	}
-	if len(c.searches) > 64 {
-		c.searches = map[string]searchCache{}
-	}
-	c.searches[key] = searchCache{found: found, at: time.Now()}
-	c.mu.Unlock()
-	return found, nil
+	// pacman searches its own files, so "unreachable" is gpk 0.7's word for no match
+	asked := func(name string) bool { return slices.Contains(managers, name) }
+	return Found{
+		Results:     slices.DeleteFunc(results, func(r Result) bool { return !asked(r.Source) }),
+		Unreachable: slices.DeleteFunc(unreachable, func(name string) bool { return !asked(name) || name == "pacman" }),
+	}, nil
 }
 
 // Reset forgets cached searches, so an install or remove is reflected at once.

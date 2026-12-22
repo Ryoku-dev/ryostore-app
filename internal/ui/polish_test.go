@@ -66,7 +66,7 @@ func TestSetupBranches(t *testing.T) {
 				if row.id == "shells" {
 					custom = true
 				}
-				if row.id == "apps" {
+				if row.id == viewBrowse {
 					software = true
 				}
 			}
@@ -299,7 +299,7 @@ func TestSheetChromeAndMaximalism(t *testing.T) {
 	}
 	a.navigate("desktop:installed")
 	m = a.currentSheetMeta()
-	if m.number != "08.1" || m.where != "Library / Installed" {
+	if m.number != "07.1" || m.where != "Library / Installed" {
 		t.Fatalf("unexpected Installed desktop meta: %+v", m)
 	}
 

@@ -67,7 +67,7 @@ func TestEveryPageSaysWhatItHolds(t *testing.T) {
 	seen := map[string]string{}
 	for _, f := range a.tree() {
 		for _, r := range f.rows {
-			s := pageSentence(r.view, r.source, r.category)
+			s := pageSentence(r.view)
 			if s == "" {
 				t.Errorf("%s says nothing", r.id)
 			}

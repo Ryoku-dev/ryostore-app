@@ -52,16 +52,16 @@ const (
 // moment it is changed, so nothing waits for a Save; each change says so on a
 // placard that offers Undo for reversible changes.
 type settingsPage struct {
-	rows                               [settingsRowCount]kit.SettingRow
-	motion, updates, sharing           kit.Toggle
-	viewLog                            kit.Plaque
+	rows                                      [settingsRowCount]kit.SettingRow
+	motion, updates, sharing                  kit.Toggle
+	viewLog                                   kit.Plaque
 	customisations, apps, nix, flatpak, tools kit.Toggle
-	method                             kit.Segmented
-	openStyle, setup, check, nixCopy   kit.Plaque
-	notices                            kit.Placard
-	actions                            map[int]func()
-	nixFound                           bool
-	nixCheckedAt                       time.Time
+	method                                    kit.Segmented
+	openStyle, setup, check, nixCopy          kit.Plaque
+	notices                                   kit.Placard
+	actions                                   map[int]func()
+	nixFound                                  bool
+	nixCheckedAt                              time.Time
 }
 
 // startDetached runs a program without waiting for it, the way a launcher does.
@@ -407,8 +407,8 @@ func (a *App) settingsSources(gtx layout.Context, th *theme.Theme, index, total 
 			switchSpec{title: "Flatpak", detail: "Browse and install applications from Flathub"},
 			"Flatpak", func(c *state.SourceChoices, on bool) { c.Flatpak = on }, choices.Flatpak, false),
 		source(rowTools, &s.tools,
-			switchSpec{title: "Tools", detail: "CLI tools from pacman, the AUR, XBPS, apt, dnf and the rest, through GlazePKG"},
-			"Tools", func(c *state.SourceChoices, on bool) { c.Tools = on }, choices.Tools, false),
+			switchSpec{title: "Your package managers", detail: "Apps and tools from your system, the AUR, npm and the others on this computer, through GlazePKG"},
+			"Your package managers", func(c *state.SourceChoices, on bool) { c.Tools = on }, choices.Tools, false),
 	}
 	if (choices.Apps || choices.Nix) && !a.nixReady(gtx.Now) {
 		rows = append(rows, func(gtx layout.Context) layout.Dimensions {

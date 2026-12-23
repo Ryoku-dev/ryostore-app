@@ -368,7 +368,7 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 					do()
 					gtx.Execute(op.InvalidateCmd{})
 				}
-				return layout.Flex{Alignment: layout.Middle}.Layout(gtx, layout.Rigid(words.Layout), layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(a.theme, press, action, false)))
+				return layout.Flex{Alignment: layout.Middle}.Layout(gtx, layout.Rigid(words.Layout), layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(press, action, false)))
 			})
 		})
 	}
@@ -387,7 +387,7 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 				gtx.Execute(op.InvalidateCmd{})
 			}
 			return layout.Inset{Bottom: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.W.Layout(gtx, button(a.theme, press, "Show all "+thousands(n), false).Layout)
+				return layout.W.Layout(gtx, button(press, "Show all "+thousands(n), false).Layout)
 			})
 		})
 	}
@@ -476,7 +476,7 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 				a.setBrowse(kindAny, "All", sourceAll)
 				gtx.Execute(op.InvalidateCmd{})
 			}
-			return button(a.theme, press, "Show everything", true).Layout(gtx)
+			return button(press, "Show everything", true).Layout(gtx)
 		}))
 	default:
 		rows = append(rows, a.nothing("Nothing found for “"+strings.TrimSpace(a.tools.search.Text())+"”", "Try a shorter word, or a word for what it should do."))

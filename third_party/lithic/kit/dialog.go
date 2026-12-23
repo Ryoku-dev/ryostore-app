@@ -30,9 +30,6 @@ type Dialog struct {
 	Width   unit.Dp
 	Opener  any
 	Preview State
-	// TitleStyle overrides the title's type scale; a confirmation wears a
-	// smaller one than a page so a long name does not shout across two lines.
-	TitleStyle *theme.TextStyle
 	// Origin names the control the dialog grows out of; Gio has no link from
 	// focus to a control's place, so the host names it.
 	Origin *DialogOrigin
@@ -255,9 +252,6 @@ func (d *Dialog) Layout(gtx layout.Context, th *theme.Theme, title string, body 
 	titleStyle := th.T.Sentence
 	if layered {
 		titleStyle = th.T.Section
-	}
-	if d.TitleStyle != nil {
-		titleStyle = *d.TitleStyle
 	}
 	children := make([]layout.FlexChild, 0, 5)
 	if title != "" {

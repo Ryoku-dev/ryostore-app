@@ -62,7 +62,7 @@ func (a *App) commandLine(gtx layout.Context, line readme.Line) layout.Dimension
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 				layout.Flexed(1, mono(line.Command, 13, false)),
 				layout.Rigid(layout.Spacer{Width: 10}.Layout),
-				layout.Rigid(small(a.theme, copied, "Copy", false)),
+				layout.Rigid(small(copied, "Copy", false)),
 			)
 		}),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {

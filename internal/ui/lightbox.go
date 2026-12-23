@@ -3,7 +3,6 @@ package ui
 import (
 	"fmt"
 	"image"
-	"time"
 
 	"gioui.org/f32"
 	"gioui.org/io/pointer"
@@ -79,7 +78,7 @@ func (a *App) pictureLayer(gtx layout.Context) {
 			l.open = false
 		}
 	}
-	l.fade.Duration, l.fade.Ease = took(180*time.Millisecond, sharedTheme.Spec().Motion.Effects), ease
+	l.fade.Duration, l.fade.Ease = sharedTheme.Spec().Motion.Effects, ease
 	l.fade.Set(gtx, choose[float32](l.open, 1, 0))
 	shown := choose[float32](l.open, 1, 0)
 	if !a.motionReduced() {
@@ -146,7 +145,7 @@ func (a *App) plateButton(gtx layout.Context, at image.Point, click *kit.Click, 
 		if lit(gtx, click) {
 			ink = colors.accent
 		}
-		corner := choose(engraved(), 8, sharedTheme.Spec().Corner.IconButton)
+		corner := sharedTheme.Spec().Corner.IconButton
 		bounds := image.Rectangle{Max: gtx.Constraints.Min}
 		kit.FillPart(gtx, sharedTheme, bounds, corner, colors.bg) // whole, or the picture's text runs through it
 		kit.StrokePart(gtx, sharedTheme, bounds, corner, colors.line)

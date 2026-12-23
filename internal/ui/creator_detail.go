@@ -132,7 +132,7 @@ func (a *App) creatorDetail(gtx layout.Context, profiles []creatorProfile) []lay
 				gtx.Execute(op.InvalidateCmd{})
 			}
 			return layout.Inset{Bottom: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.W.Layout(gtx, button(a.theme, click, text, false).Layout)
+				return layout.W.Layout(gtx, button(click, text, false).Layout)
 			})
 		})
 	}
@@ -195,7 +195,7 @@ func (a *App) creatorHead(gtx layout.Context, p creatorProfile, groups []creator
 						)
 					}),
 					layout.Rigid(layout.Spacer{Width: 12}.Layout),
-					layout.Rigid(button(a.theme, github, "GitHub  ↗", false).Layout),
+					layout.Rigid(button(github, "GitHub  ↗", false).Layout),
 				)
 			}),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {

@@ -33,7 +33,6 @@ func (c *Confirm) ConfirmationText() string { return c.field.Text() }
 // Layout draws the confirmation and reports an accepted action.
 func (c *Confirm) Layout(gtx layout.Context, th *theme.Theme, title, body, action, typeToConfirm string) bool {
 	c.Dialog.Preview = c.Preview
-	c.Dialog.TitleStyle = &th.T.Section
 	enabled := confirmReady(c.field.Text(), typeToConfirm)
 	confirmed := false
 	if c.cancel.Clicked(gtx) {

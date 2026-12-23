@@ -32,6 +32,7 @@ type palette struct {
 	inkOnBone color.NRGBA
 	accent    color.NRGBA
 	accentInk color.NRGBA
+	chosen    color.NRGBA
 	gold      color.NRGBA
 	ok        color.NRGBA
 	bad       color.NRGBA
@@ -97,11 +98,11 @@ func fill(gtx layout.Context, c color.NRGBA) {
 }
 
 func roundedBackground(gtx layout.Context, bg color.NRGBA, content layout.Widget) layout.Dimensions {
-	return cutPanel(gtx, bg, color.NRGBA{}, 8, content)
+	return mediaSurface(gtx, bg, color.NRGBA{}, content)
 }
 
 func boxed(gtx layout.Context, bg, border color.NRGBA, inset unit.Dp, content layout.Widget) layout.Dimensions {
-	return cutPanel(gtx, bg, border, 8, func(gtx layout.Context) layout.Dimensions {
+	return mediaSurface(gtx, bg, border, func(gtx layout.Context) layout.Dimensions {
 		return layout.UniformInset(inset).Layout(gtx, content)
 	})
 }
@@ -197,13 +198,13 @@ func monoMediumLabel(th *material.Theme, size unit.Sp, text string, c color.NRGB
 	return style
 }
 
-func button(th *material.Theme, plaque *kit.Plaque, text string, primary bool) marketButton {
-	return marketButton{theme: th, plaque: plaque, text: text, primary: primary, Inset: layout.Inset{Top: 10, Bottom: 10, Left: 18, Right: 18}}
+func button(plaque *kit.Plaque, text string, primary bool) marketButton {
+	return marketButton{plaque: plaque, text: text, primary: primary}
 }
 
 // small is button at the height of a row or a card.
-func small(th *material.Theme, plaque *kit.Plaque, text string, primary bool) layout.Widget {
-	b := button(th, plaque, text, primary)
+func small(plaque *kit.Plaque, text string, primary bool) layout.Widget {
+	b := button(plaque, text, primary)
 	b.small = true
 	return b.Layout
 }

@@ -234,7 +234,7 @@ func (a *App) searchPage(gtx layout.Context) layout.Dimensions {
 					}
 					gtx.Execute(op.InvalidateCmd{})
 				}
-				return layout.W.Layout(gtx, button(a.theme, all, fmt.Sprintf("Show all %d", n), false).Layout)
+				return layout.W.Layout(gtx, button(all, fmt.Sprintf("Show all %d", n), false).Layout)
 			})
 		}
 	}
@@ -295,15 +295,12 @@ func (a *App) creatorLine(gtx layout.Context, p creatorProfile) layout.Dimension
 		a.openCreator(p.name)
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	border := withAlpha(colors.line, 160)
-	if lit(gtx, click) {
-		border = colors.accent
-	}
+	border := litEdge(gtx, click)
 	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		semantic.LabelOp("View submissions by " + p.name).Add(gtx.Ops)
 		pointer.CursorPointer.Add(gtx.Ops)
 		return a.hoverLift(gtx, "creator-line:"+creatorKey(p.name), click, func(gtx layout.Context) layout.Dimensions {
-			return cardSurface(gtx, colors.surface, border, 8, 8, 18, 8, func(gtx layout.Context) layout.Dimensions {
+			return mediaSurface(gtx, colors.surface, border, func(gtx layout.Context) layout.Dimensions {
 				return layout.UniformInset(12).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 					return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.creatorAvatar(gtx, p.name, 44) }),

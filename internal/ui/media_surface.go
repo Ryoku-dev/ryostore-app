@@ -14,20 +14,14 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
+// mediaSurface is a card in the style's corner. Lithic takes the tones it is
+// given; the other styles have one card, with their own tone and edge.
 func mediaSurface(gtx layout.Context, bg, border color.NRGBA, content layout.Widget) layout.Dimensions {
-	return outlinedSurface(gtx, bg, border, 8, content)
-}
-
-// outlinedSurface is a card. Lithic cuts it and takes the tones it is given; the
-// other styles have one card, with their own tone, corner and edge.
-func outlinedSurface(gtx layout.Context, bg, border color.NRGBA, cut unit.Dp, content layout.Widget) layout.Dimensions {
-	corner := float32(cut)
+	gtx = onCard(gtx)
 	if !engraved() {
-		spec := sharedTheme.Spec()
-		gtx = onCard(gtx)
-		corner, bg, border = spec.Corner.Card, colors.surface, sharedTheme.Paint(spec.Paint.CardStroke, colors.bg)
+		bg, border = colors.surface, cardEdge()
 	}
-	return surface(gtx, bg, border, corner, content)
+	return surface(gtx, bg, border, sharedTheme.Spec().Corner.Card, content)
 }
 
 // onCard tells the controls inside that they stand on a card: their see-through
@@ -68,31 +62,24 @@ func partClip(gtx layout.Context, bounds image.Rectangle, corner float32) clip.O
 	return clip.Outline{Path: kit.Shape(gtx, sharedTheme, bounds, side, side, side, side)}.Op()
 }
 
-// cardSurface is outlinedSurface with a cut per corner (px), for the creator
-// cards whose one deep foot corner is their signature in Lithic.
-func cardSurface(gtx layout.Context, bg, border color.NRGBA, northwest, northeast, southeast, southwest unit.Dp, content layout.Widget) layout.Dimensions {
-	if !engraved() {
-		return outlinedSurface(gtx, bg, border, northwest, content)
-	}
-	record := op.Record(gtx.Ops)
-	dims := content(gtx)
-	call := record.Stop()
-	bounds := image.Rectangle{Max: dims.Size}
-	limit := min(dims.Size.X, dims.Size.Y) / 2
-	nw, ne := min(gtx.Dp(northwest), limit), min(gtx.Dp(northeast), limit)
-	se, sw := min(gtx.Dp(southeast), limit), min(gtx.Dp(southwest), limit)
-	kit.FillCorners(gtx, sharedTheme, bounds, nw, ne, se, sw, bg)
-	mask := clip.Outline{Path: kit.Shape(gtx, sharedTheme, bounds, nw, ne, se, sw)}.Op().Push(gtx.Ops)
-	call.Add(gtx.Ops)
-	mask.Pop()
-	if border.A != 0 {
-		kit.StrokeCorners(gtx, sharedTheme, bounds, nw, ne, se, sw, max(1, gtx.Dp(1)), border)
-	}
-	return dims
+// cardEdge is the edge a card has at rest: none in Lithic, where its tone lifts
+// it off the page.
+func cardEdge() color.NRGBA {
+	return sharedTheme.Paint(sharedTheme.Spec().Paint.CardStroke, colors.bg)
 }
 
-func mediaBorder() color.NRGBA {
-	return blendColor(colors.surface2, colors.bright, 0.28)
+// litEdge is the edge of a card that is one button. The keyboard gets the accent.
+func litEdge(gtx layout.Context, clicks ...*kit.Click) color.NRGBA {
+	edge := cardEdge()
+	for _, click := range clicks {
+		if gtx.Focused(&click.Clickable) {
+			return colors.accent
+		}
+		if click.Hovered() {
+			edge = colors.line
+		}
+	}
+	return edge
 }
 
 type featherKey struct {

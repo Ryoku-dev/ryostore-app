@@ -231,7 +231,7 @@ func TestAToolsPageInstallsFromTheManagerChosenThere(t *testing.T) {
 	a.chooseTool(a.tools.page, 0)
 	a.toolChanged(a.tools.page.found[0], true)
 	waitFor(t, w, "Start it in a terminal")
-	w.click(t, "← Back")
+	w.click(t, "Back")
 	w.frames()
 	if a.selectedID != "" {
 		t.Error("Back stays on the page")

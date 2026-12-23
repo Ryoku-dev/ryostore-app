@@ -122,7 +122,6 @@ type App struct {
 	receiptRefresh          kit.Plaque
 	installedDesktopFilter  string
 	installedDesktopReverse bool
-	installedTabSelection   tabSelection
 	installedTabMotion      time.Time
 	sheetFolio              kit.Folio
 	collapseAllBtn          kit.Click
@@ -145,7 +144,7 @@ type App struct {
 	desktopList                              layout.List
 	desktopDetailList                        layout.List
 	detailMotionStart                        time.Time
-	cardHoverMotion                          map[string]*anim.Tween
+	cardLifts                                map[string]*cardLift
 	cardPlanes                               map[string]*kit.PressPlane
 	desktopPlaques                           map[string]*kit.Plaque
 	chipRows                                 map[string]*chipRow
@@ -598,7 +597,7 @@ func (a *App) layout(gtx layout.Context) layout.Dimensions {
 	a.searchAsked = a.searchAsked && open
 	a.followSearch()
 	targetWidth := choose[float32](open, 268, railWidth)
-	a.sidebarWidthMotion.Duration = took(260*time.Millisecond, sharedTheme.Spec().Motion.Spatial)
+	a.sidebarWidthMotion.Duration = sharedTheme.Spec().Motion.Spatial
 	a.sidebarWidthMotion.Ease = ease
 	a.sidebarWidthMotion.Set(gtx, targetWidth)
 	currentWidth := targetWidth
@@ -830,7 +829,7 @@ func (a *App) nixConfigGuide(gtx layout.Context, variant model.Variant) layout.D
 	if variant.FlakeRef != "" {
 		snippet = "environment.systemPackages = [\n  (builtins.getFlake " + strconv.Quote(variant.FlakeRef) + ").packages.${pkgs.stdenv.hostPlatform.system}." + pkg + "\n];"
 	}
-	return boxed(gtx, colors.surface2, colors.line, unit.Dp(14), func(gtx layout.Context) layout.Dimensions {
+	return boxed(gtx, colors.surface, cardEdge(), unit.Dp(14), func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(mediumLabel(a.theme, unit.Sp(10), caps("Add to your NixOS config"), colors.bright).Layout),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(6)}.Layout),
@@ -920,11 +919,7 @@ func (a *App) empty(gtx layout.Context, title, body string) layout.Dimensions {
 
 // codeBox holds text to copy, a step darker than the card around it.
 func codeBox(gtx layout.Context, inset unit.Dp, content layout.Widget) layout.Dimensions {
-	corner, border := float32(8), colors.line
-	if !engraved() {
-		corner = sharedTheme.Spec().Corner.Field
-	}
-	return surface(gtx, colors.bg, border, corner, func(gtx layout.Context) layout.Dimensions {
+	return surface(gtx, colors.bg, colors.line, sharedTheme.Spec().Corner.Field, func(gtx layout.Context) layout.Dimensions {
 		return layout.UniformInset(inset).Layout(gtx, content)
 	})
 }

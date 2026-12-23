@@ -21,16 +21,14 @@ const (
 	// plane, running to the window's foot, so its foot stays square.
 	PaneWork
 	// PanePage is the Hub's page pane, standing clear of the window on every
-	// side: the design's page plane with the large cut at the top corners and
-	// the mid cut at the foot (Hub.qml:912-924).
+	// side: the design's page plane, cut the same at the top and the foot.
 	PanePage
 )
 
 // Pane is an application plane in the theme's design: the page plane and its
 // stroke from th.Planes(), with cut top corners that a round design rounds.
-// In Lithic the pane lies on the ground's own paper and its vein hairline
-// draws the cut; Material and Adwaita lift it a tone with no line, and Fluent
-// outlines it.
+// Lithic, Material and Adwaita set the pane apart by tone with no line, and
+// Fluent outlines it.
 type Pane struct {
 	Kind PaneKind
 }
@@ -57,14 +55,10 @@ func (pane Pane) Layout(gtx layout.Context, th *theme.Theme, body layout.Widget)
 	shape := corners{top, top, 0, 0}
 	line := th.R.Paint(th.Spec().Paint.PaneStroke)
 	if pane.Kind == PanePage {
-		foot := top
-		if !th.Spec().Round {
-			foot = float32(gtx.Dp(th.Cut.Mid))
-		}
-		shape[2], shape[3] = foot, foot
+		shape[2], shape[3] = top, top
 	}
 	if !th.Spec().Look.Layer && pane.Kind == PaneList {
-		ink, line = th.R.Stone1, th.R.Vein
+		ink = th.R.Stone1
 	}
 	fillPart(gtx, th, bounds, shape, ink)
 	strokePart(gtx, th, bounds, shape, hairline(gtx, th), shownAt(gtx, th, line, 1))

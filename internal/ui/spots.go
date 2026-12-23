@@ -140,13 +140,9 @@ func (a *App) openSpot(gtx layout.Context, i int, s spots.Spot, board spots.Boar
 	if book.Clicked(gtx) {
 		openLink(spots.Page)
 	}
-	fillInk, ink, soft, edge := blendColor(colors.surface, colors.accent, 0.16), colors.bright, colors.bright, withAlpha(colors.accent, 90)
-	corner := float32(8)
-	if !engraved() {
-		spec := sharedTheme.Spec()
-		corner, fillInk, ink = spec.Corner.Card, sharedTheme.Paint(spec.Paint.NavOn, colors.bg), sharedTheme.R.Paint(spec.Paint.NavOnInk)
-		soft, edge = ink, sharedTheme.Paint(spec.Paint.CardStroke, colors.bg)
-	}
+	spec := sharedTheme.Spec()
+	fillInk, ink := sharedTheme.Paint(spec.Paint.NavOn, colors.bg), sharedTheme.R.Paint(spec.Paint.NavOnInk)
+	soft := ink
 	price, note := heading(a.theme, 14, "Booking opens soon", ink), label(a.theme, 12, "", soft)
 	if board.Booking {
 		price.Text, note.Text = fmt.Sprintf("$%d a week\n$%d for 4 weeks", board.Week, board.Month), spotNote(s, board.Launched)
@@ -154,19 +150,19 @@ func (a *App) openSpot(gtx layout.Context, i int, s spots.Spot, board spots.Boar
 	foot := func(gtx layout.Context) layout.Dimensions {
 		children := []layout.FlexChild{layout.Flexed(1, twoLines(price, note))}
 		if board.Booking {
-			children = append(children, layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(a.theme, book, "Book this spot", true)))
+			children = append(children, layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(book, "Book this spot", true)))
 		}
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx, children...)
 	}
 	line := label(a.theme, 13, "A GitHub repository or a website, shown to everyone who opens the store.", soft)
 	line.MaxLines = 2
-	return surface(gtx, fillInk, edge, corner, func(gtx layout.Context) layout.Dimensions {
+	return surface(gtx, fillInk, cardEdge(), spec.Corner.Card, func(gtx layout.Context) layout.Dimensions {
 		return spotWords(gtx, foot, heading(a.theme, 18, "Put your project here", ink).Layout, layout.Spacer{Height: 4}.Layout, line.Layout)
 	})
 }
 
 func (a *App) reservedSpot(gtx layout.Context) layout.Dimensions {
-	return mediaSurface(gtx, colors.surface, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+	return mediaSurface(gtx, colors.surface, cardEdge(), func(gtx layout.Context) layout.Dimensions {
 		bounds := image.Rectangle{Max: gtx.Constraints.Min}
 		if engraved() {
 			hatch(gtx, bounds, gtx.Dp(12), gtx.Dp(1), withAlpha(colors.line, 120))
@@ -182,14 +178,14 @@ func (a *App) takenSpot(gtx layout.Context, i int, s spots.Spot, launched bool) 
 		openLink(s.Link)
 	}
 	size := image.Pt(gtx.Constraints.Max.X, gtx.Constraints.Min.Y)
-	return mediaSurface(gtx, colors.surface, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+	return mediaSurface(gtx, colors.surface, cardEdge(), func(gtx layout.Context) layout.Dimensions {
 		a.spotPicture(gtx, size, s)
 		a.fadeToCard(gtx, size, 0.36)
 		if s.State == spots.Booked {
 			in := gtx
 			in.Constraints.Min = image.Point{}
 			at := op.Offset(image.Pt(gtx.Dp(12), gtx.Dp(12))).Push(gtx.Ops)
-			surface(in, colors.bg, colors.line, choose(engraved(), 6, sharedTheme.Spec().Corner.Button), func(gtx layout.Context) layout.Dimensions {
+			surface(in, colors.bg, colors.line, sharedTheme.Spec().Corner.Button, func(gtx layout.Context) layout.Dimensions {
 				return layout.Inset{Top: 4, Bottom: 4, Left: 10, Right: 10}.Layout(gtx, heading(a.theme, 13, "Booked", colors.bright).Layout)
 			})
 			at.Pop()
@@ -207,7 +203,7 @@ func (a *App) takenSpot(gtx layout.Context, i int, s spots.Spot, launched bool) 
 			})}
 			if s.State == spots.Live && s.Link != "" {
 				text := choose(note.Text == "github.com", "GitHub", "Visit")
-				children = append(children, layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(a.theme, visit, text, false)))
+				children = append(children, layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(visit, text, false)))
 			}
 			return layout.Flex{Alignment: layout.End}.Layout(gtx, children...)
 		})

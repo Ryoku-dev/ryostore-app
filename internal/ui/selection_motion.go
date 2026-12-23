@@ -9,6 +9,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
+	"gioui.org/unit"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
@@ -23,7 +24,7 @@ func (s *spanSelection) sample(now time.Time) (float32, float32, bool) {
 	if s.start.IsZero() {
 		return s.startPos, s.endPos, false
 	}
-	t := float32(now.Sub(s.start)) / float32(took(360*time.Millisecond, sharedTheme.Spec().Motion.Glide))
+	t := float32(now.Sub(s.start)) / float32(sharedTheme.Spec().Motion.Glide)
 	if t >= 1 {
 		return s.startPos, s.endPos, false
 	}
@@ -68,8 +69,8 @@ func (s *railSelection) draw(gtx layout.Context, left int, top, bottom float32, 
 	}
 	defer op.Offset(image.Pt(left, 0)).Push(gtx.Ops).Pop()
 	w := float32(gtx.Constraints.Min.X - left)
-	cut := float32(gtx.Dp(8))
-	ink := blendColor(colors.rail, colors.accent, 0.15)
+	cut := float32(gtx.Dp(unit.Dp(sharedTheme.Spec().Corner.Nav)))
+	ink := colors.chosen
 	if !moving {
 		kit.Fill(gtx, sharedTheme, image.Rect(0, int(a), int(w), int(b)), int(cut), ink)
 	} else {
@@ -88,23 +89,6 @@ func (s *railSelection) draw(gtx layout.Context, left int, top, bottom float32, 
 		p.Close()
 		paint.FillShape(gtx.Ops, ink, clip.Outline{Path: p.End()}.Op())
 	}
-	if moving {
-		gtx.Execute(op.InvalidateCmd{})
-	}
-}
-
-type tabSelection struct {
-	spanSelection
-}
-
-func (s *tabSelection) draw(gtx layout.Context, left, right float32, height int, reduce bool) {
-	s.target(gtx.Now, left, right, reduce)
-	a, b, moving := s.sample(gtx.Now)
-	bounds := image.Rect(int(a), 0, int(b), height)
-	cut := min(gtx.Dp(6), min(bounds.Dx(), bounds.Dy())/2)
-	fill := blendColor(colors.surface2, colors.accent, 0.18)
-	kit.Fill(gtx, sharedTheme, bounds, cut, fill)
-	kit.Stroke(gtx, sharedTheme, bounds, cut, max(1, gtx.Dp(1)), colors.accent)
 	if moving {
 		gtx.Execute(op.InvalidateCmd{})
 	}

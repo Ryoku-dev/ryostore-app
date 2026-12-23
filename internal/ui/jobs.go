@@ -362,7 +362,7 @@ func (a *App) jobStrip(gtx layout.Context) layout.Dimensions {
 					)
 				}),
 				layout.Rigid(layout.Spacer{Width: 16}.Layout),
-				layout.Rigid(small(a.theme, show, "Show downloads", false)),
+				layout.Rigid(small(show, "Show downloads", false)),
 			)
 		})
 	})
@@ -451,7 +451,7 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 					}
 					return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return a.applicationIcon(gtx, *j.app, 48) })
 				}
-				return surface(gtx, colors.surface2, color.NRGBA{}, choose(engraved(), 6, sharedTheme.Spec().Corner.Tile), func(gtx layout.Context) layout.Dimensions {
+				return surface(gtx, colors.surface2, color.NRGBA{}, sharedTheme.Spec().Corner.Tile, func(gtx layout.Context) layout.Dimensions {
 					return a.cardPicture(gtx, *j.entry, size)
 				})
 			}),
@@ -475,11 +475,11 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 				if action == "" {
 					return layout.Dimensions{}
 				}
-				return layout.Inset{Right: 8}.Layout(gtx, small(a.theme, act, action, false))
+				return layout.Inset{Right: 8}.Layout(gtx, small(act, action, false))
 			}),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				semantic.DescriptionOp(j.name).Add(gtx.Ops)
-				return small(a.theme, open, "View", false)(gtx)
+				return small(open, "View", false)(gtx)
 			}),
 		)
 	})

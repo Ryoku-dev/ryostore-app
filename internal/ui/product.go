@@ -155,7 +155,7 @@ func (a *App) productHead(gtx layout.Context, p product) layout.Dimensions {
 			where := label(a.theme, 12, a.currentSheetMeta().where, colors.subtle)
 			where.MaxLines = 1
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-				layout.Rigid(small(a.theme, p.back, "← Back", false)),
+				layout.Rigid(small(p.back, "← Back", false)),
 				layout.Rigid(layout.Spacer{Width: 14}.Layout),
 				layout.Flexed(1, where.Layout),
 			)
@@ -217,7 +217,7 @@ func (a *App) gallery(gtx layout.Context, p product) layout.Dimensions {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			gtx.Constraints = layout.Exact(size)
-			return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+			return mediaSurface(gtx, colors.surface, cardEdge(), func(gtx layout.Context) layout.Dimensions {
 				gtx.Constraints = layout.Exact(size)
 				fill(gtx, colors.surface2)
 				l.plate.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
@@ -265,7 +265,7 @@ func (a *App) galleryStrip(gtx layout.Context, p product) layout.Dimensions {
 			return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				semantic.LabelOp(fmt.Sprintf("Show picture %d of %d", i+1, p.pictures)).Add(gtx.Ops)
 				semantic.SelectedOp(i == a.galleryIndex).Add(gtx.Ops)
-				corner := choose(engraved(), 6, sharedTheme.Spec().Corner.Tile)
+				corner := sharedTheme.Spec().Corner.Tile
 				dims := surface(gtx, colors.surface2, color.NRGBA{}, corner, func(gtx layout.Context) layout.Dimensions {
 					if art, ok := p.picture(i, true); ok {
 						return fitPicture(gtx, tile, art)
@@ -290,7 +290,7 @@ func (a *App) wideButton(gtx layout.Context, plaque *kit.Plaque, text string, pr
 		gtx = gtx.Disabled()
 	}
 	gtx.Constraints.Min.X = gtx.Constraints.Max.X
-	return button(a.theme, plaque, text, primary).Layout(gtx)
+	return button(plaque, text, primary).Layout(gtx)
 }
 
 // jobNote is the place of the buttons while the page's item is being changed.
@@ -554,7 +554,7 @@ func (a *App) partTile(gtx layout.Context, part desktopcatalog.Entry) layout.Dim
 	if j := a.activeJob(part.ID()); j != nil {
 		kind = a.jobText(j)
 	}
-	border := choose(lit(gtx, click), colors.accent, withAlpha(colors.line, 160))
+	border := litEdge(gtx, click)
 	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		semantic.LabelOp(part.Name + ", " + kind).Add(gtx.Ops)
 		return a.hoverLift(gtx, "part:"+part.ID(), click, func(gtx layout.Context) layout.Dimensions {

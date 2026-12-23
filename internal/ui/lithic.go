@@ -2,11 +2,9 @@ package ui
 
 import (
 	"image"
-	"image/color"
 
 	"gioui.org/layout"
 	"gioui.org/op/clip"
-	"gioui.org/unit"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/design"
 	lithicpalette "github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
@@ -37,7 +35,7 @@ func paletteFor(d lithicpalette.Desktop) palette {
 		raised: r.Stone4, line: r.Vein, strong: r.Edge,
 		bright: r.Fg, cream: r.Fg, subtle: r.Fg2, dim: faint, faint: faint,
 		bone: r.Sel, inkOnBone: r.OnSel, accent: r.Sel, accentInk: r.OnSel,
-		gold: r.Gold, ok: r.Jade, bad: r.Jasper,
+		chosen: r.Select(), gold: r.Gold, ok: r.Jade, bad: r.Jasper,
 	}
 }
 
@@ -57,14 +55,6 @@ func (a *App) motionReduced() bool {
 
 func (a *App) syncMotion() { anim.SetReduce(a.motionReduced()) }
 
-func cutPanel(gtx layout.Context, bg, border color.NRGBA, cut unit.Dp, content layout.Widget) layout.Dimensions {
-	return outlinedSurface(gtx, bg, border, cut, content)
-}
-
 func artClip(gtx layout.Context, size image.Point) clip.Op {
-	corner := float32(8)
-	if !engraved() {
-		corner = sharedTheme.Spec().Corner.Tile
-	}
-	return partClip(gtx, image.Rectangle{Max: size}, corner)
+	return partClip(gtx, image.Rectangle{Max: size}, sharedTheme.Spec().Corner.Tile)
 }

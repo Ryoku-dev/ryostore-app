@@ -115,7 +115,7 @@ func (a *App) promoIcon(gtx layout.Context, click *kit.Click, id, name string) l
 		size := gtx.Constraints.Min
 		fg := colors.bright
 		if lit(gtx, click) {
-			kit.FillPart(gtx, sharedTheme, image.Rectangle{Max: size}, choose(engraved(), 5, sharedTheme.Spec().Corner.IconButton), withAlpha(colors.bg, 145))
+			kit.FillPart(gtx, sharedTheme, image.Rectangle{Max: size}, sharedTheme.Spec().Corner.IconButton, withAlpha(colors.bg, 145))
 			fg = colors.accent
 		}
 		return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
@@ -158,7 +158,7 @@ func (a *App) promoControls(gtx layout.Context, size image.Point, count int) {
 			tw = &anim.Tween{Ease: ease}
 			a.promoDotMorph[i] = tw
 		}
-		tw.Duration = took(280*time.Millisecond, sharedTheme.Spec().Motion.Spatial)
+		tw.Duration = sharedTheme.Spec().Motion.Spatial
 		target := float32(0)
 		if i == a.promoIndex {
 			target = 1
@@ -205,7 +205,7 @@ func (a *App) promoControls(gtx layout.Context, size image.Point, count int) {
 				if a.promoDots[i].Hovered() && i != a.promoIndex {
 					track = withAlpha(colors.bright, 200)
 				}
-				dotCorner := choose(engraved(), 2/max(gtx.Metric.PxPerDp, 1), sharedTheme.Spec().Corner.Progress)
+				dotCorner := sharedTheme.Spec().Corner.Progress
 				kit.FillPart(gtx, sharedTheme, image.Rect(x0, y0, x0+pillW, y0+pillH), dotCorner, track)
 				if i == a.promoIndex {
 					fillW := pillW
@@ -294,11 +294,11 @@ func (a *App) renderPromotionalBanner(gtx layout.Context, items []promotion, gro
 	}
 	size := image.Pt(width, min(height, gtx.Constraints.Max.Y))
 	gtx.Constraints = layout.Exact(size)
-	return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+	return mediaSurface(gtx, colors.surface, cardEdge(), func(gtx layout.Context) layout.Dimensions {
 		paintArt := func(item promotion) { a.promotionArt(gtx, item) }
 		fade := float32(1)
 		if !a.promoStart.IsZero() && !a.motionReduced() {
-			t := float32(gtx.Now.Sub(a.promoStart)) / float32(took(320*time.Millisecond, sharedTheme.Spec().Motion.Spatial))
+			t := float32(gtx.Now.Sub(a.promoStart)) / float32(sharedTheme.Spec().Motion.Spatial)
 			if t >= 1 {
 				a.promoStart = time.Time{}
 			} else {
@@ -338,7 +338,7 @@ func (a *App) renderPromotionalBanner(gtx layout.Context, items []promotion, gro
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						gtx.Constraints.Min.X = 0
 						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-							layout.Rigid(button(a.theme, &a.promoOpen, p.action, true).Layout),
+							layout.Rigid(button(&a.promoOpen, p.action, true).Layout),
 							layout.Rigid(layout.Spacer{Width: 14}.Layout),
 							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 								if p.desktop == nil {

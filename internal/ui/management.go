@@ -104,14 +104,14 @@ func (a *App) updateAllButton(gtx layout.Context, apps []service.Installed, item
 		}
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	return button(a.theme, plaque, "Update all", true).Layout(gtx)
+	return button(plaque, "Update all", true).Layout(gtx)
 }
 
 func (a *App) checkButton(gtx layout.Context) layout.Dimensions {
 	if a.managementRefresh.Clicked(gtx) && !a.scanBusy {
 		a.startScan(true)
 	}
-	return button(a.theme, &a.managementRefresh, choose(a.scanBusy, "Checking…", "Check for updates"), false).Layout(gtx)
+	return button(&a.managementRefresh, choose(a.scanBusy, "Checking…", "Check for updates"), false).Layout(gtx)
 }
 
 func (a *App) managementControl(id, action string) *kit.Plaque {
@@ -179,14 +179,14 @@ func (a *App) managementRow(gtx layout.Context, entry service.Installed) layout.
 					}
 					children := []layout.FlexChild{}
 					if canOpen {
-						children = append(children, layout.Rigid(small(a.theme, open, "Open", false)), layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout))
+						children = append(children, layout.Rigid(small(open, "Open", false)), layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout))
 					}
 					if pendingUpdate != nil {
-						children = append(children, layout.Rigid(small(a.theme, update, "Update", engraved())), layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout))
+						children = append(children, layout.Rigid(small(update, "Update", engraved())), layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout))
 					}
-					children = append(children, layout.Rigid(small(a.theme, manage, "Manage", false)))
+					children = append(children, layout.Rigid(small(manage, "Manage", false)))
 					if variant.Kind != model.ProviderNixConfig {
-						children = append(children, layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout), layout.Rigid(small(a.theme, remove, "Remove", false)))
+						children = append(children, layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout), layout.Rigid(small(remove, "Remove", false)))
 					}
 					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, children...)
 				}

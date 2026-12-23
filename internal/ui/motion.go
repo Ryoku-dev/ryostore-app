@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"image/color"
 	"time"
 
 	"gioui.org/layout"
@@ -14,15 +15,14 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
-// ease is the style's own curve, and took its own time: lithic is what the same
-// movement takes in Lithic.
-func ease(t float32) float32 { return anim.Bezier(sharedTheme.Spec().Motion.Curve, t) }
-
-func took(lithic, own time.Duration) time.Duration {
+// ease is the style's own curve; Lithic moves on its big spring, held at the end
+// so a colour or an opacity on it never overshoots.
+func ease(t float32) float32 {
+	motion := &sharedTheme.Spec().Motion
 	if engraved() {
-		return lithic
+		return min(1, anim.Bezier(motion.CurveMove, t))
 	}
-	return own
+	return anim.Bezier(motion.Curve, t)
 }
 
 // lit reports whether the pointer or the keyboard is on click.
@@ -30,28 +30,11 @@ func lit(gtx layout.Context, click *kit.Click) bool {
 	return click.Hovered() || gtx.Focused(&click.Clickable)
 }
 
-func (a *App) hoverProgress(gtx layout.Context, id string, active bool) float32 {
-	if a.motionReduced() {
-		if active {
-			return 1
-		}
-		return 0
-	}
-	if a.cardHoverMotion == nil {
-		a.cardHoverMotion = map[string]*anim.Tween{}
-	}
-	tw := a.cardHoverMotion[id]
-	if tw == nil {
-		tw = &anim.Tween{Ease: ease}
-		a.cardHoverMotion[id] = tw
-	}
-	tw.Duration = took(180*time.Millisecond, sharedTheme.Motion.HoverIn)
-	target := float32(0)
-	if active {
-		target = 1
-	}
-	tw.Set(gtx, target)
-	return tw.Value(gtx)
+// cardLift is how a Lithic card answers the pointer: it comes up off the page
+// and its edge lights near the pointer.
+type cardLift struct {
+	kit.Lift
+	kit.EdgeLight
 }
 
 // hoverLift answers the pointer on a card that is one button. Lithic raises the
@@ -78,15 +61,20 @@ func (a *App) hoverLift(gtx layout.Context, id string, click *kit.Click, content
 	if click == nil || a.motionReduced() {
 		return content(gtx)
 	}
-	liftDP := unit.Dp(3)
-	if a.view == viewDiscover {
-		liftDP = 10
+	if a.cardLifts == nil {
+		a.cardLifts = map[string]*cardLift{}
 	}
-	p := a.hoverProgress(gtx, id, lit(gtx, click))
-	lift := int(float32(gtx.Dp(liftDP))*p + 0.5)
-	return layout.Inset{Top: liftDP}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		defer op.Offset(image.Pt(0, -lift)).Push(gtx.Ops).Pop()
-		return content(gtx)
+	card := a.cardLifts[id]
+	if card == nil {
+		card = new(cardLift)
+		a.cardLifts[id] = card
+	}
+	return layout.Inset{Top: unit.Dp(sharedTheme.Spec().Size.Lift)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return card.Lift.Layout(gtx, sharedTheme, lit(gtx, click), click.Pressed(), color.NRGBA{}, func(gtx layout.Context, _ float32) layout.Dimensions {
+			dims := content(gtx)
+			card.EdgeLight.Layout(gtx, sharedTheme, image.Rectangle{Max: dims.Size}, sharedTheme.Spec().Corner.Card)
+			return dims
+		})
 	})
 }
 
@@ -115,7 +103,7 @@ func (a *App) gallerySlide(gtx layout.Context, from, to layout.Widget) layout.Di
 	if a.motionReduced() || a.galleryMotionStart.IsZero() {
 		return to(gtx)
 	}
-	progress := float32(gtx.Now.Sub(a.galleryMotionStart)) / float32(took(280*time.Millisecond, sharedTheme.Spec().Motion.Spatial))
+	progress := float32(gtx.Now.Sub(a.galleryMotionStart)) / float32(sharedTheme.Spec().Motion.Spatial)
 	if progress >= 1 {
 		a.galleryMotionStart = time.Time{}
 		return to(gtx)
@@ -183,7 +171,7 @@ func (a *App) staggerReveal(gtx layout.Context, start time.Time, order int, from
 // moves as one and starts half shown, so the page never goes blank between two
 // tabs.
 func (a *App) tabReveal(gtx layout.Context, content layout.Widget) layout.Dimensions {
-	progress := float32(gtx.Now.Sub(a.tabStart)) / float32(took(200*time.Millisecond, sharedTheme.Spec().Motion.Spatial))
+	progress := float32(gtx.Now.Sub(a.tabStart)) / float32(sharedTheme.Spec().Motion.Spatial)
 	if a.motionReduced() || a.tabStart.IsZero() || progress >= 1 {
 		return content(gtx)
 	}

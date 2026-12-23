@@ -230,7 +230,7 @@ func (t *toolsState) settle(results []gpk.Result) {
 func (a *App) toolHero(gtx layout.Context, pick *toolPick) layout.Dimensions {
 	size := image.Pt(gtx.Constraints.Max.X, min(gtx.Dp(300), max(gtx.Dp(220), gtx.Constraints.Max.X*3/10)))
 	gtx.Constraints = layout.Exact(size)
-	return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+	return mediaSurface(gtx, colors.surface, cardEdge(), func(gtx layout.Context) layout.Dimensions {
 		if pick == nil {
 			fill(gtx, colors.surface2)
 			return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
@@ -275,13 +275,13 @@ func (a *App) toolHero(gtx layout.Context, pick *toolPick) layout.Dimensions {
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						return wrapRow(gtx, []layout.Widget{
 							func(gtx layout.Context) layout.Dimensions {
-								return layout.Inset{Right: 10, Bottom: 6}.Layout(gtx, button(a.theme, see, "Take a look", true).Layout)
+								return layout.Inset{Right: 10, Bottom: 6}.Layout(gtx, button(see, "Take a look", true).Layout)
 							},
 							func(gtx layout.Context) layout.Dimensions {
 								if !ready {
 									gtx = gtx.Disabled()
 								}
-								return layout.Inset{Bottom: 6}.Layout(gtx, button(a.theme, another, "Show another", false).Layout)
+								return layout.Inset{Bottom: 6}.Layout(gtx, button(another, "Show another", false).Layout)
 							},
 						})
 					}),
@@ -317,7 +317,7 @@ func (a *App) toolCard(gtx layout.Context, pick toolPick) layout.Dimensions {
 	installed := a.tools.has(pick)
 	a.mu.RUnlock()
 	size := image.Pt(gtx.Constraints.Max.X, max(gtx.Dp(180), min(gtx.Dp(260), gtx.Constraints.Max.X*58/100)))
-	border := choose(lit(gtx, click), colors.accent, mediaBorder())
+	border := litEdge(gtx, click)
 	gtx.Constraints = layout.Exact(size)
 	return a.hoverLift(gtx, toolPrefix+pick.pkg, click, func(gtx layout.Context) layout.Dimensions {
 		return mediaSurface(gtx, colors.surface, border, func(gtx layout.Context) layout.Dimensions {
@@ -390,9 +390,9 @@ func (a *App) toolsRow(gtx layout.Context, g toolGroup) layout.Dimensions {
 		a.openGroup(g)
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	border := choose(lit(gtx, click), colors.accent, mediaBorder())
+	border := litEdge(gtx, click)
 	return a.hoverLift(gtx, "tool-row:"+g.name, click, func(gtx layout.Context) layout.Dimensions {
-		return outlinedSurface(gtx, colors.surface, border, 8, func(gtx layout.Context) layout.Dimensions {
+		return mediaSurface(gtx, colors.surface, border, func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 					return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {

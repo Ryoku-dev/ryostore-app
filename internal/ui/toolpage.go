@@ -490,7 +490,7 @@ func (a *App) toolReadme(gtx layout.Context, shown toolPage) layout.Dimensions {
 		if more.Clicked(gtx) {
 			openLink(shown.repo.URL() + "#readme")
 		}
-		add(16, small(a.theme, more, "Read the rest  ↗", false))
+		add(16, small(more, "Read the rest  ↗", false))
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 }
@@ -498,7 +498,7 @@ func (a *App) toolReadme(gtx layout.Context, shown toolPage) layout.Dimensions {
 // toolIcon is the picture of the people behind a tool, or its first letter.
 func (a *App) toolIcon(gtx layout.Context, name string, repo readme.Repo, known bool, side unit.Dp) layout.Dimensions {
 	size := image.Pt(gtx.Dp(side), gtx.Dp(side))
-	return surface(gtx, colors.surface2, color.NRGBA{}, choose(engraved(), float32(min(side/8, 8)), sharedTheme.Spec().Corner.Tile), func(gtx layout.Context) layout.Dimensions {
+	return surface(gtx, colors.surface2, color.NRGBA{}, sharedTheme.Spec().Corner.Tile, func(gtx layout.Context) layout.Dimensions {
 		gtx.Constraints = layout.Exact(size)
 		if known {
 			id := toolPrefix + repo.Host + "/" + repo.Owner

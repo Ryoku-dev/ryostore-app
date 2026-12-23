@@ -3,7 +3,6 @@ package ui
 import (
 	"fmt"
 	"image"
-	"time"
 
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
@@ -173,7 +172,7 @@ func (a *App) choiceCard(gtx layout.Context, key string, click *kit.Click, name,
 		tw = &anim.Tween{Ease: ease}
 		a.methodMotion[key] = tw
 	}
-	tw.Duration = took(200*time.Millisecond, sharedTheme.Spec().Motion.Select)
+	tw.Duration = sharedTheme.Spec().Motion.Select
 	target := float32(0)
 	if selected {
 		target = 1
@@ -185,15 +184,14 @@ func (a *App) choiceCard(gtx layout.Context, key string, click *kit.Click, name,
 	if !a.motionReduced() {
 		p = tw.Value(gtx)
 	}
-	bg := blendColor(colors.surface2, colors.accent, float64(p)*0.11)
-	border := blendColor(mediaBorder(), colors.accent, float64(p))
+	bg := blendColor(colors.surface, colors.chosen, float64(p))
 	return layout.Inset{Bottom: unit.Dp(8)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			semantic.LabelOp(name + ". " + detail).Add(gtx.Ops)
 			semantic.SelectedOp(selected).Add(gtx.Ops)
 			semantic.EnabledOp(available).Add(gtx.Ops)
 			return a.hoverLift(gtx, key, click, func(gtx layout.Context) layout.Dimensions {
-				dims := cutPanel(gtx, bg, border, 8, func(gtx layout.Context) layout.Dimensions {
+				dims := mediaSurface(gtx, bg, litEdge(gtx, click), func(gtx layout.Context) layout.Dimensions {
 					return layout.UniformInset(unit.Dp(13)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 						words := func(gtx layout.Context) layout.Dimensions {
 							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
@@ -202,7 +200,7 @@ func (a *App) choiceCard(gtx layout.Context, key string, click *kit.Click, name,
 								layout.Rigid(label(a.theme, unit.Sp(12), detail, colors.subtle).Layout),
 							)
 						}
-						if !selected || engraved() {
+						if !selected {
 							return words(gtx)
 						}
 						return layout.Flex{Alignment: layout.Middle}.Layout(gtx, layout.Flexed(1, words), layout.Rigid(func(gtx layout.Context) layout.Dimensions {

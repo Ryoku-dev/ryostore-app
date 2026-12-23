@@ -32,10 +32,7 @@ func (a *App) appCard(gtx layout.Context, item model.Application) layout.Dimensi
 	}
 	size := image.Pt(gtx.Constraints.Max.X, 0)
 	size.Y = max(gtx.Dp(190), min(gtx.Dp(300), size.X*58/100))
-	border := mediaBorder()
-	if lit(gtx, click) {
-		border = colors.accent
-	}
+	border := litEdge(gtx, click)
 	inset := gtx.Dp(14)
 	gtx.Constraints = layout.Exact(size)
 	return a.hoverLift(gtx, "app:"+item.ID, click, func(gtx layout.Context) layout.Dimensions {
@@ -213,7 +210,7 @@ func (a *App) devAppTile(gtx layout.Context, item model.Application) layout.Dime
 		a.openDetail(item)
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	border := choose(lit(gtx, click), colors.accent, mediaBorder())
+	border := litEdge(gtx, click)
 	return a.hoverLift(gtx, "dev:"+item.ID, click, func(gtx layout.Context) layout.Dimensions {
 		return mediaSurface(gtx, colors.surface, border, func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,

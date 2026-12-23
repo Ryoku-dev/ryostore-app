@@ -86,7 +86,7 @@ func (a *App) partOf(e desktopcatalog.Entry) string {
 
 // cardButton gets, updates or only says that the item is here.
 func (a *App) cardButton(plaque *kit.Plaque, action cardAction) marketButton {
-	return marketButton{theme: a.theme, plaque: plaque, text: action.String(), primary: action == cardUpdate, quiet: action == cardInstalled, small: true, Inset: layout.Inset{Top: 6, Bottom: 6, Left: 12, Right: 12}}
+	return marketButton{plaque: plaque, text: action.String(), primary: action == cardUpdate, quiet: action == cardInstalled, small: true}
 }
 
 // desktopTile is the card of a desktop item. Its picture, its maker and its
@@ -102,10 +102,7 @@ func (a *App) desktopTile(gtx layout.Context, e desktopcatalog.Entry) layout.Dim
 		a.getDesktop(e)
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	border := mediaBorder()
-	if lit(gtx, click) {
-		border = colors.accent
-	}
+	border := litEdge(gtx, click)
 	gtx.Constraints.Min.Y = 0
 	return a.hoverLift(gtx, "tile:"+e.ID(), click, func(gtx layout.Context) layout.Dimensions {
 		return mediaSurface(gtx, colors.surface, border, func(gtx layout.Context) layout.Dimensions {

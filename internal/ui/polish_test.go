@@ -166,7 +166,7 @@ func TestNavigationGroupAnimationAndDesktopLayouts(t *testing.T) {
 		t.Fatal("expected initial navigation rows")
 	}
 
-	// Close the folder and sample halfway through the 220ms transition.
+	// Close the folder and sample inside its unfold time.
 	a.toggleFolder("shells")
 	frame(now.Add(10 * time.Millisecond))
 	mid := frame(now.Add(110 * time.Millisecond))
@@ -186,8 +186,8 @@ func TestNavigationGroupAnimationAndDesktopLayouts(t *testing.T) {
 		t.Fatalf("expected midpoint child scale in (0,1), got %v", barChild.scale)
 	}
 
-	// After 250ms, collapsed children are removed from animated list.
-	done := frame(now.Add(260 * time.Millisecond))
+	// After that time, collapsed children are removed from animated list.
+	done := frame(now.Add(sharedTheme.Motion.Unfold + 20*time.Millisecond))
 	for _, r := range done {
 		if r.nav.id == desktopPrefix+"bar" {
 			t.Fatal("collapsed child remained visible after animation finished")

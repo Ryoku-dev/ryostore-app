@@ -162,10 +162,10 @@ func TestAnItemsPageCreditsTheOriginal(t *testing.T) {
 				t.Errorf("%s: wrong about what it is based on", id)
 			}
 			expect := []string{"https://github.com/Ryoku-dev/ryostore-app/blob/main/content/subshells/" + id + "/LICENSE"}
-			w.click(t, "Read the licence  ↗")
-			name := "See the original  ↗"
+			w.click(t, "Read the licence")
+			name := "See the original"
 			if !strings.HasPrefix(want.says[0], "Based on") {
-				name = "See the project  ↗"
+				name = "See the project"
 			}
 			if _, ok := w.find(name); ok != (want.link != "") {
 				t.Errorf("%s: link to the original: %v", id, ok)

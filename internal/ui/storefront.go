@@ -146,7 +146,7 @@ func (a *App) sectionHead(gtx layout.Context, s discoverSection, mark string) la
 		s.open()
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	button := marketButton{theme: a.theme, plaque: all, text: "See all " + s.all, quiet: true, small: true, Inset: layout.Inset{Top: 5, Bottom: 5, Left: 10, Right: 10}}
+	button := marketButton{plaque: all, text: "See all " + s.all, quiet: true, small: true}
 	return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return a.ruledSectionHead(gtx, s.title, mark) }),
 		layout.Rigid(layout.Spacer{Width: 12}.Layout),

@@ -2,7 +2,6 @@ package ui
 
 import (
 	"gioui.org/layout"
-	"gioui.org/unit"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
@@ -42,9 +41,8 @@ func (a *App) busyButton(gtx layout.Context, text string) layout.Dimensions {
 	return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			gtx.Constraints.Min.X = 0
-			style := button(a.theme, &a.actionButton, text, false)
+			style := button(&a.actionButton, text, false)
 			style.busy = true
-			style.Inset = layout.Inset{Top: unit.Dp(7), Bottom: unit.Dp(7), Left: unit.Dp(24), Right: unit.Dp(24)}
 			return style.Layout(gtx)
 		}),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: gtx.Constraints.Min} }),

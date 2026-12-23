@@ -115,7 +115,7 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 												if a.nixCopy.Clicked(gtx) {
 													gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(hostNixInstallCommand()))})
 												}
-												return button(a.theme, &a.nixCopy, "Copy command", false).Layout(gtx)
+												return button(&a.nixCopy, "Copy command", false).Layout(gtx)
 											}),
 										)
 									})
@@ -131,9 +131,9 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 										a.setupChoice(false)
 									}
 									return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-										layout.Rigid(button(a.theme, &a.setupYes, yes[step], true).Layout),
+										layout.Rigid(button(&a.setupYes, yes[step], true).Layout),
 										layout.Rigid(layout.Spacer{Width: 12}.Layout),
-										layout.Rigid(button(a.theme, &a.setupNo, no[step], false).Layout))
+										layout.Rigid(button(&a.setupNo, no[step], false).Layout))
 								}),
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 									if !a.statusBad {
@@ -145,9 +145,9 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 						})
 					}
 					if gtx.Constraints.Max.X < gtx.Dp(800) {
-						return cutPanel(gtx, colors.surface2, colors.line, 8, form)
+						return mediaSurface(gtx, colors.surface, cardEdge(), form)
 					}
-					return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+					return mediaSurface(gtx, colors.surface, cardEdge(), func(gtx layout.Context) layout.Dimensions {
 						width := gtx.Constraints.Max.X
 						gtx.Constraints.Min.Y = min(gtx.Dp(370), gtx.Constraints.Max.Y)
 						return layout.Background{}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
@@ -203,7 +203,7 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 							a.welcomeStep--
 							gtx.Execute(op.InvalidateCmd{})
 						}
-						return button(a.theme, &a.welcomeBack, "Back", false).Layout(gtx)
+						return button(&a.welcomeBack, "Back", false).Layout(gtx)
 					}),
 					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: gtx.Constraints.Min} }),
 					layout.Rigid(label(a.theme, unit.Sp(12), "Change these choices anytime in Settings", colors.subtle).Layout))

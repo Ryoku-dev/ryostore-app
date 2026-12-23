@@ -34,7 +34,7 @@ func (a *App) navGroupProgress(gtx layout.Context, id string, open bool) float32
 		tween = &anim.Tween{Ease: ease}
 		a.navGroupMotion[id] = tween
 	}
-	tween.Duration = took(220*time.Millisecond, sharedTheme.Motion.Unfold)
+	tween.Duration = sharedTheme.Motion.Unfold
 	target := choose[float32](open, 1, 0)
 	tween.Set(gtx, target)
 	if a.motionReduced() {
@@ -261,8 +261,6 @@ func (a *App) treeRow(gtx layout.Context, click *kit.Click, line animatedNavRow,
 	on := row.selected || row.heading && (row.holds || row.expanded)
 	ink, quiet := colors.bright, colors.dim
 	switch {
-	case row.selected:
-		ink, quiet = colors.accent, colors.accent
 	case on:
 		quiet = colors.accent
 	case row.depth > 0 && !hovered:
@@ -286,8 +284,8 @@ func (a *App) treeRow(gtx layout.Context, click *kit.Click, line animatedNavRow,
 		semantic.LabelOp(row.title).Add(gtx.Ops)
 		semantic.SelectedOp(row.selected).Add(gtx.Ops)
 		if hovered {
-			wash := chooseColor(row.selected, blendColor(colors.rail, colors.accent, 0.12), colors.surface2)
-			kit.Fill(gtx, sharedTheme, image.Rect(left, 0, size.X, size.Y), gtx.Dp(8), wash)
+			wash := chooseColor(row.selected, colors.chosen, colors.surface2)
+			kit.Fill(gtx, sharedTheme, image.Rect(left, 0, size.X, size.Y), gtx.Dp(unit.Dp(sharedTheme.Spec().Corner.Nav)), wash)
 		}
 		// place draws w at x in the middle of the line and returns its width
 		place := func(x, room int, w layout.Widget) int {

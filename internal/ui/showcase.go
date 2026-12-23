@@ -30,7 +30,7 @@ func (a *App) officialShowcase(gtx layout.Context) layout.Dimensions {
 			width := gtx.Constraints.Max.X
 			size := image.Pt(width, min(gtx.Dp(270), max(gtx.Dp(210), width*3/10)))
 			gtx.Constraints = layout.Exact(size)
-			return mediaSurface(gtx, colors.surface2, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+			return mediaSurface(gtx, colors.surface, cardEdge(), func(gtx layout.Context) layout.Dimensions {
 				a.loadLocalPreview(feature.ID)
 				if art, ok := a.screenshot(feature.ID, 0); ok {
 					w := size.X * 70 / 100
@@ -58,7 +58,7 @@ func (a *App) officialShowcase(gtx layout.Context) layout.Dimensions {
 							layout.Rigid(layout.Spacer{Height: 8}.Layout),
 							layout.Rigid(label(a.theme, 13, "Official applications, built for the desktop.", colors.bright).Layout),
 							layout.Rigid(layout.Spacer{Height: 14}.Layout),
-							layout.Rigid(button(a.theme, click, "Explore "+feature.Name, engraved()).Layout),
+							layout.Rigid(button(click, "Explore "+feature.Name, engraved()).Layout),
 						)
 					})
 				})

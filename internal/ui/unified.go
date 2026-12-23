@@ -174,11 +174,7 @@ func (a *App) desktopClickable(key string) *kit.Click {
 }
 
 func statusBadge(gtx layout.Context, th *material.Theme, text string, fg, bg color.NRGBA) layout.Dimensions {
-	corner := float32(6)
-	if !engraved() {
-		corner = sharedTheme.Spec().Corner.Badge
-	}
-	return surface(gtx, bg, color.NRGBA{}, corner, func(gtx layout.Context) layout.Dimensions {
+	return surface(gtx, bg, color.NRGBA{}, sharedTheme.Spec().Corner.Badge, func(gtx layout.Context) layout.Dimensions {
 		return layout.Inset{Top: 3, Bottom: 3, Left: 8, Right: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			l := monoMediumLabel(th, 10, text, fg)
 			l.MaxLines = 1
@@ -387,100 +383,14 @@ func (a *App) chooseInstalledTab(id string, now time.Time) {
 }
 
 func (a *App) installedTabStrip(gtx layout.Context, tabs []installedFilterTab) layout.Dimensions {
-	if !engraved() {
-		labels, counts, selected := make([]string, len(tabs)), make([]int, len(tabs)), 0
-		for i, tab := range tabs {
-			labels[i], counts[i] = tab.label, tab.count
-			if tab.id == a.installedDesktopFilter {
-				selected = i
-			}
-		}
-		return a.choiceChips(gtx, "installed", labels, counts, selected, func(i int) { a.chooseInstalledTab(tabs[i].id, gtx.Now) })
-	}
-	type measuredTab struct {
-		call        op.CallOp
-		left, width int
-		height      int
-		hovered     bool
-		active      bool
-	}
-	measured := make([]measuredTab, len(tabs))
-	x := 0
-	gap := gtx.Dp(6)
-	maxH := 0
-	activeLeft, activeRight := 0, 0
-	foundActive := false
-
+	labels, counts, selected := make([]string, len(tabs)), make([]int, len(tabs)), 0
 	for i, tab := range tabs {
-		click := a.desktopClickable("installed-filter:" + tab.id)
-		if click.Clicked(gtx) {
-			if a.installedDesktopFilter != tab.id {
-				a.chooseInstalledTab(tab.id, gtx.Now)
-			}
-			gtx.Execute(op.InvalidateCmd{})
-		}
-		active := a.installedDesktopFilter == tab.id
-		hovered := lit(gtx, click)
-		fg := colors.subtle
-		if active || tab.accent {
-			fg = colors.accent
-		} else if hovered {
-			fg = colors.bright
-		}
-		labelText := fmt.Sprintf("%s (%d)", tab.label, tab.count)
-
-		rec := op.Record(gtx.Ops)
-		tabGTX := gtx
-		tabGTX.Constraints.Min = image.Point{}
-		dims := click.Layout(tabGTX, func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Top: 5, Bottom: 5, Left: 10, Right: 10}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				l := mediumLabel(a.theme, 12, labelText, fg)
-				l.MaxLines = 1
-				return l.Layout(gtx)
-			})
-		})
-		call := rec.Stop()
-		measured[i] = measuredTab{
-			call:    call,
-			left:    x,
-			width:   dims.Size.X,
-			height:  dims.Size.Y,
-			hovered: hovered,
-			active:  active,
-		}
-		if dims.Size.Y > maxH {
-			maxH = dims.Size.Y
-		}
-		if active {
-			activeLeft = x
-			activeRight = x + dims.Size.X
-			foundActive = true
-		}
-		x += dims.Size.X
-		if i < len(tabs)-1 {
-			x += gap
+		labels[i], counts[i] = tab.label, tab.count
+		if tab.id == a.installedDesktopFilter {
+			selected = i
 		}
 	}
-
-	for _, m := range measured {
-		bounds := image.Rect(m.left, 0, m.left+m.width, maxH)
-		cut := min(gtx.Dp(6), min(bounds.Dx(), bounds.Dy())/2)
-		bg := colors.surface
-		if m.hovered && !m.active {
-			bg = colors.surface2
-		}
-		kit.Fill(gtx, sharedTheme, bounds, cut, bg)
-		kit.Stroke(gtx, sharedTheme, bounds, cut, max(1, gtx.Dp(1)), colors.line)
-	}
-	if foundActive && maxH > 0 {
-		a.installedTabSelection.draw(gtx, float32(activeLeft), float32(activeRight), maxH, a.motionReduced())
-	}
-	for _, m := range measured {
-		off := op.Offset(image.Pt(m.left, max(0, (maxH-m.height)/2))).Push(gtx.Ops)
-		m.call.Add(gtx.Ops)
-		off.Pop()
-	}
-	return layout.Dimensions{Size: image.Pt(x, maxH)}
+	return a.choiceChips(gtx, "installed", labels, counts, selected, func(i int) { a.chooseInstalledTab(tabs[i].id, gtx.Now) })
 }
 
 // sortChip turns the order of the installed list around.
@@ -492,24 +402,8 @@ func (a *App) sortChip(gtx layout.Context, title string) layout.Dimensions {
 		a.desktopList.Position = layout.Position{}
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	if !engraved() {
-		plaque.Label, plaque.Kind, plaque.Small = title, kit.PlaqueQuiet, true
-		return plaque.Layout(gtx, sharedTheme)
-	}
-	click := &plaque.Click
-	fg, bg := colors.subtle, colors.surface
-	if lit(gtx, click) {
-		fg, bg = colors.bright, colors.surface2
-	}
-	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return cutPanel(gtx, bg, colors.line, 6, func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Top: 5, Bottom: 5, Left: 10, Right: 10}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				l := mediumLabel(a.theme, 12, title, fg)
-				l.MaxLines = 1
-				return l.Layout(gtx)
-			})
-		})
-	})
+	plaque.Label, plaque.Kind, plaque.Small = title, kit.PlaqueQuiet, true
+	return plaque.Layout(gtx, sharedTheme)
 }
 
 func (a *App) desktopInstalled(gtx layout.Context) layout.Dimensions {
@@ -545,7 +439,7 @@ func (a *App) desktopInstalled(gtx layout.Context) layout.Dimensions {
 		}
 	}
 
-	facts := pageFacts{count: plural(len(allItems), "item"), controls: append(a.installedSwitch(), button(a.theme, &a.receiptRefresh, "Refresh", false).Layout)}
+	facts := pageFacts{count: plural(len(allItems), "item"), controls: append(a.installedSwitch(), button(&a.receiptRefresh, "Refresh", false).Layout)}
 
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.pageHead(gtx, facts) }),
@@ -712,11 +606,11 @@ func (a *App) installedReceiptTile(gtx layout.Context, item installedReceiptItem
 		hovered = lit(gtx, click)
 	}
 	bg := colors.surface
-	border := mediaBorder()
+	border := cardEdge()
 	chevronColor := colors.dim
 	if hovered {
 		bg = blendColor(colors.surface, colors.surface2, 0.35)
-		border = colors.accent
+		border = litEdge(gtx, click)
 		chevronColor = colors.accent
 	}
 

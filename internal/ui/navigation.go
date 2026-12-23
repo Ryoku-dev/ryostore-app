@@ -224,9 +224,9 @@ func (a *App) railAction(gtx layout.Context, click *kit.Click, id, name string, 
 	}
 	fg, bg := colors.subtle, color.NRGBA{}
 	if selected {
-		fg = colors.accent
+		fg = colors.bright
 		if id == viewPreferences {
-			bg = blendColor(colors.rail, colors.accent, 0.12)
+			bg = colors.chosen
 		}
 	} else if lit(gtx, click) {
 		fg = colors.bright
@@ -515,17 +515,14 @@ func (a *App) navigationMotion(gtx layout.Context, content layout.Widget) layout
 		return content(gtx)
 	}
 	elapsed := gtx.Now.Sub(a.motionStart)
-	fade := float32(elapsed) / float32(took(240*time.Millisecond, sharedTheme.Spec().Motion.Effects))
-	slide := float32(elapsed) / float32(took(300*time.Millisecond, sharedTheme.Spec().Motion.Spatial))
+	fade := float32(elapsed) / float32(sharedTheme.Spec().Motion.Effects)
+	slide := float32(elapsed) / float32(sharedTheme.Spec().Motion.Spatial)
 	if fade >= 1 && slide >= 1 {
 		a.motionStart = time.Time{}
 		return content(gtx)
 	}
 	opVal := anim.EaseOutCubic(max(0, min(1, fade)))
-	glide := anim.EaseOutCubic(max(0, min(1, slide)))
-	if !engraved() {
-		glide = ease(max(0, min(1, slide)))
-	}
+	glide := ease(max(0, min(1, slide)))
 	shift := float32(gtx.Dp(12)) * (1 - glide)
 	defer paint.PushOpacity(gtx.Ops, opVal).Pop()
 	defer op.Offset(image.Pt(int(shift), 0)).Push(gtx.Ops).Pop()

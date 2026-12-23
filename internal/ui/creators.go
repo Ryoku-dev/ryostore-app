@@ -79,11 +79,8 @@ func (a *App) creatorAvatar(gtx layout.Context, name string, side unit.Dp) layou
 		return layout.Dimensions{}
 	}
 	gtx.Constraints = layout.Exact(image.Pt(size, size))
-	corner, plate := float32(min(side/8, 8)), colors.surface2
-	if !engraved() {
-		spec := sharedTheme.Spec()
-		corner, plate = spec.Corner.Tile, sharedTheme.Paint(spec.Paint.NavOn, colors.surface)
-	}
+	spec := sharedTheme.Spec()
+	corner, plate := spec.Corner.Tile, sharedTheme.Paint(spec.Paint.NavOn, colors.surface)
 	return surface(gtx, plate, withAlpha(colors.line, 120), corner, func(gtx layout.Context) layout.Dimensions {
 		if avatar, ok := creatorAvatars[creatorKey(name)]; ok {
 			return widget.Image{Src: avatar, Fit: widget.Contain, Position: layout.Center}.Layout(gtx)
@@ -255,10 +252,10 @@ func (a *App) creatorCard(gtx layout.Context, p creatorProfile) layout.Dimension
 	if github.Clicked(gtx) {
 		openLink(creatorGitHubURL(p.name))
 	}
-	border := choose(lit(gtx, click) || lit(gtx, &open.Click), colors.accent, withAlpha(colors.line, 160))
+	border := litEdge(gtx, click, &open.Click)
 	gtx.Constraints.Min.Y = 0
 	return a.hoverLift(gtx, "creator:"+key, click, func(gtx layout.Context) layout.Dimensions {
-		return cardSurface(gtx, colors.surface, border, 8, 8, 24, 8, func(gtx layout.Context) layout.Dimensions {
+		return mediaSurface(gtx, colors.surface, border, func(gtx layout.Context) layout.Dimensions {
 			return layout.UniformInset(12).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				face := gtx.Constraints.Max.X
 				name, made, craft := heading(a.theme, 16, p.name, colors.bright), monoLabel(a.theme, 11, plural(p.items(), "item"), colors.subtle), label(a.theme, 12, a.craft(p), colors.subtle)
@@ -295,9 +292,9 @@ func (a *App) creatorCard(gtx layout.Context, p creatorProfile) layout.Dimension
 					layout.Rigid(layout.Spacer{Height: 12}.Layout),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-							layout.Flexed(1, small(a.theme, open, "View", false)),
+							layout.Flexed(1, small(open, "View", false)),
 							layout.Rigid(layout.Spacer{Width: 8}.Layout),
-							layout.Rigid(small(a.theme, github, "GitHub", false)),
+							layout.Rigid(small(github, "GitHub", false)),
 						)
 					}),
 				)
@@ -334,7 +331,7 @@ func (a *App) creatorPage(gtx layout.Context) layout.Dimensions {
 
 // panel is a card that holds other things.
 func panel(gtx layout.Context, content layout.Widget) layout.Dimensions {
-	return mediaSurface(gtx, colors.surface, mediaBorder(), func(gtx layout.Context) layout.Dimensions {
+	return mediaSurface(gtx, colors.surface, cardEdge(), func(gtx layout.Context) layout.Dimensions {
 		return layout.UniformInset(16).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			gtx.Constraints.Min.X = gtx.Constraints.Max.X
 			return content(gtx)
@@ -362,7 +359,7 @@ func (a *App) creatorHighlight(gtx layout.Context, p creatorProfile) layout.Dime
 						)
 					}),
 					layout.Rigid(layout.Spacer{Width: 12}.Layout),
-					layout.Rigid(button(a.theme, open, "Open page", false).Layout),
+					layout.Rigid(button(open, "Open page", false).Layout),
 				)
 			}),
 			layout.Rigid(layout.Spacer{Height: 14}.Layout),
@@ -386,7 +383,7 @@ func (a *App) makeStrip(gtx layout.Context) layout.Dimensions {
 				)
 			}),
 			layout.Rigid(layout.Spacer{Width: 12}.Layout),
-			layout.Rigid(button(a.theme, start, "Start here  ↗", true).Layout),
+			layout.Rigid(button(start, "Start here  ↗", true).Layout),
 		)
 	})
 }

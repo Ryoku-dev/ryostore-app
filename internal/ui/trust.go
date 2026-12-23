@@ -101,11 +101,7 @@ func (a *App) teamBadge(gtx layout.Context, short bool) layout.Dimensions {
 	if short {
 		return mark(gtx)
 	}
-	corner := float32(6)
-	if !engraved() {
-		corner = sharedTheme.Spec().Corner.Badge
-	}
-	return surface(gtx, blendColor(colors.surface, colors.accent, 0.14), withAlpha(colors.accent, 70), corner, func(gtx layout.Context) layout.Dimensions {
+	return surface(gtx, blendColor(colors.surface, colors.accent, 0.14), withAlpha(colors.accent, 70), sharedTheme.Spec().Corner.Badge, func(gtx layout.Context) layout.Dimensions {
 		return layout.Inset{Top: 3, Bottom: 3, Left: 6, Right: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx, layout.Rigid(mark), layout.Rigid(layout.Spacer{Width: 5}.Layout), layout.Rigid(label(a.theme, 12, "Ryoku team", colors.bright).Layout))
 		})

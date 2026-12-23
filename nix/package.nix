@@ -25,7 +25,7 @@ buildGoModule rec {
   version = lib.removeSuffix "\n" (builtins.readFile ../VERSION);
   src = lib.cleanSource ../.;
 
-  vendorHash = "sha256-A6RmyxooYhpmWZ0LrSGPKGYtC4fLpR2oiblkU25QmJc=";
+  vendorHash = "sha256-rC5LBlKTlVBMGnRlTwDOE3TSKPjxPStDQfJDQZsjUYM=";
 
   ldflags = [ "-s" "-w" "-X main.version=${version}" "-X main.revision=${sourceRevision}" "-X main.updateMode=nix" ];
 

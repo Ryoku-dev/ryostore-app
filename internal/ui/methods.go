@@ -184,7 +184,14 @@ func (a *App) choiceCard(gtx layout.Context, key string, click *kit.Click, name,
 	if !a.motionReduced() {
 		p = tw.Value(gtx)
 	}
-	bg := blendColor(colors.surface, colors.chosen, float64(p))
+	on := colors.chosen
+	if r := sharedTheme.R; engraved() && r.Container.A < 255 {
+		// the chosen wash is a share of the accent; on a card it is that share of the way there
+		accent := r.Container
+		accent.A = 255
+		on = blendColor(colors.surface, accent, float64(r.Container.A)/255)
+	}
+	bg := blendColor(colors.surface, on, float64(p))
 	return layout.Inset{Bottom: unit.Dp(8)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			semantic.LabelOp(name + ". " + detail).Add(gtx.Ops)

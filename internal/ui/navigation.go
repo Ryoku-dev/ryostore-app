@@ -170,6 +170,10 @@ func navIcon(gtx layout.Context, id string, ink color.NRGBA) layout.Dimensions {
 
 func (a *App) navigation(gtx layout.Context, compact bool) layout.Dimensions {
 	fill(gtx, colors.rail)
+	if engraved() {
+		// washes in the rail are solved for its own tone
+		gtx = kit.On(gtx, sharedTheme, colors.rail)
+	}
 	return layout.Inset{Top: unit.Dp(18), Bottom: unit.Dp(14), Left: unit.Dp(10), Right: unit.Dp(10)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.brand(gtx, compact) }),

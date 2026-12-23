@@ -35,7 +35,7 @@ func paletteFor(d lithicpalette.Desktop) palette {
 		raised: r.Stone4, line: r.Vein, strong: r.Edge,
 		bright: r.Fg, cream: r.Fg, subtle: r.Fg2, dim: faint, faint: faint,
 		bone: r.Sel, inkOnBone: r.OnSel, accent: r.Sel, accentInk: r.OnSel,
-		chosen: r.Select(), gold: r.Gold, ok: r.Jade, bad: r.Jasper,
+		chosen: r.Paint(design.For(d.Design).Paint.NavOn), gold: r.Gold, ok: r.Jade, bad: r.Jasper,
 	}
 }
 

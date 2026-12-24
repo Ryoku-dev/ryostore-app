@@ -1,7 +1,7 @@
 // Package i18n reads Ryoku's shared translation catalog, the one the desktop
 // ships in /usr/share/ryoku/i18n. The English string is the key; anything
-// missing comes back as written. Wrap text where it is shown: i18n.T("Pick a
-// folder"), i18n.Tf("%d files", n). The desktop's sync.py collects the keys.
+// missing comes back as written. Wrap text where it is shown with T or Tf; the
+// desktop's sync.py collects the keys from those calls.
 package i18n
 
 import (

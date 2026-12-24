@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 type Manager struct {
@@ -111,7 +113,7 @@ func (c *Client) binary() (string, error) {
 func (c *Client) run(ctx context.Context, args ...string) ([]byte, error) {
 	bin, err := c.binary()
 	if err != nil {
-		return nil, errors.New("GlazePKG (gpk) is not installed. Install it to browse tools from your package managers.")
+		return nil, errors.New(i18n.T("GlazePKG (gpk) is not installed. Install it to browse tools from your package managers."))
 	}
 	cmd := exec.CommandContext(ctx, bin, args...)
 	var out, said strings.Builder
@@ -374,7 +376,7 @@ func (c *Client) Install(ctx context.Context, name, source string, tell func(Eve
 
 func (c *Client) Remove(ctx context.Context, name, source string, tell func(Event)) error {
 	if source == local {
-		return errors.New("No package manager installed this, so the Store cannot remove it.")
+		return errors.New(i18n.T("No package manager installed this, so the Store cannot remove it."))
 	}
 	return c.action(ctx, "remove", name, source, tell)
 }
@@ -382,7 +384,7 @@ func (c *Client) Remove(ctx context.Context, name, source string, tell func(Even
 func (c *Client) action(ctx context.Context, action, name, source string, tell func(Event)) error {
 	bin, err := c.binary()
 	if err != nil {
-		return errors.New("GlazePKG (gpk) is not installed. Install it to manage tools from your package managers.")
+		return errors.New(i18n.T("GlazePKG (gpk) is not installed. Install it to manage tools from your package managers."))
 	}
 	args := []string{action, name, "-yes", "-events", "-quiet"}
 	if source != "" {

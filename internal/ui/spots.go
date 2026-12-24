@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -59,11 +61,11 @@ func spotNote(s spots.Spot, launched bool) string {
 		}
 		return strings.TrimPrefix(u.Hostname(), "www.")
 	case s.State == spots.Booked && !s.Start.IsZero():
-		return "Goes live " + s.Start.UTC().Format(day)
+		return i18n.Tf("Goes live %s", s.Start.UTC().Format(day))
 	case s.State == spots.Open && !s.Next.IsZero():
-		return "Free from " + s.Next.UTC().Format(day)
+		return i18n.Tf("Free from %s", s.Next.UTC().Format(day))
 	case !launched:
-		return "Goes live with Ryoku v2"
+		return i18n.T("Goes live with Ryoku v2")
 	}
 	return ""
 }
@@ -143,21 +145,21 @@ func (a *App) openSpot(gtx layout.Context, i int, s spots.Spot, board spots.Boar
 	spec := sharedTheme.Spec()
 	fillInk, ink := sharedTheme.Paint(spec.Paint.NavOn, colors.bg), sharedTheme.R.Paint(spec.Paint.NavOnInk)
 	soft := ink
-	price, note := heading(a.theme, 14, "Booking opens soon", ink), label(a.theme, 12, "", soft)
+	price, note := heading(a.theme, 14, i18n.T("Booking opens soon"), ink), label(a.theme, 12, "", soft)
 	if board.Booking {
-		price.Text, note.Text = fmt.Sprintf("$%d a week\n$%d for 4 weeks", board.Week, board.Month), spotNote(s, board.Launched)
+		price.Text, note.Text = i18n.Tf("$%d a week\n$%d for 4 weeks", board.Week, board.Month), spotNote(s, board.Launched)
 	}
 	foot := func(gtx layout.Context) layout.Dimensions {
 		children := []layout.FlexChild{layout.Flexed(1, twoLines(price, note))}
 		if board.Booking {
-			children = append(children, layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(book, "Book this spot", true)))
+			children = append(children, layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(book, i18n.T("Book this spot"), true)))
 		}
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx, children...)
 	}
-	line := label(a.theme, 13, "A GitHub repository or a website, shown to everyone who opens the store.", soft)
+	line := label(a.theme, 13, i18n.T("A GitHub repository or a website, shown to everyone who opens the store."), soft)
 	line.MaxLines = 2
 	return surface(gtx, fillInk, cardEdge(), spec.Corner.Card, func(gtx layout.Context) layout.Dimensions {
-		return spotWords(gtx, foot, heading(a.theme, 18, "Put your project here", ink).Layout, layout.Spacer{Height: 4}.Layout, line.Layout)
+		return spotWords(gtx, foot, heading(a.theme, 18, i18n.T("Put your project here"), ink).Layout, layout.Spacer{Height: 4}.Layout, line.Layout)
 	})
 }
 
@@ -167,7 +169,7 @@ func (a *App) reservedSpot(gtx layout.Context) layout.Dimensions {
 		if engraved() {
 			hatch(gtx, bounds, gtx.Dp(12), gtx.Dp(1), withAlpha(colors.line, 120))
 		}
-		return spotWords(gtx, label(a.theme, 13, "Ryoku is checking this project.", colors.subtle).Layout, heading(a.theme, 18, "Reserved", colors.bright).Layout)
+		return spotWords(gtx, label(a.theme, 13, i18n.T("Ryoku is checking this project."), colors.subtle).Layout, heading(a.theme, 18, i18n.T("Reserved"), colors.bright).Layout)
 	})
 }
 
@@ -186,7 +188,7 @@ func (a *App) takenSpot(gtx layout.Context, i int, s spots.Spot, launched bool) 
 			in.Constraints.Min = image.Point{}
 			at := op.Offset(image.Pt(gtx.Dp(12), gtx.Dp(12))).Push(gtx.Ops)
 			surface(in, colors.bg, colors.line, sharedTheme.Spec().Corner.Button, func(gtx layout.Context) layout.Dimensions {
-				return layout.Inset{Top: 4, Bottom: 4, Left: 10, Right: 10}.Layout(gtx, heading(a.theme, 13, "Booked", colors.bright).Layout)
+				return layout.Inset{Top: 4, Bottom: 4, Left: 10, Right: 10}.Layout(gtx, heading(a.theme, 13, i18n.T("Booked"), colors.bright).Layout)
 			})
 			at.Pop()
 		}
@@ -202,7 +204,7 @@ func (a *App) takenSpot(gtx layout.Context, i int, s spots.Spot, launched bool) 
 					layout.Rigid(line.Layout), layout.Rigid(layout.Spacer{Height: 4}.Layout), layout.Rigid(note.Layout))
 			})}
 			if s.State == spots.Live && s.Link != "" {
-				text := choose(note.Text == "github.com", "GitHub", "Visit")
+				text := choose(note.Text == "github.com", "GitHub", i18n.T("Visit"))
 				children = append(children, layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(visit, text, false)))
 			}
 			return layout.Flex{Alignment: layout.End}.Layout(gtx, children...)

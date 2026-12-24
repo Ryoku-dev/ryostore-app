@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/pointer"
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
@@ -25,7 +27,9 @@ const (
 	cardUpdate
 )
 
-func (c cardAction) String() string { return [...]string{"Get", "Installed", "Update"}[c] }
+func (c cardAction) String() string {
+	return [...]string{i18n.T("Get"), i18n.T("Installed"), i18n.T("Update")}[c]
+}
 
 func (a *App) cardAction(e desktopcatalog.Entry) cardAction {
 	action := cardGet
@@ -48,7 +52,7 @@ func (a *App) maker(e desktopcatalog.Entry) (name string, linked bool) {
 }
 
 func (a *App) originBadge(gtx layout.Context, e desktopcatalog.Entry) layout.Dimensions {
-	text := originLabel(e)
+	text := originWord(originLabel(e))
 	if text == "" {
 		return layout.Dimensions{}
 	}
@@ -66,7 +70,7 @@ func (a *App) unstableBadge(gtx layout.Context, e desktopcatalog.Entry) layout.D
 		return layout.Dimensions{}
 	}
 	gtx.Constraints.Min = image.Point{}
-	return statusBadge(gtx, a.theme, "Unstable", colors.gold, blendColor(colors.surface, colors.gold, 0.16))
+	return statusBadge(gtx, a.theme, i18n.T("Unstable"), colors.gold, blendColor(colors.surface, colors.gold, 0.16))
 }
 
 // partOf says what a part is: on its category's page where it comes from, and
@@ -118,7 +122,7 @@ func (a *App) desktopTile(gtx layout.Context, e desktopcatalog.Entry) layout.Dim
 									gtx.Constraints = layout.Exact(dims.Size)
 									layout.NE.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 										return layout.UniformInset(sharedTheme.Sp.S2).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-											return statusBadge(gtx, a.theme, n+" reported installs", colors.bright, colors.surface)
+											return statusBadge(gtx, a.theme, i18n.Tf("%s reported installs", n), colors.bright, colors.surface)
 										})
 									})
 								}
@@ -200,7 +204,7 @@ func (a *App) makerLink(gtx layout.Context, id, name string, ink color.NRGBA) la
 		gtx.Execute(op.InvalidateCmd{})
 	}
 	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		semantic.LabelOp("View submissions by " + name).Add(gtx.Ops)
+		semantic.LabelOp(i18n.Tf("View submissions by %s", name)).Add(gtx.Ops)
 		pointer.CursorPointer.Add(gtx.Ops)
 		if lit(gtx, click) {
 			ink = colors.accent

@@ -16,10 +16,10 @@ build:
 	$(GO) build -trimpath -o build/ryostore-portable ./cmd/ryostore-portable
 
 test:
-	$(GO) test ./...
+	RYOKU_LANG=en $(GO) test ./...
 
 test-core:
-	$(GO) test ./internal/catalog ./internal/metadata ./internal/model ./internal/nixconfig ./internal/platform ./internal/portable ./internal/provider ./internal/service ./internal/state ./cmd/ryostore-nix ./cmd/ryostore-portable
+	RYOKU_LANG=en $(GO) test ./internal/catalog ./internal/metadata ./internal/model ./internal/nixconfig ./internal/platform ./internal/portable ./internal/provider ./internal/service ./internal/state ./cmd/ryostore-nix ./cmd/ryostore-portable
 
 vet:
 	$(GO) vet ./...

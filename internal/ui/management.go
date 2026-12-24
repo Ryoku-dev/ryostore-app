@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -8,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -40,9 +43,9 @@ func (a *App) management(gtx layout.Context, updatesOnly bool) layout.Dimensions
 	}
 	if len(items)+len(tiles) == 0 {
 		if a.scanBusy {
-			return a.headedEmpty(gtx, facts, "Checking applications", "Reading installed sources without changing your packages.")
+			return a.headedEmpty(gtx, facts, i18n.T("Checking applications"), i18n.T("Reading installed sources without changing your packages."))
 		}
-		return a.headedEmpty(gtx, facts, choose(updatesOnly, "Everything is up to date", "No apps installed from here"), choose(updatesOnly, "New versions of what you installed appear here.", "Apps you install from Ryostore appear here."))
+		return a.headedEmpty(gtx, facts, choose(updatesOnly, i18n.T("Everything is up to date"), i18n.T("No apps installed from here")), choose(updatesOnly, i18n.T("New versions of what you installed appear here."), i18n.T("Apps you install from Ryostore appear here.")))
 	}
 	var unique []service.Installed
 	seen := map[string]bool{}
@@ -100,18 +103,18 @@ func (a *App) updateAllButton(gtx layout.Context, apps []service.Installed, item
 			for i, entry := range from {
 				names[i] = entry.App.Name
 			}
-			a.ask(question{title: "Update everything?", body: choose(len(items) > 0, "This also updates ", "This updates ") + strings.Join(names, ", ") + ". An app that is open may need to be opened again.", action: "Update all", yes: all})
+			a.ask(question{title: i18n.T("Update everything?"), body: fmt.Sprintf(choose(len(items) > 0, i18n.T("This also updates %s. An app that is open may need to be opened again."), i18n.T("This updates %s. An app that is open may need to be opened again.")), strings.Join(names, ", ")), action: i18n.T("Update all"), yes: all})
 		}
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	return button(plaque, "Update all", true).Layout(gtx)
+	return button(plaque, i18n.T("Update all"), true).Layout(gtx)
 }
 
 func (a *App) checkButton(gtx layout.Context) layout.Dimensions {
 	if a.managementRefresh.Clicked(gtx) && !a.scanBusy {
 		a.startScan(true)
 	}
-	return button(&a.managementRefresh, choose(a.scanBusy, "Checking…", "Check for updates"), false).Layout(gtx)
+	return button(&a.managementRefresh, choose(a.scanBusy, i18n.T("Checking…"), i18n.T("Check for updates")), false).Layout(gtx)
 }
 
 func (a *App) managementControl(id, action string) *kit.Plaque {
@@ -168,7 +171,7 @@ func (a *App) managementRow(gtx layout.Context, entry service.Installed) layout.
 						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 								layout.Rigid(heading(a.theme, unit.Sp(16), item.Name, colors.bright).Layout),
-								layout.Rigid(label(a.theme, unit.Sp(12), methodName(variant.Kind)+choose(pendingUpdate != nil, " · Update available", " · Installed"), colors.subtle).Layout),
+								layout.Rigid(label(a.theme, unit.Sp(12), methodName(variant.Kind)+" · "+choose(pendingUpdate != nil, i18n.T("Update available"), i18n.T("Installed")), colors.subtle).Layout),
 							)
 						}),
 					)
@@ -179,14 +182,14 @@ func (a *App) managementRow(gtx layout.Context, entry service.Installed) layout.
 					}
 					children := []layout.FlexChild{}
 					if canOpen {
-						children = append(children, layout.Rigid(small(open, "Open", false)), layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout))
+						children = append(children, layout.Rigid(small(open, i18n.T("Open"), false)), layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout))
 					}
 					if pendingUpdate != nil {
-						children = append(children, layout.Rigid(small(update, "Update", engraved())), layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout))
+						children = append(children, layout.Rigid(small(update, i18n.T("Update"), engraved())), layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout))
 					}
-					children = append(children, layout.Rigid(small(manage, "Manage", false)))
+					children = append(children, layout.Rigid(small(manage, i18n.T("Manage"), false)))
 					if variant.Kind != model.ProviderNixConfig {
-						children = append(children, layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout), layout.Rigid(small(remove, "Remove", false)))
+						children = append(children, layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout), layout.Rigid(small(remove, i18n.T("Remove"), false)))
 					}
 					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, children...)
 				}
@@ -316,14 +319,14 @@ func (a *App) launchApplication(name string, args []string) {
 	}
 	command := applicationCommand(args)
 	if err := command.Start(); err != nil {
-		a.status, a.statusBad = "Could not open "+name+". Try your desktop launcher.", true
+		a.status, a.statusBad = i18n.Tf("Could not open %s. Try your desktop launcher.", name), true
 		return
 	}
-	a.status, a.statusBad = "Launch requested for "+name+".", false
+	a.status, a.statusBad = i18n.Tf("Launch requested for %s.", name), false
 	go func() {
 		if err := command.Wait(); err != nil {
 			select {
-			case a.launchErrors <- fmt.Errorf("Could not open %s. Try your desktop launcher.", name):
+			case a.launchErrors <- errors.New(i18n.Tf("Could not open %s. Try your desktop launcher.", name)):
 			default:
 			}
 			if a.win != nil {

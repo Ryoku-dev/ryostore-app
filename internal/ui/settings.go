@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/clipboard"
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -84,7 +86,7 @@ var styleSettingsAvailable = sync.OnceValue(func() bool {
 // notify raises a placard for a change that was made, with Undo when the change
 // can be taken back.
 func (a *App) notify(now time.Time, text string, undo func()) {
-	a.notice(now, text, choose(undo != nil, "Undo", ""), undo)
+	a.notice(now, text, choose(undo != nil, i18n.T("Undo"), ""), undo)
 }
 
 // notice raises a placard with a button of its own, or none.
@@ -119,7 +121,7 @@ func (a *App) commit(change func(*state.Data)) bool {
 	change(&a.state.Data)
 	if err := a.state.Save(); err != nil {
 		a.state.Data = previous
-		a.status, a.statusBad = "Could not save that change: "+err.Error()+". Check that your home folder can be written to, then try again.", true
+		a.status, a.statusBad = i18n.Tf("Could not save that change: %s. Check that your home folder can be written to, then try again.", err.Error()), true
 		return false
 	}
 	return true
@@ -218,10 +220,10 @@ func settingsColumn(gtx layout.Context, body layout.Widget) layout.Dimensions {
 func (a *App) settingsHead(gtx layout.Context) layout.Dimensions {
 	th := sharedTheme
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(kit.Text(th, th.T.Sentence, th.R.Fg, "Settings")),
+		layout.Rigid(kit.Text(th, th.T.Sentence, th.R.Fg, i18n.T("Settings"))),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return kit.Label{Style: th.T.Body, Color: th.R.Fg2}.Layout(gtx, th, "How Ryostore looks and where it finds software. Changes apply as you make them.")
+			return kit.Label{Style: th.T.Body, Color: th.R.Fg2}.Layout(gtx, th, i18n.T("How Ryostore looks and where it finds software. Changes apply as you make them."))
 		}),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
 	)
@@ -283,54 +285,52 @@ func switchRow(gtx layout.Context, th *theme.Theme, row *kit.SettingRow, toggle 
 	return dims, event
 }
 
-func onOff(on bool) string { return choose(on, "on", "off") }
-
 // -- 01 Appearance --
 
 func (a *App) settingsAppearance(gtx layout.Context, th *theme.Theme, index, total int) layout.Dimensions {
 	s := &a.settings
 	motionRow := func(gtx layout.Context) layout.Dimensions {
 		spec := switchSpec{
-			title:    "Reduce motion",
-			detail:   "Turns off transitions and hover movement in Ryostore",
+			title:    i18n.T("Reduce motion"),
+			detail:   i18n.T("Turns off transitions and hover movement in Ryostore"),
 			on:       a.reducedMotion.Value || desktopLook.ReduceMotion,
 			modified: a.reducedMotion.Value && !desktopLook.ReduceMotion,
 		}
 		if desktopLook.ReduceMotion {
-			spec.unavailable = "Reduce motion is on in Ryoku Settings, so it applies here too"
+			spec.unavailable = i18n.T("Reduce motion is on in Ryoku Settings, so it applies here too")
 		}
 		dims, event := switchRow(gtx, th, &s.rows[rowMotion], &s.motion, spec)
 		if event.changed || event.resetToggle {
 			previous := a.reducedMotion.Value
 			next := event.on && !event.resetToggle
 			if next != previous && a.saveReducedMotion(next) {
-				a.notify(gtx.Now, "Reduce motion turned "+onOff(next), func() { a.saveReducedMotion(previous) })
+				a.notify(gtx.Now, choose(next, i18n.T("Reduce motion turned on"), i18n.T("Reduce motion turned off")), func() { a.saveReducedMotion(previous) })
 			}
 		}
 		return dims
 	}
-	return settingsSection(gtx, th, "Appearance", index, total,
+	return settingsSection(gtx, th, i18n.T("Appearance"), index, total,
 		func(gtx layout.Context) layout.Dimensions {
 			row := &s.rows[rowStyle]
-			row.Title, row.First, row.NoReset = "Style", true, true
-			row.Detail = "Design, colours, light or dark and contrast follow Ryoku Settings as you change them"
+			row.Title, row.First, row.NoReset = i18n.T("Style"), true, true
+			row.Detail = i18n.T("Design, colours, light or dark and contrast follow Ryoku Settings as you change them")
 			row.Unavailable = ""
 			if !styleSettingsAvailable() {
-				row.Unavailable = "Ryoku Settings is not available on this system"
+				row.Unavailable = i18n.T("Ryoku Settings is not available on this system")
 			}
-			s.openStyle.Label, s.openStyle.Kind, s.openStyle.Small = "Open Style settings", kit.PlaqueLine, true
+			s.openStyle.Label, s.openStyle.Kind, s.openStyle.Small = i18n.T("Open Style settings"), kit.PlaqueLine, true
 			// a press on a plaque that cannot act is still read, so it is not
 			// held over until the plaque can
 			if pressed := s.openStyle.Clicked(gtx); pressed && row.Unavailable == "" {
 				if err := startDetached("ryoku-shell", "hub", "open", "style"); err != nil {
-					a.status, a.statusBad = "Could not open Ryoku Settings: "+err.Error()+". Open it from the launcher, then choose Style.", true
+					a.status, a.statusBad = i18n.Tf("Could not open Ryoku Settings: %s. Open it from the launcher, then choose Style.", err.Error()), true
 				}
 			}
 			return row.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions { return s.openStyle.Layout(gtx, th) })
 		},
 		func(gtx layout.Context) layout.Dimensions {
 			row := &s.rows[rowStyleInUse]
-			row.Title, row.Detail, row.NoReset = "In use now", styleSummary(desktopLook), true
+			row.Title, row.Detail, row.NoReset = i18n.T("In use now"), styleSummary(desktopLook), true
 			return row.Layout(gtx, th, nil)
 		},
 		motionRow,
@@ -342,20 +342,20 @@ func (a *App) settingsAppearance(gtx layout.Context, th *theme.Theme, index, tot
 func styleSummary(d lithicpalette.Desktop) string {
 	name := d.Design.String()
 	parts := []string{
-		strings.ToUpper(name[:1]) + name[1:],
-		choose(d.Colours == lithicpalette.Wallpaper, "Wallpaper colours", "Ryoku colours"),
-		choose(d.Palette.Dark, "Dark", "Light"),
-		choose(d.Look.Contrast == lithicpalette.High, "High contrast", "Standard contrast"),
+		upperFirst(name),
+		choose(d.Colours == lithicpalette.Wallpaper, i18n.T("Wallpaper colours"), i18n.T("Ryoku colours")),
+		choose(d.Palette.Dark, i18n.T("Dark"), i18n.T("Light")),
+		choose(d.Look.Contrast == lithicpalette.High, i18n.T("High contrast"), i18n.T("Standard contrast")),
 	}
 	// tint only exists in Lithic, and only on the wallpaper's colours
 	if d.Design == design.Lithic && d.Colours == lithicpalette.Wallpaper {
 		switch d.Look.Tint {
 		case lithicpalette.TintLow:
-			parts = append(parts, "Tint low")
+			parts = append(parts, i18n.T("Tint low"))
 		case lithicpalette.TintMedium:
-			parts = append(parts, "Tint medium")
+			parts = append(parts, i18n.T("Tint medium"))
 		default:
-			parts = append(parts, "No tint")
+			parts = append(parts, i18n.T("No tint"))
 		}
 	}
 	return strings.Join(parts, "  ·  ")
@@ -378,7 +378,7 @@ func (a *App) settingsSources(gtx layout.Context, th *theme.Theme, index, total 
 				if next != current && a.saveSourceChoices(updated) {
 					// Undo puts back this one source, not the whole set, so it
 					// stays right however many changes were made after it
-					a.notify(gtx.Now, name+" turned "+onOff(next), func() {
+					a.notify(gtx.Now, choose(next, i18n.Tf("%s turned on", name), i18n.Tf("%s turned off", name)), func() {
 						restored := a.sourceChoices()
 						set(&restored, current)
 						a.saveSourceChoices(restored)
@@ -391,41 +391,41 @@ func (a *App) settingsSources(gtx layout.Context, th *theme.Theme, index, total 
 	rows := []layout.Widget{
 		func(gtx layout.Context) layout.Dimensions {
 			row := &s.rows[rowSourcesNote]
-			row.Title, row.Detail, row.NoReset, row.First = "Hidden sources stay installed", "Turn a source back on here at any time", true, true
+			row.Title, row.Detail, row.NoReset, row.First = i18n.T("Hidden sources stay installed"), i18n.T("Turn a source back on here at any time"), true, true
 			return row.Layout(gtx, th, nil)
 		},
 		source(rowCustomisations, &s.customisations,
-			switchSpec{title: "Customisation", detail: "Subshells, bars, Fastfetch and desktop components"},
-			"Customisation", func(c *state.SourceChoices, on bool) { c.Customisations = on }, choices.Customisations, false),
+			switchSpec{title: i18n.T("Customisation"), detail: i18n.T("Subshells, bars, Fastfetch and desktop components")},
+			i18n.T("Customisation"), func(c *state.SourceChoices, on bool) { c.Customisations = on }, choices.Customisations, false),
 		source(rowApps, &s.apps,
-			switchSpec{title: "Ryoku apps", detail: "Official Hyperion applications, which need Nix to install"},
-			"Ryoku apps", func(c *state.SourceChoices, on bool) { c.Apps = on }, choices.Apps, false),
+			switchSpec{title: i18n.T("Ryoku apps"), detail: i18n.T("Official Hyperion applications, which need Nix to install")},
+			i18n.T("Ryoku apps"), func(c *state.SourceChoices, on bool) { c.Apps = on }, choices.Apps, false),
 		source(rowNix, &s.nix,
-			switchSpec{title: "Nixpkgs", detail: "Browse and install packages from Nixpkgs"},
+			switchSpec{title: "Nixpkgs", detail: i18n.T("Browse and install packages from Nixpkgs")},
 			"Nixpkgs", func(c *state.SourceChoices, on bool) { c.Nix = on }, choices.Nix, false),
 		source(rowFlatpak, &s.flatpak,
-			switchSpec{title: "Flatpak", detail: "Browse and install applications from Flathub"},
+			switchSpec{title: "Flatpak", detail: i18n.T("Browse and install applications from Flathub")},
 			"Flatpak", func(c *state.SourceChoices, on bool) { c.Flatpak = on }, choices.Flatpak, false),
 		source(rowTools, &s.tools,
-			switchSpec{title: "Your package managers", detail: "Apps and tools from your system, the AUR, npm and the others on this computer, through GlazePKG"},
-			"Your package managers", func(c *state.SourceChoices, on bool) { c.Tools = on }, choices.Tools, false),
+			switchSpec{title: i18n.T("Your package managers"), detail: i18n.T("Apps and tools from your system, the AUR, npm and the others on this computer, through GlazePKG")},
+			i18n.T("Your package managers"), func(c *state.SourceChoices, on bool) { c.Tools = on }, choices.Tools, false),
 	}
 	if (choices.Apps || choices.Nix) && !a.nixReady(gtx.Now) {
 		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
 			row := &s.rows[rowNixMissing]
-			row.Title, row.Detail, row.NoReset = "Nix is not installed", "Run the copied command in a terminal to enable Nix installations", true
-			s.nixCopy.Label, s.nixCopy.Kind, s.nixCopy.Small = "Copy install command", kit.PlaqueLine, true
+			row.Title, row.Detail, row.NoReset = i18n.T("Nix is not installed"), i18n.T("Run the copied command in a terminal to enable Nix installations"), true
+			s.nixCopy.Label, s.nixCopy.Kind, s.nixCopy.Small = i18n.T("Copy install command"), kit.PlaqueLine, true
 			if s.nixCopy.Clicked(gtx) {
 				gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(hostNixInstallCommand()))})
-				a.notify(gtx.Now, "Nix install command copied", nil)
+				a.notify(gtx.Now, i18n.T("Nix install command copied"), nil)
 			}
 			return row.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions { return s.nixCopy.Layout(gtx, th) })
 		})
 	}
 	rows = append(rows, func(gtx layout.Context) layout.Dimensions {
 		row := &s.rows[rowSetup]
-		row.Title, row.Detail, row.NoReset = "Guided setup", "Go through these choices again, one question at a time", true
-		s.setup.Label, s.setup.Kind, s.setup.Small = "Run setup", kit.PlaqueLine, true
+		row.Title, row.Detail, row.NoReset = i18n.T("Guided setup"), i18n.T("Go through these choices again, one question at a time"), true
+		s.setup.Label, s.setup.Kind, s.setup.Small = i18n.T("Run setup"), kit.PlaqueLine, true
 		if s.setup.Clicked(gtx) {
 			a.loadSetupChoices()
 			a.welcome = true
@@ -434,14 +434,14 @@ func (a *App) settingsSources(gtx layout.Context, th *theme.Theme, index, total 
 		}
 		return row.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions { return s.setup.Layout(gtx, th) })
 	})
-	return settingsSection(gtx, th, "Software sources", index, total, rows...)
+	return settingsSection(gtx, th, i18n.T("Software sources"), index, total, rows...)
 }
 
 // -- 03 Installing --
 
 func (a *App) settingsInstalling(gtx layout.Context, th *theme.Theme, index, total int) layout.Dimensions {
 	s := &a.settings
-	return settingsSection(gtx, th, "Installing", index, total, func(gtx layout.Context) layout.Dimensions {
+	return settingsSection(gtx, th, i18n.T("Installing"), index, total, func(gtx layout.Context) layout.Dimensions {
 		kinds := a.methodChoices()
 		saved := a.state.Data.PreferredProvider
 		selected := 0
@@ -455,15 +455,15 @@ func (a *App) settingsInstalling(gtx layout.Context, th *theme.Theme, index, tot
 			labels[i] = methodName(kind)
 		}
 		row := &s.rows[rowMethod]
-		row.Title, row.First, row.Activatable = "Preferred method", true, false
+		row.Title, row.First, row.Activatable = i18n.T("Preferred method"), true, false
 		row.Changed = saved != ""
 		row.Detail = strings.TrimSuffix(methodDescription(kinds[selected]), ".")
 		row.Unavailable = ""
 		if saved != "" && kinds[selected] != saved {
-			row.Detail = "Your saved choice, " + methodName(saved) + ", is not available on this system, so each application uses a recommended source"
+			row.Detail = i18n.Tf("Your saved choice, %s, is not available on this system, so each application uses a recommended source", methodName(saved))
 		}
 		if len(kinds) == 1 {
-			row.Unavailable = "No other installation method is available on this system"
+			row.Unavailable = i18n.T("No other installation method is available on this system")
 		}
 		// three long names do not fit beside the text: they take the row's width
 		row.Stacked = len(kinds) > 2
@@ -471,14 +471,14 @@ func (a *App) settingsInstalling(gtx layout.Context, th *theme.Theme, index, tot
 		for row.Reset.Clicked(gtx) {
 			previous := saved
 			if a.savePreferredMethod("") {
-				a.notify(gtx.Now, "Preferred method set to Automatic", func() { a.savePreferredMethod(previous) })
+				a.notify(gtx.Now, i18n.T("Preferred method set to Automatic"), func() { a.savePreferredMethod(previous) })
 			}
 		}
 		dims := row.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions { return s.method.Layout(gtx, th) })
 		if chosen, ok := s.method.Changed(); ok && chosen < len(kinds) && kinds[chosen] != saved {
 			previous := saved
 			if a.savePreferredMethod(kinds[chosen]) {
-				a.notify(gtx.Now, "Preferred method set to "+methodName(kinds[chosen]), func() { a.savePreferredMethod(previous) })
+				a.notify(gtx.Now, i18n.Tf("Preferred method set to %s", methodName(kinds[chosen])), func() { a.savePreferredMethod(previous) })
 			}
 		}
 		return dims
@@ -518,7 +518,7 @@ func (a *App) pollUpdates(gtx layout.Context) bool {
 func (a *App) startUpdateCheck() {
 	a.updateBusy = true
 	a.updateError = ""
-	a.updateMessage = "Checking GitHub for tested updates…"
+	a.updateMessage = i18n.T("Checking GitHub for tested updates…")
 	done := a.updateDone
 	go func() {
 		done <- updater.CheckNow()
@@ -530,10 +530,10 @@ func (a *App) startUpdateCheck() {
 
 func (a *App) settingsUpdates(gtx layout.Context, th *theme.Theme, index, total int, available bool) layout.Dimensions {
 	s := &a.settings
-	return settingsSection(gtx, th, "Updates", index, total,
+	return settingsSection(gtx, th, i18n.T("Updates"), index, total,
 		func(gtx layout.Context) layout.Dimensions {
 			enabled := updater.Automatic()
-			spec := switchSpec{title: "Automatic updates", detail: a.updateMessage, on: enabled, first: true}
+			spec := switchSpec{title: i18n.T("Automatic updates"), detail: a.updateMessage, on: enabled, first: true}
 			if !available {
 				spec.unavailable = updater.Message()
 			}
@@ -545,34 +545,34 @@ func (a *App) settingsUpdates(gtx layout.Context, th *theme.Theme, index, total 
 					a.updateError = err.Error()
 				} else {
 					a.updateError = ""
-					a.notify(gtx.Now, "Automatic updates turned "+onOff(event.on), func() { _ = updater.SetAutomatic(!event.on) })
+					a.notify(gtx.Now, choose(event.on, i18n.T("Automatic updates turned on"), i18n.T("Automatic updates turned off")), func() { _ = updater.SetAutomatic(!event.on) })
 				}
 			}
 			return dims
 		},
 		func(gtx layout.Context) layout.Dimensions {
 			row := &s.rows[rowCheck]
-			row.Title, row.NoReset = "Check for updates", true
+			row.Title, row.NoReset = i18n.T("Check for updates"), true
 			row.Unavailable = ""
 			revision := updater.Revision()
 			if len(revision) > 8 {
 				revision = revision[:8]
 			}
-			detail := "Current build " + revision
+			detail := i18n.Tf("Current build %s", revision)
 			if checked := updater.LastChecked(); !checked.IsZero() && !a.updateBusy {
-				detail += "  ·  Last checked " + checked.Local().Format("2 Jan 2006 15:04")
+				detail += "  ·  " + i18n.Tf("Last checked %s", checked.Local().Format("2 Jan 2006 15:04"))
 			}
 			row.Detail = detail
 			switch {
 			case a.updateError != "":
-				row.Detail = a.updateError + ". Check the connection, then try again"
+				row.Detail = i18n.Tf("%s. Check the connection, then try again", a.updateError)
 			case a.updateBusy:
-				row.Detail = "Checking GitHub for tested updates"
+				row.Detail = i18n.T("Checking GitHub for tested updates")
 			}
 			if !available {
-				row.Unavailable = "Updates are managed by your package manager in this build"
+				row.Unavailable = i18n.T("Updates are managed by your package manager in this build")
 			}
-			s.check.Label, s.check.Kind, s.check.Small = choose(a.updateBusy, "Checking", "Check now"), kit.PlaqueLine, true
+			s.check.Label, s.check.Kind, s.check.Small = choose(a.updateBusy, i18n.T("Checking"), i18n.T("Check now")), kit.PlaqueLine, true
 			s.check.Busy = a.updateBusy
 			if pressed := s.check.Clicked(gtx); pressed && available {
 				a.startUpdateCheck()

@@ -3,6 +3,8 @@ package ui
 import (
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/layout"
 	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/service"
@@ -98,7 +100,7 @@ func (a *App) saveSourceChoices(next state.SourceChoices) bool {
 		a.status, a.statusBad = err.Error(), true
 		return false
 	}
-	a.status, a.statusBad = "Marketplace preferences saved.", false
+	a.status, a.statusBad = i18n.T("Marketplace preferences saved."), false
 	a.invalidateDiscoverCache()
 	a.refreshVisibleInstalledIDs()
 	a.promoIndex, a.promoFrom = 0, 0

@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -77,16 +79,16 @@ func (a *App) currentSheetMeta() sheetPageMeta {
 	var meta sheetPageMeta
 	folder, row, ok := a.openRow()
 	query := strings.TrimSpace(a.query.Text())
-	found := sheetPageMeta{where: "Search / “" + query + "”"}
+	found := sheetPageMeta{where: i18n.Tf("Search / “%s”", query)}
 	switch {
 	case a.searching():
 		return found
 	case query != "" && (a.desktopSelected != "" || a.selectedID != ""):
 		meta = found // not the page that was open before the search
 	case a.view == viewPreferences:
-		meta = sheetPageMeta{number: "09", where: "Settings", gloss: "設定"}
+		meta = sheetPageMeta{number: "09", where: i18n.T("Settings"), gloss: "設定"}
 	case !ok:
-		meta.where = "Browse all"
+		meta.where = i18n.T("Browse all")
 	case len(folder.rows) == 0:
 		meta = sheetPageMeta{number: folder.numeral, where: folder.title, gloss: folder.gloss}
 	default:
@@ -218,10 +220,10 @@ func drawCornerTicks(gtx layout.Context, size image.Point, ink color.NRGBA) {
 
 func (a *App) footerStatus() (string, color.NRGBA) {
 	if a.catalogLoading {
-		return "Syncing catalogue", colors.subtle
+		return i18n.T("Syncing catalogue"), colors.subtle
 	}
 	if a.scanBusy {
-		return "Checking installed applications", colors.subtle
+		return i18n.T("Checking installed applications"), colors.subtle
 	}
 	if a.statusBad && a.status != "" {
 		return a.status, colors.bad

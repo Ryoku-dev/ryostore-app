@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/installcounts"
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
@@ -108,7 +110,7 @@ func (s *Service) Execute(ctx context.Context, plan provider.Plan) (string, erro
 	if catalog.CommunityVariant(plan.Variant) {
 		backend, ok := s.Backend(plan.Variant.Kind)
 		if !ok {
-			return "", fmt.Errorf("Nix is no longer available")
+			return "", errors.New(i18n.T("Nix is no longer available"))
 		}
 		app, ok := s.Catalog.App(plan.AppID)
 		if !ok {

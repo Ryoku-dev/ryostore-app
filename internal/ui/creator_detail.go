@@ -2,10 +2,11 @@ package ui
 
 import (
 	"cmp"
-	"fmt"
 	"image"
 	"slices"
 	"strings"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -52,13 +53,13 @@ func (a *App) creatorGroups(p creatorProfile) []creatorGroup {
 		}
 	}
 	if len(ports) > 0 {
-		out = append(out, creatorGroup{id: "ports", title: "Ports", items: ports})
+		out = append(out, creatorGroup{id: "ports", title: i18n.T("Ports"), items: ports})
 	}
 	if len(p.apps) > 0 {
-		out = append(out, creatorGroup{id: "apps", title: "Apps", apps: p.apps})
+		out = append(out, creatorGroup{id: "apps", title: i18n.T("Apps"), apps: p.apps})
 	}
 	if len(p.components) > 0 {
-		out = append(out, creatorGroup{id: creatorParts, title: "Parts", items: p.components})
+		out = append(out, creatorGroup{id: creatorParts, title: i18n.T("Parts"), items: p.components})
 	}
 	return out
 }
@@ -70,7 +71,7 @@ func (a *App) craft(p creatorProfile) string {
 		switch g.id {
 		case creatorParts:
 		case "fastfetch":
-			kinds = append(kinds, "Fastfetch styles")
+			kinds = append(kinds, i18n.T("Fastfetch styles"))
 		default:
 			kinds = append(kinds, strings.ToLower(g.title))
 		}
@@ -80,9 +81,9 @@ func (a *App) craft(p creatorProfile) string {
 	}
 	text := kinds[0]
 	if last := len(kinds) - 1; last > 0 {
-		text = strings.Join(kinds[:last], ", ") + " and " + kinds[last]
+		text = i18n.Tf("%s and %s", strings.Join(kinds[:last], ", "), kinds[last])
 	}
-	return strings.ToUpper(text[:1]) + text[1:]
+	return upperFirst(text)
 }
 
 func (a *App) creatorDetail(gtx layout.Context, profiles []creatorProfile) []layout.Widget {
@@ -107,7 +108,7 @@ func (a *App) creatorDetail(gtx layout.Context, profiles []creatorProfile) []lay
 	rows := []layout.Widget{func(gtx layout.Context) layout.Dimensions { return a.creatorHead(gtx, p, groups, chosen, choose) }}
 	if len(groups) == 0 {
 		return append(rows, func(gtx layout.Context) layout.Dimensions {
-			return a.empty(gtx, "Nothing to show", "Their submissions come from a source that is turned off in Settings.")
+			return a.empty(gtx, i18n.T("Nothing to show"), i18n.T("Their submissions come from a source that is turned off in Settings."))
 		})
 	}
 	cols := tileColumns(gtx)
@@ -142,7 +143,7 @@ func (a *App) creatorDetail(gtx layout.Context, profiles []creatorProfile) []lay
 		n := min(g.size(), cmp.Or(a.creatorShown, creatorPageSize))
 		list(g, n)
 		if left := g.size() - n; left > 0 {
-			more(g.id, fmt.Sprintf("Show %d more", left), func() { a.creatorShown = n + creatorPageSize })
+			more(g.id, i18n.Tf("Show %d more", left), func() { a.creatorShown = n + creatorPageSize })
 		}
 		return rows
 	}
@@ -155,7 +156,7 @@ func (a *App) creatorDetail(gtx layout.Context, profiles []creatorProfile) []lay
 		})
 		list(g, min(g.size(), searchShown))
 		if g.size() > searchShown {
-			more(g.id, fmt.Sprintf("Show all %d", g.size()), func() { choose(i) })
+			more(g.id, i18n.Tf("Show all %d", g.size()), func() { choose(i) })
 		}
 	}
 	return rows
@@ -167,7 +168,7 @@ func (a *App) creatorHead(gtx layout.Context, p creatorProfile, groups []creator
 	if github.Clicked(gtx) {
 		openLink(creatorGitHubURL(p.name))
 	}
-	tabs, counts := []string{"Everything"}, []int{p.items()}
+	tabs, counts := []string{i18n.T("Everything")}, []int{p.items()}
 	for _, g := range groups {
 		tabs, counts = append(tabs, g.title), append(counts, g.size())
 	}

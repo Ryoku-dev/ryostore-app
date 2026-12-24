@@ -16,11 +16,13 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 var (
-	ErrClosed = errors.New("The terminal was closed before it finished. What it had installed stays, and you can run it again.")
-	ErrFailed = errors.New("It stopped before it finished, and the terminal shows why. What it had installed stays, and you can run it again.")
+	ErrClosed = errors.New(i18n.T("The terminal was closed before it finished. What it had installed stays, and you can run it again."))
+	ErrFailed = errors.New(i18n.T("It stopped before it finished, and the terminal shows why. What it had installed stays, and you can run it again."))
 )
 
 // Dir is where the content helper puts a bundle's files.
@@ -154,7 +156,7 @@ func Setup(ctx context.Context, dir, name string, picks []string) error {
 	}
 	terminal := openTerminal(path)
 	if err := terminal.Start(); err != nil {
-		return fmt.Errorf("Could not open a terminal: %w", err)
+		return fmt.Errorf(i18n.T("Could not open a terminal: %w"), err)
 	}
 	go terminal.Wait()
 	for started := time.Now(); ; {
@@ -171,7 +173,7 @@ func Setup(ctx context.Context, dir, name string, picks []string) error {
 			}
 			return ErrClosed
 		case pid < 0 && time.Since(started) > startLimit:
-			return errors.New("The terminal did not open. Choose one in Ryoku Settings under Default apps, and try again.")
+			return errors.New(i18n.T("The terminal did not open. Choose one in Ryoku Settings under Default apps, and try again."))
 		}
 		select {
 		case <-ctx.Done():

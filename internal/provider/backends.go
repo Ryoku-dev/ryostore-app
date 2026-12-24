@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
@@ -224,7 +226,7 @@ func flatpakBootstrap(distro model.Distro) (Step, error) {
 	case model.DistroVoid:
 		return Step{"Install Flatpak", "xbps-install", []string{"-Sy", "flatpak"}, true}, nil
 	default:
-		return Step{}, fmt.Errorf("Flatpak is not installed and Ryostore cannot bootstrap it on %s", distro.DisplayName())
+		return Step{}, fmt.Errorf(i18n.T("Flatpak is not installed and Ryostore cannot bootstrap it on %s"), distro.DisplayName())
 	}
 }
 

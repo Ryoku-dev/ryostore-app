@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -49,7 +51,7 @@ func (a *App) starMark(gtx layout.Context, home string, size unit.Sp) layout.Dim
 	)
 	call := record.Stop()
 	defer clip.Rect{Max: d.Size}.Push(gtx.Ops).Pop() // its words are its own, not the card's
-	semantic.DescriptionOp(plural(p.Stars, "star") + " on GitHub").Add(gtx.Ops)
+	semantic.DescriptionOp(plural(p.Stars, "star")).Add(gtx.Ops)
 	call.Add(gtx.Ops)
 	return d
 }
@@ -109,12 +111,12 @@ func (a *App) starFacts(gtx layout.Context, home string) []kit.Fact {
 	if !ok {
 		return nil
 	}
-	facts := []kit.Fact{{Label: "GitHub stars", Value: thousands(p.Stars), Mono: engraved()}}
+	facts := []kit.Fact{{Label: i18n.T("GitHub stars"), Value: thousands(p.Stars), Mono: engraved()}}
 	switch {
 	case p.Archived:
-		facts = append(facts, kit.Fact{Label: "Project", Value: "Finished, its owner archived it"})
+		facts = append(facts, kit.Fact{Label: i18n.T("Project"), Value: i18n.T("Finished, its owner archived it")})
 	case !p.Pushed.IsZero():
-		facts = append(facts, kit.Fact{Label: "Last change", Value: ago(gtx.Now.Sub(p.Pushed))})
+		facts = append(facts, kit.Fact{Label: i18n.T("Last change"), Value: ago(gtx.Now.Sub(p.Pushed))})
 	}
 	return facts
 }
@@ -122,12 +124,12 @@ func (a *App) starFacts(gtx layout.Context, home string) []kit.Fact {
 func ago(d time.Duration) string {
 	switch days := int(d.Hours() / 24); {
 	case days < 1:
-		return "Today"
+		return i18n.T("Today")
 	case days < 60:
-		return plural(days, "day") + " ago"
+		return count(days, i18n.T("1 day ago"), i18n.T("%d days ago"))
 	case days < 730:
-		return plural(days/30, "month") + " ago"
+		return count(days/30, i18n.T("1 month ago"), i18n.T("%d months ago"))
 	default:
-		return plural(days/365, "year") + " ago"
+		return count(days/365, i18n.T("1 year ago"), i18n.T("%d years ago"))
 	}
 }

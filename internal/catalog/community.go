@@ -4,6 +4,8 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
@@ -17,7 +19,7 @@ func CommunityApplications() []model.Application {
 			Homepage:    "https://github.com/aethctl/Tendril",
 			Categories:  []string{"Development"},
 			Keywords:    []string{"git", "github", "neovim", "community"},
-			Ecosystem:   &model.EcosystemInfo{Independent: true, Status: "Unsupported", Reason: "Maintained by a Ryoku developer, not an official Ryoku application. Installed from the upstream flake in your user Nix profile."},
+			Ecosystem:   &model.EcosystemInfo{Independent: true, Status: i18n.T("Unsupported"), Reason: i18n.T("Maintained by a Ryoku developer, not an official Ryoku application. Installed from the upstream flake in your user Nix profile.")},
 		},
 		{
 			ID: "community:valen", Name: "Valen", Developer: "dodo986",
@@ -26,20 +28,20 @@ func CommunityApplications() []model.Application {
 			Homepage:    "https://github.com/dodo986/valen",
 			Categories:  []string{"Audio & Video"},
 			Keywords:    []string{"music", "spotify", "youtube", "community"},
-			Ecosystem:   &model.EcosystemInfo{Independent: true, Status: "Unsupported", Reason: "Maintained by a Ryoku developer, not an official Ryoku application. Installed from the upstream flake in your user Nix profile."},
+			Ecosystem:   &model.EcosystemInfo{Independent: true, Status: i18n.T("Unsupported"), Reason: i18n.T("Maintained by a Ryoku developer, not an official Ryoku application. Installed from the upstream flake in your user Nix profile.")},
 		},
 	}
 	for i := range apps {
 		app := &apps[i]
 		if runtime.GOOS != "linux" || (runtime.GOARCH != "amd64" && (app.ID != "community:tendril" || runtime.GOARCH != "arm64")) {
-			app.Ecosystem.Reason = "The upstream flake has no package for this host architecture."
+			app.Ecosystem.Reason = i18n.T("The upstream flake has no package for this host architecture.")
 			continue
 		}
 		name, ref, output := "tendril", "github:aethctl/Tendril", "tendril"
 		if app.ID == "community:valen" {
 			name, ref, output = "valen", "github:dodo986/valen", "default"
 		}
-		app.Ecosystem.Status = "Available"
+		app.Ecosystem.Status = i18n.T("Available")
 		app.Variants = map[model.Distro][]model.Variant{}
 		for _, distro := range model.SupportedDistros() {
 			app.Variants[distro] = []model.Variant{{

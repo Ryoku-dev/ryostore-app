@@ -5,6 +5,8 @@ import (
 	"os"
 	"slices"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/layout"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/bundles"
@@ -112,33 +114,33 @@ func (a *App) bundleAction(e desktopcatalog.Entry, s desktopActionState) desktop
 	s.verb, s.enabled = "install", a.activeJob(e.ID()) == nil && !previewBuild() && a.sourceChoices().Customisations && !e.Release.DownloadPaused
 	switch {
 	case !slices.Contains(e.Release.PackageManagers, bundles.Host()):
-		s.action, s.enabled = "Not for this computer", false
-		s.message = choose(e.Release.PackageManagersReason == "", "This bundle needs Ryoku.", e.Release.PackageManagersReason)
+		s.action, s.enabled = i18n.T("Not for this computer"), false
+		s.message = choose(e.Release.PackageManagersReason == "", i18n.T("This bundle needs Ryoku."), e.Release.PackageManagersReason)
 		return s
 	case held && !known:
-		s.action, s.enabled = "Checking…", false
+		s.action, s.enabled = i18n.T("Checking…"), false
 	case picks > 0:
-		s.action = "Set up " + plural(picks, "item")
+		s.action = count(picks, i18n.T("Set up 1 item"), i18n.T("Set up %d items"))
 	case held && len(installed) > 0:
-		s.action = "Check again"
+		s.action = i18n.T("Check again")
 	default:
-		s.action, s.enabled = "Set up", false
+		s.action, s.enabled = i18n.T("Set up"), false
 	}
 	switch {
 	case previewBuild() || e.Release.DownloadPaused:
 		return s // the message says why already
 	case picks > 0:
-		s.message = "A terminal opens, asks for your password and shows what it does."
+		s.message = i18n.T("A terminal opens, asks for your password and shows what it does.")
 		if bundles.Host() == "pacman" {
-			s.message += " Arch installs pending system updates at the same time."
+			s.message += " " + i18n.T("Arch installs pending system updates at the same time.")
 		}
 	case !held || known && len(installed) == 0:
-		s.message = "Turn on at least one item."
+		s.message = i18n.T("Turn on at least one item.")
 	default:
-		s.message = "What you chose is installed. Check again repairs it and gets newer versions."
+		s.message = i18n.T("What you chose is installed. Check again repairs it and gets newer versions.")
 	}
 	if held {
-		s.message += " Remove keeps your apps and games."
+		s.message += " " + i18n.T("Remove keeps your apps and games.")
 	}
 	return s
 }
@@ -163,7 +165,7 @@ func (a *App) setupBundle(e desktopcatalog.Entry) {
 			return "", nil
 		}
 		a.mu.Lock()
-		j.progress, j.activity = desktopcatalog.Progress{}, "Continue in the terminal window"
+		j.progress, j.activity = desktopcatalog.Progress{}, i18n.T("Continue in the terminal window")
 		a.mu.Unlock()
 		a.redraw()
 		// someone may be reading a question in there, so no time limit
@@ -194,7 +196,7 @@ func (a *App) bundleSection(gtx layout.Context, e desktopcatalog.Entry) layout.D
 		gtx = gtx.Disabled()
 	}
 	children := []layout.FlexChild{layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-		return a.ruledSectionHead(gtx, "Choose what to install", "")
+		return a.ruledSectionHead(gtx, i18n.T("Choose what to install"), "")
 	})}
 	for len(choices) > 0 {
 		group := choices[0].Group
@@ -210,7 +212,7 @@ func (a *App) bundleSection(gtx layout.Context, e desktopcatalog.Entry) layout.D
 				if installed[c.ID] {
 					row.Title, row.Detail, row.First, row.Activatable = c.Name, c.Summary, i == 0, false
 					return row.Layout(gtx, sharedTheme, func(gtx layout.Context) layout.Dimensions {
-						return statusBadge(gtx, a.theme, "Installed", colors.bright, blendColor(colors.surface, colors.bright, 0.12))
+						return statusBadge(gtx, a.theme, i18n.T("Installed"), colors.bright, blendColor(colors.surface, colors.bright, 0.12))
 					})
 				}
 				dims, event := switchRow(gtx, sharedTheme, row, p.switches[c.ID], switchSpec{title: c.Name, detail: c.Summary, on: a.chosen(e, c), first: i == 0})

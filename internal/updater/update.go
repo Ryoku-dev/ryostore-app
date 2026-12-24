@@ -22,6 +22,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 const repo = "Ryoku-dev/ryostore-app"
@@ -119,7 +121,7 @@ func Automatic() bool {
 }
 func SetAutomatic(enabled bool) error {
 	if !Available() {
-		return fmt.Errorf("Updates unavailable in this build")
+		return errors.New(i18n.T("Updates unavailable in this build"))
 	}
 	if err := os.MkdirAll(current.Root, 0700); err != nil {
 		return err
@@ -145,29 +147,59 @@ const reopen = " ready. Reopen Ryostore to use it."
 
 func Message() string {
 	if !Available() {
-		return "Automatic updates are unavailable in development or preview builds."
+		return i18n.T("Automatic updates are unavailable in development or preview builds.")
 	}
 	g, ok := current.active()
 	if ok && g.Revision != current.Revision {
 		if executablePresent(current.executable(g.Revision)) {
-			return "Update " + g.Revision[:8] + reopen
+			return i18n.Tf("Update %s ready. Reopen Ryostore to use it.", g.Revision[:8])
 		}
-		return "Saved update is missing its executable. Check for updates to repair it."
+		return i18n.T("Saved update is missing its executable. Check for updates to repair it.")
 	}
 	var s status
 	if readJSON(filepath.Join(current.Root, "status.json"), &s) == nil && s.Base == current.Base && s.Message != "" {
 		if !strings.HasSuffix(s.Message, reopen) {
-			return s.Message
+			return said(s.Message)
 		}
 		if ok {
-			return upToDate
+			return said(upToDate)
 		}
 		if shaPattern.MatchString(g.Revision) {
-			return "Update " + g.Revision[:8] + " could not start, so this build was kept. Waiting for a newer one."
+			return i18n.Tf("Update %s could not start, so this build was kept. Waiting for a newer one.", g.Revision[:8])
 		}
 	}
-	return "Checks main for tested updates every 30 minutes while Ryostore is open."
+	return i18n.T("Checks main for tested updates every 30 minutes while Ryostore is open.")
 }
+
+// said translates a message saved in status.json, which stays in English.
+func said(message string) string {
+	switch message {
+	case upToDate:
+		return i18n.T("Latest tested Ryostore build installed.")
+	case "Checking for updates…":
+		return i18n.T("Checking for updates…")
+	}
+	var name, rev string
+	if detail, ok := strings.CutPrefix(message, "Update not installed: "); ok {
+		return i18n.Tf("Update not installed: %s", detail)
+	}
+	if rest, ok := strings.CutPrefix(message, "Preparing update "); ok {
+		return i18n.Tf("Preparing update %s", rest)
+	}
+	if m := newerBuild.FindStringSubmatch(message); m != nil {
+		name, rev = m[1], m[2]
+		return i18n.Tf("Newer %s build %s exists, but no tested update has been published yet.", name, rev)
+	}
+	if m := differs.FindStringSubmatch(message); m != nil {
+		return i18n.Tf("No newer tested update available. The %s branch and the installed revision differ.", m[1])
+	}
+	return message
+}
+
+var (
+	newerBuild = regexp.MustCompile(`^Newer (\S+) build (\S+) exists, but no tested update has been published yet\.$`)
+	differs    = regexp.MustCompile(`^No newer tested update available\. The (\S+) branch and the installed revision differ\.$`)
+)
 
 func LastChecked() time.Time {
 	var s status
@@ -550,10 +582,10 @@ func newest(ctx context.Context, branch string) (release, string, error) {
 
 func (c Config) check(ctx context.Context, force bool) (err error) {
 	if !c.usable() {
-		return fmt.Errorf("Updater unavailable")
+		return errors.New(i18n.T("Updater unavailable"))
 	}
 	if !checkMu.TryLock() {
-		return fmt.Errorf("Update check already running")
+		return errors.New(i18n.T("Update check already running"))
 	}
 	defer checkMu.Unlock()
 	if err = os.MkdirAll(c.Root, 0700); err != nil {
@@ -565,7 +597,7 @@ func (c Config) check(ctx context.Context, force bool) (err error) {
 	}
 	defer lock.Close()
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		return fmt.Errorf("Update check already running")
+		return errors.New(i18n.T("Update check already running"))
 	}
 	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
 	path := filepath.Join(c.Root, "status.json")

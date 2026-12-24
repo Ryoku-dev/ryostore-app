@@ -4,6 +4,8 @@ import (
 	"image"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -31,18 +33,18 @@ func (a *App) promotions() []promotion {
 				if e.Part != "" || e.Release.ID != id || len(e.Artwork()) == 0 {
 					continue
 				}
-				out = append(out, promotion{title: e.Name, description: e.Release.Summary, action: choose(a.cardAction(e) == cardInstalled, "View", a.cardAction(e).String()) + " " + e.Name, id: "desktop:" + id, desktop: &e})
+				out = append(out, promotion{title: e.Name, description: e.Release.Summary, action: promotionAction(a.cardAction(e), e.Name), id: "desktop:" + id, desktop: &e})
 				break
 			}
 		}
 	}
 	if a.sourceChoices().Apps {
 		for _, item := range a.curatedApps(append([]string{"ryoku:ryotunes"}, communityApps...)) {
-			out = append(out, promotion{title: item.Name, description: item.Summary, action: "View application", id: item.ID, app: &item})
+			out = append(out, promotion{title: item.Name, description: item.Summary, action: i18n.T("View application"), id: item.ID, app: &item})
 		}
 	}
 	if len(out) == 0 && a.softwareEnabled() {
-		out = append(out, promotion{title: "Find your next favourite.", description: "Explore the software available from your enabled sources.", action: "Browse applications"})
+		out = append(out, promotion{title: i18n.T("Find your next favourite."), description: i18n.T("Explore the software available from your enabled sources."), action: i18n.T("Browse applications")})
 	}
 	return out
 }
@@ -132,10 +134,10 @@ func (a *App) promoControls(gtx layout.Context, size image.Point, count int) {
 	side := gtx.Dp(34)
 	for i, click := range []*kit.Click{&a.promoPrev, &a.promoNext} {
 		x := gtx.Dp(8)
-		id, name := "collapse", "Previous promotion"
+		id, name := "collapse", i18n.T("Previous promotion")
 		if i == 1 {
 			x = size.X - side - gtx.Dp(8)
-			id, name = "expand", "Next promotion"
+			id, name = "expand", i18n.T("Next promotion")
 		}
 		off := op.Offset(image.Pt(x, (size.Y-side)/2)).Push(gtx.Ops)
 		ctx := gtx
@@ -187,7 +189,7 @@ func (a *App) promoControls(gtx layout.Context, size image.Point, count int) {
 		controls = append(controls, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			gtx.Constraints = layout.Exact(image.Pt(widths[i], barH))
 			return a.promoDots[i].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				semantic.LabelOp("Select promotion " + string(rune('1'+i))).Add(gtx.Ops)
+				semantic.LabelOp(i18n.Tf("Select promotion %d", i+1)).Add(gtx.Ops)
 				semantic.SelectedOp(i == a.promoIndex).Add(gtx.Ops)
 				sz := gtx.Constraints.Min
 				pillW := max(1, sz.X-padX*2)
@@ -329,7 +331,7 @@ func (a *App) renderPromotionalBanner(gtx layout.Context, items []promotion, gro
 						if p.app == nil || p.app.Ecosystem == nil || !p.app.Ecosystem.Independent {
 							return layout.Dimensions{}
 						}
-						return layout.Inset{Bottom: 8}.Layout(gtx, mediumLabel(a.theme, 12, "By "+p.app.Developer+" · Independent project", colors.bright).Layout)
+						return layout.Inset{Bottom: 8}.Layout(gtx, mediumLabel(a.theme, 12, i18n.Tf("By %s · Independent project", p.app.Developer), colors.bright).Layout)
 					}),
 					layout.Rigid(heading(a.theme, 36, p.title, colors.bright).Layout),
 					layout.Rigid(layout.Spacer{Height: 12}.Layout),
@@ -361,3 +363,13 @@ const viewDevApps = "dev-apps"
 
 // communityApps are independent projects by people who work on Ryoku.
 var communityApps = []string{"community:tendril", "community:valen"}
+
+func promotionAction(action cardAction, name string) string {
+	switch action {
+	case cardInstalled:
+		return i18n.Tf("View %s", name)
+	case cardUpdate:
+		return i18n.Tf("Update %s", name)
+	}
+	return i18n.Tf("Get %s", name)
+}

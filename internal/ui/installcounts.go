@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/layout"
 	"gioui.org/op"
 
@@ -121,29 +123,29 @@ func (a *App) shareInstallCounts(now time.Time, on bool) {
 	}
 	if err := installcounts.SetEnabled(on); err != nil {
 		a.counts.enabled = installcounts.Enabled()
-		a.notify(now, "Could not save the install count preference. Please try again.", nil)
+		a.notify(now, i18n.T("Could not save the install count preference. Please try again."), nil)
 		return
 	}
 	a.counts.enabled = on
 	if on {
-		a.notify(now, "Install count sharing is on", func() { a.shareInstallCounts(time.Now(), false) })
+		a.notify(now, i18n.T("Install count sharing is on"), func() { a.shareInstallCounts(time.Now(), false) })
 	} else {
-		a.notify(now, "Sharing is off. Pending reports and the local log were deleted.", nil)
+		a.notify(now, i18n.T("Sharing is off. Pending reports and the local log were deleted."), nil)
 	}
 }
 
 func (a *App) settingsPrivacy(gtx layout.Context, th *theme.Theme, index, total int) layout.Dimensions {
 	s := &a.settings
-	return settingsSection(gtx, th, "Privacy", index, total,
+	return settingsSection(gtx, th, i18n.T("Privacy"), index, total,
 		func(gtx layout.Context) layout.Dimensions {
 			spec := switchSpec{
-				title:  "Share install counts",
-				detail: "Across Ryoku Settings, Store and CLI, only new installs count. After 1–6 hours Ryostore sends Ryoku the item ID and a random one-use code. No account needed. Turning this off deletes pending reports and the local log.",
+				title:  i18n.T("Share install counts"),
+				detail: i18n.T("Across Ryoku Settings, Store and CLI, only new installs count. After 1–6 hours Ryostore sends Ryoku the item ID and a random one-use code. No account needed. Turning this off deletes pending reports and the local log."),
 				on:     a.counts.enabled,
 				first:  true,
 			}
 			if previewBuild() {
-				spec.unavailable = "Sharing is disabled in this preview"
+				spec.unavailable = i18n.T("Sharing is disabled in this preview")
 			}
 			row := &s.rows[rowSharing]
 			row.NoReset = true
@@ -156,16 +158,16 @@ func (a *App) settingsPrivacy(gtx layout.Context, th *theme.Theme, index, total 
 		},
 		func(gtx layout.Context) layout.Dimensions {
 			row := &s.rows[rowInstallLog]
-			row.Title, row.Last, row.NoReset = "Local report log", true, true
-			row.Detail = "Review pending and sent reports from the last seven days"
-			row.Unavailable = choose(a.counts.enabled, "", "Available when sharing is on")
-			s.viewLog.Label, s.viewLog.Kind, s.viewLog.Small = "View log", kit.PlaqueLine, true
+			row.Title, row.Last, row.NoReset = i18n.T("Local report log"), true, true
+			row.Detail = i18n.T("Review pending and sent reports from the last seven days")
+			row.Unavailable = choose(a.counts.enabled, "", i18n.T("Available when sharing is on"))
+			s.viewLog.Label, s.viewLog.Kind, s.viewLog.Small = i18n.T("View log"), kit.PlaqueLine, true
 			if s.viewLog.Clicked(gtx) && a.counts.enabled && !previewBuild() {
 				path := installcounts.LogPath()
 				info, err := os.Lstat(path)
 				safe := err == nil && filepath.IsAbs(path) && info.Mode().IsRegular() && info.Mode().Perm()&0111 == 0
 				if !safe || startDetached("xdg-open", path) != nil {
-					a.notify(gtx.Now, "Could not open the local report log.", nil)
+					a.notify(gtx.Now, i18n.T("Could not open the local report log."), nil)
 				}
 			}
 			return row.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions { return s.viewLog.Layout(gtx, th) })

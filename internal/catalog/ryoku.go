@@ -4,6 +4,8 @@ import (
 	"os"
 	"runtime"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
@@ -47,15 +49,15 @@ func RyokuApplications() []model.Application {
 	}
 	apps := make([]model.Application, 0, len(entries))
 	for _, e := range entries {
-		item := model.Application{ID: "ryoku:" + e.id, Name: e.name, Summary: e.summary, Description: e.description, Developer: "Ryoku", Homepage: "https://github.com/Ryoku-dev/Ryoku-on-NixOS/tree/main", Categories: []string{"Ryoku"}, Ecosystem: &model.EcosystemInfo{Status: "Upcoming", Reason: "Hyperion application packages currently support x86_64 Linux.", PackageOutput: "packages.x86_64-linux." + e.id}}
+		item := model.Application{ID: "ryoku:" + e.id, Name: e.name, Summary: e.summary, Description: e.description, Developer: "Ryoku", Homepage: "https://github.com/Ryoku-dev/Ryoku-on-NixOS/tree/main", Categories: []string{"Ryoku"}, Ecosystem: &model.EcosystemInfo{Status: i18n.T("Upcoming"), Reason: i18n.T("Hyperion application packages currently support x86_64 Linux."), PackageOutput: "packages.x86_64-linux." + e.id}}
 		if runtime.GOOS == "linux" && runtime.GOARCH == "amd64" {
-			item.Ecosystem.Status = "Available"
-			item.Ecosystem.Reason = "Install the official Hyperion package independently using Nix."
+			item.Ecosystem.Status = i18n.T("Available")
+			item.Ecosystem.Reason = i18n.T("Install the official Hyperion package independently using Nix.")
 			item.Variants = make(map[model.Distro][]model.Variant)
 			for _, distro := range model.SupportedDistros() {
 				if repo, ok := ryokuRepoVariant(e.id, distro); ok && onRyoku {
 					item.Variants[distro] = append(item.Variants[distro], repo)
-					item.Ecosystem.Reason = "Install it from Ryoku's repository, and it updates with your desktop. On NixOS it comes from the official flake."
+					item.Ecosystem.Reason = i18n.T("Install it from Ryoku's repository, and it updates with your desktop. On NixOS it comes from the official flake.")
 				}
 				item.Variants[distro] = append(item.Variants[distro], model.Variant{Kind: model.ProviderNixProfile, Package: e.id, FlakeRef: ref, ProfileName: e.id, Label: "Hyperion v2", Channel: "hyperion", Official: true, Recommended: len(item.Variants[distro]) == 0})
 			}

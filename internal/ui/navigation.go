@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
 
@@ -186,7 +188,7 @@ func (a *App) navigation(gtx layout.Context, compact bool) layout.Dimensions {
 					if a.compactSearchBtn.Clicked(gtx) {
 						a.focusSearch(gtx)
 					}
-					return a.railAction(gtx, &a.compactSearchBtn, "search", "Search", true, false)
+					return a.railAction(gtx, &a.compactSearchBtn, "search", i18n.T("Search"), true, false)
 				}
 				return a.searchBox(gtx)
 			}),
@@ -204,16 +206,16 @@ func (a *App) navigation(gtx layout.Context, compact bool) layout.Dimensions {
 				if a.preferencesButton.Clicked(gtx) {
 					a.navigate(viewPreferences)
 				}
-				return a.railAction(gtx, &a.preferencesButton, viewPreferences, "Settings", compact, a.view == viewPreferences)
+				return a.railAction(gtx, &a.preferencesButton, viewPreferences, i18n.T("Settings"), compact, a.view == viewPreferences)
 			}),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				if a.collapseButton.Clicked(gtx) {
 					a.collapsed = !compact
 					a.navigationExpanded = compact
 				}
-				name, id := "Collapse", "collapse"
+				name, id := i18n.T("Collapse"), "collapse"
 				if compact {
-					name, id = "Expand", "expand"
+					name, id = i18n.T("Expand"), "expand"
 				}
 				return a.railAction(gtx, &a.collapseButton, id, name, compact, false)
 			}),

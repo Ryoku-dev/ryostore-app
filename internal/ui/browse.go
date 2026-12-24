@@ -2,12 +2,13 @@ package ui
 
 import (
 	"cmp"
-	"fmt"
 	"image"
 	"image/color"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 
 	"gioui.org/io/key"
 	"gioui.org/layout"
@@ -31,9 +32,12 @@ const (
 	kindRyoku = "ryoku"
 )
 
+var (
+	appsTitle  = i18n.T("Apps")
+	toolsTitle = i18n.T("Tools and packages")
+)
+
 const (
-	appsTitle  = "Apps"
-	toolsTitle = "Tools and packages"
 	// how much of each a search shows before "Show all"
 	appRows  = 2
 	toolRows = 6
@@ -46,26 +50,26 @@ func (a *App) browseKinds() (ids, labels []string) {
 			ids, labels = append(ids, id), append(labels, label)
 		}
 	}
-	add(true, kindAny, "Everything")
+	add(true, kindAny, i18n.T("Everything"))
 	add(a.softwareEnabled(), kindApps, appsTitle)
 	add(c.Tools || a.nixUsable(), kindTools, toolsTitle)
-	add(c.Apps, kindRyoku, "Made for Ryoku")
+	add(c.Apps, kindRyoku, i18n.T("Made for Ryoku"))
 	return ids, labels
 }
 
 // appCategories are the catalogue's categories in the words of the page.
 var appCategories = []struct{ id, title string }{
-	{"All", "Every category"},
-	{"Internet", "Internet"},
-	{"Communication", "Chat and calls"},
-	{"Audio", "Music and sound"},
-	{"Video", "Video"},
-	{"Graphics", "Drawing and photos"},
-	{"Gaming", "Games"},
-	{"Office", "Office"},
-	{"Development", "Programming"},
-	{"System", "System"},
-	{"Utilities", "Small helpers"},
+	{"All", i18n.T("Every category")},
+	{"Internet", i18n.T("Internet")},
+	{"Communication", i18n.T("Chat and calls")},
+	{"Audio", i18n.T("Music and sound")},
+	{"Video", i18n.T("Video")},
+	{"Graphics", i18n.T("Drawing and photos")},
+	{"Gaming", i18n.T("Games")},
+	{"Office", i18n.T("Office")},
+	{"Development", i18n.T("Programming")},
+	{"System", i18n.T("System")},
+	{"Utilities", i18n.T("Small helpers")},
 }
 
 // narrowed is what the page's filters leave of a search.
@@ -157,9 +161,9 @@ func (a *App) browse(gtx layout.Context) layout.Dimensions {
 		// no manager lists all it has, so its page waits for words
 		name, sentence, _ := toolOrigin(choose(a.source == "nix-profile", nixSource, a.source))
 		if gpk.Registry(a.source) {
-			sentence += " Many are parts for programmers."
+			sentence += " " + i18n.T("Many are parts for programmers.")
 		}
-		rows = append(rows, a.nothing("Search "+strings.ToLower(name[:1])+name[1:], "Type a name, or what the program should do. "+sentence))
+		rows = append(rows, a.nothing(i18n.Tf("Search %s", lowerFirst(name)), i18n.T("Type a name, or what the program should do.")+" "+sentence))
 	case a.browseKind == kindTools:
 		rows = a.toolsStart(gtx, rows, len(toolShelves))
 	case a.browseKind == kindRyoku:
@@ -172,7 +176,7 @@ func (a *App) browse(gtx layout.Context) layout.Dimensions {
 	default:
 		a.ensureDiscoverCache()
 		if grid = a.discoverApps; len(grid) == 0 {
-			rows = append(rows, a.nothing("Nothing here", "Try another category or another source."))
+			rows = append(rows, a.nothing(i18n.T("Nothing here"), i18n.T("Try another category or another source.")))
 		}
 	}
 	cols := tileColumns(gtx)
@@ -246,13 +250,13 @@ const pickerWidth = unit.Dp(190)
 // browseHead is the title, the search, then what narrows it down.
 func (a *App) browseHead(gtx layout.Context, q string, found programs) layout.Dimensions {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(centred(heading(a.theme, 28, "Apps and tools", colors.bright).Layout)),
+		layout.Rigid(centred(heading(a.theme, 28, i18n.T("Apps and tools"), colors.bright).Layout)),
 		layout.Rigid(layout.Spacer{Height: 4}.Layout),
 		layout.Rigid(a.said(14, pageSentence(viewBrowse), colors.subtle)),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return layout.Inset{Top: 20, Bottom: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return toolsColumn(gtx, 640, func(gtx layout.Context) layout.Dimensions {
-					a.tools.search.Placeholder = "Search by name or by what it does"
+					a.tools.search.Placeholder = i18n.T("Search by name or by what it does")
 					return a.tools.search.Layout(gtx, sharedTheme)
 				})
 			})
@@ -324,7 +328,7 @@ func (a *App) browsePickers() []layout.Widget {
 // has, with or without a search.
 func (a *App) browseSources(kind string) (ids, names []string) {
 	add := func(id, name string) { ids, names = append(ids, id), append(names, name) }
-	add(sourceAll, "From anywhere")
+	add(sourceAll, i18n.T("From anywhere"))
 	if kind == kindRyoku {
 		return ids, names
 	}
@@ -387,7 +391,7 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 				gtx.Execute(op.InvalidateCmd{})
 			}
 			return layout.Inset{Bottom: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.W.Layout(gtx, button(press, "Show all "+thousands(n), false).Layout)
+				return layout.W.Layout(gtx, button(press, i18n.Tf("Show all %s", thousands(n)), false).Layout)
 			})
 		})
 	}
@@ -402,7 +406,7 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 	near := false
 	if rank := min(scoreRank(found.appScore), scoreRank(found.toolScore)); rank > 0 && !filtered {
 		if others := a.inPlaceOf(q); len(others) > 0 {
-			head("In place of "+strings.TrimSpace(a.tools.search.Text()), 0)
+			head(i18n.Tf("In place of %s", strings.TrimSpace(a.tools.search.Text())), 0)
 			cards(others)
 			apps = slices.DeleteFunc(slices.Clone(apps), func(x model.Application) bool {
 				return slices.ContainsFunc(others, func(y model.Application) bool { return x.ID == y.ID })
@@ -410,9 +414,9 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 		} else if rank > 1 && !waiting && a.catalog != nil {
 			if app, ok := a.catalog.Near(q, a.offered); ok {
 				near = true
-				head("Did you mean "+app.Name+"?", 0)
+				head(i18n.Tf("Did you mean %s?", app.Name), 0)
 				cards([]model.Application{app})
-				quiet("Nothing is called “"+strings.TrimSpace(a.tools.search.Text())+"”.", "Search for "+app.Name, func() { a.tools.search.SetText(app.Name) })
+				quiet(i18n.Tf("Nothing is called “%s”.", strings.TrimSpace(a.tools.search.Text())), i18n.Tf("Search for %s", app.Name), func() { a.tools.search.SetText(app.Name) })
 			}
 		}
 	}
@@ -470,16 +474,16 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 		a.browseNotes(q, found, quiet)
 	case len(apps) > 0 || near:
 	case filtered:
-		rows = append(rows, a.nothing("Nothing found with these filters", "It may be there without them."), centred(func(gtx layout.Context) layout.Dimensions {
-			press := a.managementControl("browse", "Show everything")
+		rows = append(rows, a.nothing(i18n.T("Nothing found with these filters"), i18n.T("It may be there without them.")), centred(func(gtx layout.Context) layout.Dimensions {
+			press := a.managementControl("browse", i18n.T("Show everything"))
 			if press.Clicked(gtx) {
 				a.setBrowse(kindAny, "All", sourceAll)
 				gtx.Execute(op.InvalidateCmd{})
 			}
-			return button(press, "Show everything", true).Layout(gtx)
+			return button(press, i18n.T("Show everything"), true).Layout(gtx)
 		}))
 	default:
-		rows = append(rows, a.nothing("Nothing found for “"+strings.TrimSpace(a.tools.search.Text())+"”", "Try a shorter word, or a word for what it should do."))
+		rows = append(rows, a.nothing(i18n.Tf("Nothing found for “%s”", strings.TrimSpace(a.tools.search.Text())), i18n.T("Try a shorter word, or a word for what it should do.")))
 		a.browseNotes(q, found, quiet)
 	}
 	return rows, grid
@@ -495,19 +499,19 @@ func (a *App) browseNotes(q string, found programs, say func(text, action string
 	a.mu.RUnlock()
 	switch {
 	case a.sourceChoices().Tools && !a.packagesOn():
-		say("Your system's own packages were not searched: GlazePKG is not installed.", "", nil)
+		say(i18n.T("Your system's own packages were not searched: GlazePKG is not installed."), "", nil)
 	case answer.query == q && answer.err != "":
-		say("Your package managers did not answer, so what they have is missing here.", "", nil)
+		say(i18n.T("Your package managers did not answer, so what they have is missing here."), "", nil)
 	case answer.query == q && len(answer.found.Unreachable) > 0:
 		say(silent(answer.found.Unreachable), "", nil)
 	}
 	if a.source == sourceAll && a.category == "All" && a.tools.parts != q {
 		if n := len(toolsShown(found.tools, sourceAll, true)) - len(toolsShown(found.tools, sourceAll, false)); n > 0 {
-			say(plural(n, "package")+" more from the registries of programming languages. Most are parts for programmers.", "Show them too", func() { a.tools.parts = q })
+			say(count(n, i18n.T("1 package more from the registries of programming languages. Most are parts for programmers."), i18n.T("%d packages more from the registries of programming languages. Most are parts for programmers.")), i18n.T("Show them too"), func() { a.tools.parts = q })
 		}
 	}
 	if found.needNix > 0 {
-		say(fmt.Sprintf("Nixpkgs has %s more, but Nix is not installed.", thousands(found.needNix)), "Open Settings", func() { a.navigate(viewPreferences) })
+		say(i18n.Tf("Nixpkgs has %s more, but Nix is not installed.", thousands(found.needNix)), i18n.T("Open Settings"), func() { a.navigate(viewPreferences) })
 	}
 }
 
@@ -528,9 +532,9 @@ func (a *App) softwareSections() []discoverSection {
 		id, title, category, all string
 		ids                      []string
 	}{
-		{"everyday", "For every day", "All", "apps", []string{"firefox", "libreoffice", "md.obsidian.Obsidian", "thunderbird", "com.vscodium.codium", "dev.zed.Zed"}},
-		{"creative", "Make something", "Graphics", "drawing and photos", []string{"krita", "inkscape", "kdenlive", "obs-studio", "audacity", "io.github.mifi.losslesscut"}},
-		{"gaming", "Play", "Gaming", "games", []string{"com.valvesoftware.Steam", "net.lutris.Lutris", "com.heroicgameslauncher.hgl", "com.usebottles.bottles", "org.prismlauncher.PrismLauncher", "godot"}},
+		{"everyday", i18n.T("For every day"), "All", i18n.T("See all apps"), []string{"firefox", "libreoffice", "md.obsidian.Obsidian", "thunderbird", "com.vscodium.codium", "dev.zed.Zed"}},
+		{"creative", i18n.T("Make something"), "Graphics", i18n.T("See all drawing and photos"), []string{"krita", "inkscape", "kdenlive", "obs-studio", "audacity", "io.github.mifi.losslesscut"}},
+		{"gaming", i18n.T("Play"), "Gaming", i18n.T("See all games"), []string{"com.valvesoftware.Steam", "net.lutris.Lutris", "com.heroicgameslauncher.hgl", "com.usebottles.bottles", "org.prismlauncher.PrismLauncher", "godot"}},
 	} {
 		if apps := a.curatedApps(spec.ids); len(apps) > 0 {
 			out = append(out, discoverSection{id: spec.id, title: spec.title,
@@ -545,7 +549,7 @@ func (a *App) softwareSections() []discoverSection {
 func (a *App) ryokuSections() []discoverSection {
 	var out []discoverSection
 	if apps := a.officialShowcaseApps(); len(apps) > 0 {
-		out = append(out, discoverSection{id: "ryoku", title: "Made for Ryoku", build: func(gtx layout.Context) layout.Dimensions { return a.appTiles(gtx, apps) }})
+		out = append(out, discoverSection{id: "ryoku", title: i18n.T("Made for Ryoku"), build: func(gtx layout.Context) layout.Dimensions { return a.appTiles(gtx, apps) }})
 	}
 	if apps := a.curatedApps(communityApps); len(apps) > 0 {
 		out = append(out, a.devSection(apps))
@@ -554,9 +558,9 @@ func (a *App) ryokuSections() []discoverSection {
 }
 
 func (a *App) devSection(apps []model.Application) discoverSection {
-	return discoverSection{"devs", "By Ryoku devs", func(gtx layout.Context) layout.Dimensions {
+	return discoverSection{"devs", i18n.T("By Ryoku devs"), func(gtx layout.Context) layout.Dimensions {
 		return cellGrid(gtx, max(1, min(2, gtx.Constraints.Max.X/gtx.Dp(420))), len(apps), func(gtx layout.Context, i int) layout.Dimensions { return a.devAppTile(gtx, apps[i]) })
-	}, "apps by Ryoku devs", func() { a.navigate(viewDevApps) }}
+	}, i18n.T("See all apps by Ryoku devs"), func() { a.navigate(viewDevApps) }}
 }
 
 func (a *App) toolsWorking(gtx layout.Context) layout.Dimensions {
@@ -566,7 +570,7 @@ func (a *App) toolsWorking(gtx layout.Context) layout.Dimensions {
 				return kit.Working{Active: true, Size: 22}.Layout(gtx, sharedTheme)
 			}),
 			layout.Rigid(layout.Spacer{Width: 12}.Layout),
-			layout.Rigid(label(a.theme, 13, "Looking through your package managers", colors.subtle).Layout),
+			layout.Rigid(label(a.theme, 13, i18n.T("Looking through your package managers"), colors.subtle).Layout),
 		)
 	})
 }

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/pointer"
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
@@ -106,7 +108,7 @@ func toolsColumn(gtx layout.Context, maxW unit.Dp, content layout.Widget) layout
 
 // silent says which managers gave no answer.
 func silent(managers []string) string {
-	return strings.Join(managers, ", ") + " did not answer, so what " + choose(len(managers) == 1, "it has", "they have") + " is missing here."
+	return fmt.Sprintf(choose(len(managers) == 1, i18n.T("%s did not answer, so what it has is missing here."), i18n.T("%s did not answer, so what they have is missing here.")), strings.Join(managers, ", "))
 }
 
 // shelfRows is how many rows of a shelf are shown before "See all".
@@ -115,23 +117,23 @@ const shelfRows = 1
 // toolsStart adds the tools before a search: one pick large, then the shelves.
 func (a *App) toolsStart(gtx layout.Context, rows []layout.Widget, shelves int) []layout.Widget {
 	if !a.packagesOn() && !a.nixUsable() {
-		return append(rows, a.nothing("GlazePKG is not installed", "Tools come from the package managers GlazePKG finds on this computer. It ships with Ryoku. Install it, then come back."))
+		return append(rows, a.nothing(i18n.T("GlazePKG is not installed"), i18n.T("Tools come from the package managers GlazePKG finds on this computer. It ships with Ryoku. Install it, then come back.")))
 	}
 	a.toolsDeal()
 	a.mu.RLock()
 	pick := a.tools.pick
 	a.mu.RUnlock()
 	cols := min(3, tileColumns(gtx))
-	hero := discoverSection{id: "tools-hero", title: "Something to try in your terminal", build: func(gtx layout.Context) layout.Dimensions { return a.toolHero(gtx, pick) }}
+	hero := discoverSection{id: "tools-hero", title: i18n.T("Something to try in your terminal"), build: func(gtx layout.Context) layout.Dimensions { return a.toolHero(gtx, pick) }}
 	if shelves < len(toolShelves) {
-		hero.all, hero.open = "tools", func() { a.setBrowse(kindTools, "All", sourceAll) }
+		hero.all, hero.open = i18n.T("See all tools"), func() { a.setBrowse(kindTools, "All", sourceAll) }
 	}
 	sections := []discoverSection{hero}
 	for _, shelf := range toolShelves[:shelves] {
 		picks := shelf.picks
 		s := discoverSection{id: "tools-" + shelf.id, title: shelf.title}
 		if n := shelfRows * cols; !a.tools.open[shelf.id] && len(picks) > n {
-			s.all = fmt.Sprint(len(picks))
+			s.all = i18n.Tf("See all %d", len(picks))
 			s.open = func() {
 				if a.tools.open == nil {
 					a.tools.open = map[string]bool{}
@@ -275,13 +277,13 @@ func (a *App) toolHero(gtx layout.Context, pick *toolPick) layout.Dimensions {
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						return wrapRow(gtx, []layout.Widget{
 							func(gtx layout.Context) layout.Dimensions {
-								return layout.Inset{Right: 10, Bottom: 6}.Layout(gtx, button(see, "Take a look", true).Layout)
+								return layout.Inset{Right: 10, Bottom: 6}.Layout(gtx, button(see, i18n.T("Take a look"), true).Layout)
 							},
 							func(gtx layout.Context) layout.Dimensions {
 								if !ready {
 									gtx = gtx.Disabled()
 								}
-								return layout.Inset{Bottom: 6}.Layout(gtx, button(another, "Show another", false).Layout)
+								return layout.Inset{Bottom: 6}.Layout(gtx, button(another, i18n.T("Show another"), false).Layout)
 							},
 						})
 					}),
@@ -348,7 +350,7 @@ func (a *App) toolCard(gtx layout.Context, pick toolPick) layout.Dimensions {
 								if !installed {
 									return layout.Dimensions{}
 								}
-								return monoLabel(a.theme, 11, "Installed", colors.ok).Layout(gtx)
+								return monoLabel(a.theme, 11, i18n.T("Installed"), colors.ok).Layout(gtx)
 							})
 						}),
 						layout.Rigid(layout.Spacer{Height: 3}.Layout),
@@ -414,7 +416,7 @@ func (a *App) toolsRowWords(gtx layout.Context, g toolGroup, r gpk.Result) layou
 	name.MaxLines, line.MaxLines = 1, 2
 	from, _, _ := toolOrigin(r.Source)
 	if n := len(g.found) - 1; n > 0 {
-		from += fmt.Sprintf(" and %d more", n)
+		from += " " + i18n.Tf("and %d more", n)
 	}
 	if r.Version != "" {
 		from = r.Version + "  ·  " + from
@@ -479,9 +481,9 @@ func (a *App) toolsInstall(r gpk.Result) {
 	}
 	_, origin, _ := toolOrigin(r.Source)
 	a.ask(question{
-		title:  "Install " + r.Name + "?",
-		body:   "With " + r.Source + choose(r.Version == "", "", ", version "+r.Version) + ". " + origin + " You may be asked for your password.",
-		action: "Install",
+		title:  i18n.Tf("Install %s?", r.Name),
+		body:   choose(r.Version == "", i18n.Tf("With %s.", r.Source), i18n.Tf("With %s, version %s.", r.Source, r.Version)) + " " + origin + " " + i18n.T("You may be asked for your password."),
+		action: i18n.T("Install"),
 		yes:    func() { a.toolsJob(r, "install") },
 	})
 }
@@ -492,9 +494,9 @@ func (a *App) toolsRemove(r gpk.Result) {
 		return
 	}
 	a.ask(question{
-		title:  "Remove " + r.Name + "?",
-		body:   "The " + r.Source + " package will be removed from this computer.",
-		action: "Remove package",
+		title:  i18n.Tf("Remove %s?", r.Name),
+		body:   i18n.Tf("The %s package will be removed from this computer.", r.Source),
+		action: i18n.T("Remove package"),
 		danger: true,
 		yes:    func() { a.toolsJob(r, "remove") },
 	})
@@ -522,9 +524,9 @@ func (a *App) toolsJob(r gpk.Result, verb string) {
 			case "step":
 				if e.Phase == "start" {
 					if r.Source == "aur" {
-						set("Building")
+						set(i18n.T("Building"))
 					} else {
-						set("Preparing")
+						set(i18n.T("Preparing"))
 					}
 				}
 			}
@@ -574,22 +576,22 @@ func (a *App) toolChanged(r gpk.Result, here bool) {
 }
 
 // toolsActivity turns a manager log line into a short present-tense stage, so
-// the row and Downloads say what is happening rather than a flat "Installing".
+// the row and Downloads say what is happening rather than a flat i18n.T("Installing").
 func toolsActivity(line string) string {
 	l := strings.ToLower(strings.TrimSpace(line))
 	switch {
 	case l == "" || strings.Contains(l, "[y/n]") || strings.Contains(l, "proceed with"):
 		return ""
 	case strings.Contains(l, "download"):
-		return "Downloading"
+		return i18n.T("Downloading")
 	case strings.Contains(l, "building") || strings.Contains(l, "making package") || strings.Contains(l, "compiling") || strings.Contains(l, "==>"):
-		return "Building"
+		return i18n.T("Building")
 	case strings.Contains(l, "installing") || strings.Contains(l, "upgrading"):
-		return "Installing"
+		return i18n.T("Installing")
 	case strings.Contains(l, "checking") || strings.Contains(l, "verifying") || strings.Contains(l, "integrity"):
-		return "Checking"
+		return i18n.T("Checking")
 	case strings.Contains(l, "removing"):
-		return "Removing"
+		return i18n.T("Removing")
 	}
 	t := strings.TrimPrefix(strings.TrimSpace(line), ":: ")
 	if len(t) > 64 {

@@ -6,13 +6,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Ryoku-dev/ryostore-app/internal/contentfs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/contentfs"
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 func ContentRoot() (string, error) {
@@ -38,7 +40,7 @@ func contentRootForExecutable(exe string) (string, error) {
 			}
 		}
 	}
-	return "", fmt.Errorf("Ryostore content is not installed alongside the executable. Reinstall Ryostore using its package.")
+	return "", errors.New(i18n.T("Ryostore content is not installed alongside the executable. Reinstall Ryostore using its package."))
 }
 
 func verifyContentRoot(root string) (string, error) {
@@ -47,10 +49,10 @@ func verifyContentRoot(root string) (string, error) {
 	}
 	data, err := os.ReadFile(filepath.Join(root, "subshells", "registry.json"))
 	if err != nil {
-		return "", fmt.Errorf("Ryostore content is unavailable: %w", err)
+		return "", fmt.Errorf(i18n.T("Ryostore content is unavailable: %w"), err)
 	}
 	if !bytes.Equal(data, registry) {
-		return "", fmt.Errorf("Ryostore catalogue and content versions differ")
+		return "", errors.New(i18n.T("Ryostore catalogue and content versions differ"))
 	}
 	for _, category := range []struct {
 		name     string
@@ -106,10 +108,10 @@ func InstallParts(e Entry) ([]string, error) {
 
 func Install(ctx context.Context, e Entry) error {
 	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
-		return fmt.Errorf("Installation is disabled in the isolated preview. Open the normal Ryostore build to install.")
+		return errors.New(i18n.T("Installation is disabled in the isolated preview. Open the normal Ryostore build to install."))
 	}
 	if e.Release.DownloadPaused {
-		return fmt.Errorf("Downloads paused: %s", e.Release.DownloadPauseReason)
+		return errors.New(i18n.Tf("Downloads paused: %s", e.Release.DownloadPauseReason))
 	}
 	if e.Category == "rice" {
 		return runContentHelper(ctx, "install-rice", e.Release.ID, e.Release.Version, e.Release.ManifestSHA)
@@ -134,7 +136,7 @@ func Install(ctx context.Context, e Entry) error {
 		command = "install-fastfetch"
 		data, err := os.ReadFile(filepath.Join(root, "fastfetch", "registry.json"))
 		if err != nil || !bytes.Equal(data, fastfetchRegistry) {
-			return fmt.Errorf("Fastfetch catalogue and content versions differ")
+			return errors.New(i18n.T("Fastfetch catalogue and content versions differ"))
 		}
 	}
 	if e.ProductCategory() == "lockscreens" {
@@ -176,7 +178,7 @@ func CanRemove(e Entry, receipts []Receipt) bool {
 // Apply activates an installed desktop entry on the live Ryoku desktop.
 func Apply(ctx context.Context, e Entry, receipts []Receipt) error {
 	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
-		return fmt.Errorf("Applying desktop items is disabled in the isolated preview.")
+		return errors.New(i18n.T("Applying desktop items is disabled in the isolated preview."))
 	}
 	r, ok := matchingReceipt(e, receipts)
 	if !ok {
@@ -184,7 +186,7 @@ func Apply(ctx context.Context, e Entry, receipts []Receipt) error {
 	}
 	if e.ProductCategory() == "lockscreens" {
 		if r.Source != "" {
-			return fmt.Errorf("Apply this lockscreen from Ryoku Settings")
+			return errors.New(i18n.T("Apply this lockscreen from Ryoku Settings"))
 		}
 		return runCommand(ctx, "ryoku-hub", "lock", "set", e.Release.ID)
 	}
@@ -243,7 +245,7 @@ func Apply(ctx context.Context, e Entry, receipts []Receipt) error {
 // Remove uninstalls an installed desktop entry or split-installed component.
 func Remove(ctx context.Context, e Entry, receipts []Receipt) error {
 	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
-		return fmt.Errorf("Removing desktop items is disabled in the isolated preview.")
+		return errors.New(i18n.T("Removing desktop items is disabled in the isolated preview."))
 	}
 	r, ok := matchingReceipt(e, receipts)
 	if !ok {
@@ -331,7 +333,7 @@ func runContentHelper(ctx context.Context, args ...string) error {
 // ten minute limit. Only downloads count: an apply can be quiet for long.
 var stallLimit = 2 * time.Minute
 
-var errStalled = errors.New("The download stopped moving. Check the connection and try again.")
+var errStalled = errors.New(i18n.T("The download stopped moving. Check the connection and try again."))
 
 func runCommand(ctx context.Context, name string, args ...string) error {
 	ctx, stop := context.WithCancelCause(ctx)

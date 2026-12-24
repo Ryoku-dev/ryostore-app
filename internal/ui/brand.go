@@ -5,6 +5,8 @@ import (
 	"image"
 	"image/color"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op/paint"
@@ -67,7 +69,7 @@ func (a *App) brand(gtx layout.Context, compact bool) layout.Dimensions {
 					gtx = gtx.Disabled()
 				}
 				return a.collapseAllBtn.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					semantic.LabelOp("Close the open folder").Add(gtx.Ops)
+					semantic.LabelOp(i18n.T("Close the open folder")).Add(gtx.Ops)
 					side := gtx.Dp(28)
 					gtx.Constraints = layout.Exact(image.Pt(side, side))
 					return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {

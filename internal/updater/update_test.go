@@ -500,3 +500,15 @@ func TestNewestOnUnstableTakesAPromotedRelease(t *testing.T) {
 		})
 	}
 }
+
+// A saved message is translated where it is read; without a catalog every one
+// must come back word for word.
+func TestSaidKeepsEnglish(t *testing.T) {
+	for _, message := range []string{upToDate, "Checking for updates…", "Update not installed: no network", "Preparing update 1234abcd…",
+		"Newer main build 1234abcd exists, but no tested update has been published yet.",
+		"No newer tested update available. The main branch and the installed revision differ.", "something else"} {
+		if got := said(message); got != message {
+			t.Errorf("said(%q) = %q", message, got)
+		}
+	}
+}

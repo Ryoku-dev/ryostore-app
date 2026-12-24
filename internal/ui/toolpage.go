@@ -3,13 +3,14 @@ package ui
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"image"
 	"image/color"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -266,7 +267,7 @@ func (a *App) toolDetail(gtx layout.Context) layout.Dimensions {
 			if !shown.known {
 				return layout.Dimensions{}
 			}
-			return besides(gtx, label(a.theme, 13, "By "+shown.repo.Owner, colors.bright).Layout,
+			return besides(gtx, label(a.theme, 13, i18n.Tf("By %s", shown.repo.Owner), colors.bright).Layout,
 				func(gtx layout.Context) layout.Dimensions { return a.starMark(gtx, shown.repo.URL(), 13) })
 		},
 		pictures: len(here),
@@ -289,13 +290,13 @@ func (a *App) toolDetail(gtx layout.Context) layout.Dimensions {
 	}
 	if _, told := shown.details[toolKey(r)]; len(p.body) == 0 && told && !shown.known {
 		p.body = append(p.body, func(gtx layout.Context) layout.Dimensions {
-			why := choose(toolHome(shown, r) == "", "This package does not say where its project lives", "Its project's code is not somewhere the Store can read")
-			return label(a.theme, 14, why+", so there are no pictures and no description to show.", colors.subtle).Layout(gtx)
+			why := choose(toolHome(shown, r) == "", i18n.T("This package does not say where its project lives, so there are no pictures and no description to show."), i18n.T("Its project's code is not somewhere the Store can read, so there are no pictures and no description to show."))
+			return label(a.theme, 14, why, colors.subtle).Layout(gtx)
 		})
 	}
 	if shown.pick != nil {
 		if kin := toolKin(*shown.pick, tileColumns(gtx)); len(kin) > 0 {
-			p.more = []discoverSection{{id: "tool-kin", title: "More like this", build: func(gtx layout.Context) layout.Dimensions {
+			p.more = []discoverSection{{id: "tool-kin", title: i18n.T("More like this"), build: func(gtx layout.Context) layout.Dimensions {
 				return cellGrid(gtx, tileColumns(gtx), len(kin), func(gtx layout.Context, i int) layout.Dimensions { return a.toolCard(gtx, kin[i]) })
 			}}}
 		}
@@ -336,16 +337,16 @@ func toolKin(pick toolPick, n int) []toolPick {
 
 func toolFacts(r gpk.Result, d gpk.Detail) []kit.Fact {
 	name, _, _ := toolOrigin(r.Source)
-	facts := []kit.Fact{{Label: "Comes from", Value: name}}
+	facts := []kit.Fact{{Label: i18n.T("Comes from"), Value: name}}
 	if r.Version != "" {
-		facts = append(facts, kit.Fact{Label: "Version", Value: r.Version, Mono: engraved()})
+		facts = append(facts, kit.Fact{Label: i18n.T("Version"), Value: r.Version, Mono: engraved()})
 	}
-	facts = append(facts, kit.Fact{Label: "Package", Value: r.Name, Mono: engraved()})
+	facts = append(facts, kit.Fact{Label: i18n.T("Package"), Value: r.Name, Mono: engraved()})
 	if d.Size != "" {
-		facts = append(facts, kit.Fact{Label: "Size", Value: d.Size})
+		facts = append(facts, kit.Fact{Label: i18n.T("Size"), Value: d.Size})
 	}
 	if n := len(d.DependsOn); n > 0 {
-		facts = append(facts, kit.Fact{Label: "Needs", Value: choose(n == 1, "1 other package", fmt.Sprintf("%d other packages", n))})
+		facts = append(facts, kit.Fact{Label: i18n.T("Needs"), Value: choose(n == 1, i18n.T("1 other package"), i18n.Tf("%d other packages", n))})
 	}
 	return facts
 }
@@ -355,25 +356,25 @@ func toolFacts(r gpk.Result, d gpk.Detail) []kit.Fact {
 func toolOrigin(source string) (name, sentence string, checked bool) {
 	switch source {
 	case "pacman", "apt", "dnf", "xbps", "apk", "portage", "nix", "guix", "pkg", "pkgsrc", "macports":
-		return "Your system (" + source + ")", "From your system's own packages. Its maintainers look after them.", true
+		return i18n.Tf("Your system (%s)", source), i18n.T("From your system's own packages. Its maintainers look after them."), true
 	case nixSource, "nix-profile":
-		return "Nixpkgs", "From Nixpkgs. Its maintainers look after the packages.", true
+		return "Nixpkgs", i18n.T("From Nixpkgs. Its maintainers look after the packages."), true
 	case "aur":
-		return "The AUR", "Built on your computer from a recipe that another user wrote. Nobody checks it first.", false
+		return i18n.T("The AUR"), i18n.T("Built on your computer from a recipe that another user wrote. Nobody checks it first."), false
 	case "brew", "brew-cask":
-		return "Homebrew", "From Homebrew. Its maintainers look after the packages.", true
+		return "Homebrew", i18n.T("From Homebrew. Its maintainers look after the packages."), true
 	case "flatpak":
-		return "Flatpak", "From the Flatpak sources you added, kept apart from your system.", true
+		return "Flatpak", i18n.T("From the Flatpak sources you added, kept apart from your system."), true
 	case "snap":
-		return "The Snap Store", "From the Snap Store.", true
+		return i18n.T("The Snap Store"), i18n.T("From the Snap Store."), true
 	case "npm", "pnpm", "bun":
-		return choose(source == "npm", "npm", "npm ("+source+")"), "From the npm registry, where anyone can publish. Look at the project first.", false
+		return choose(source == "npm", "npm", "npm ("+source+")"), i18n.T("From the npm registry, where anyone can publish. Look at the project first."), false
 	case "pip", "pipx", "uv":
-		return "PyPI (" + source + ")", "From the Python Package Index, where anyone can publish. Look at the project first.", false
+		return "PyPI (" + source + ")", i18n.T("From the Python Package Index, where anyone can publish. Look at the project first."), false
 	case "cargo":
-		return "crates.io (cargo)", "Built on your computer from crates.io, where anyone can publish. Look at the project first.", false
+		return "crates.io (cargo)", i18n.T("Built on your computer from crates.io, where anyone can publish. Look at the project first."), false
 	}
-	return source, "From " + source + ", where anyone may be able to publish. Look at the project first.", false
+	return source, i18n.Tf("From %s, where anyone may be able to publish. Look at the project first.", source), false
 }
 
 // toolBuy is what can be done with a tool, then where it can come from.
@@ -399,28 +400,28 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 	key := a.packageJob(r)
 	switch job := a.activeJob(key); {
 	case shown.looking:
-		act("install", "Looking for it…", true, false, nil)
+		act("install", i18n.T("Looking for it…"), true, false, nil)
 	case !found:
-		act("install", "Install", true, false, nil)
-		say(choose(shown.err != "", shown.err, "None of the package managers on this computer has it. Its project says how to get it."), colors.subtle)
+		act("install", i18n.T("Install"), true, false, nil)
+		say(choose(shown.err != "", shown.err, i18n.T("None of the package managers on this computer has it. Its project says how to get it.")), colors.subtle)
 	case job != nil:
 		add(func(gtx layout.Context) layout.Dimensions { return a.jobNote(gtx, job) })
 	case a.packageHere(r):
 		if start := shown.starts(); start != "" {
-			say("It is on this computer. Start it in a terminal:", colors.bright)
+			say(i18n.T("It is on this computer. Start it in a terminal:"), colors.bright)
 			add(func(gtx layout.Context) layout.Dimensions {
 				return a.commandLines(gtx, []readme.Line{{Command: start}})
 			})
 		} else {
-			say("It is on this computer.", colors.bright)
+			say(i18n.T("It is on this computer."), colors.bright)
 		}
-		act("remove", "Remove", false, true, func() { a.toolsRemove(r) })
+		act("remove", i18n.T("Remove"), false, true, func() { a.toolsRemove(r) })
 	default:
-		act("install", "Install", true, true, func() { a.toolsInstall(r) })
+		act("install", i18n.T("Install"), true, true, func() { a.toolsInstall(r) })
 	}
 	if item, _, ok := a.nixItem(r); ok && a.selected == model.DistroNixOS {
 		if at := slices.IndexFunc(item.Variants[a.selected], func(v model.Variant) bool { return v.Kind == model.ProviderNixConfig }); at >= 0 {
-			act("config", choose(a.showConfig, "Hide the lines to add", "Add it to your NixOS configuration"), false, true, func() { a.showConfig = !a.showConfig })
+			act("config", choose(a.showConfig, i18n.T("Hide the lines to add"), i18n.T("Add it to your NixOS configuration")), false, true, func() { a.showConfig = !a.showConfig })
 			if a.showConfig {
 				add(func(gtx layout.Context) layout.Dimensions {
 					return a.nixConfigGuide(gtx, item.Variants[a.selected][at])
@@ -429,7 +430,7 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 		}
 	}
 	if home := toolHome(shown, r); home != "" {
-		act("site", choose(strings.HasPrefix(home, hub), "GitHub  ↗", "Website  ↗"), false, true, func() { openLink(home) })
+		act("site", choose(strings.HasPrefix(home, hub), i18n.T("GitHub  ↗"), i18n.T("Website  ↗")), false, true, func() { openLink(home) })
 	}
 	if j := a.jobFor(key); found && j != nil && j.state == jobFailed {
 		say(a.jobText(j)+". "+errorText(j.err), colors.bad)
@@ -442,7 +443,7 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 		}
 	}
 	if len(shown.found) > 1 {
-		add(label(a.theme, 12, "Packages with this name", colors.subtle).Layout)
+		add(label(a.theme, 12, i18n.T("Packages with this name"), colors.subtle).Layout)
 		for i, r := range shown.found {
 			id := "tool-from:" + toolKey(r)
 			click := a.desktopClickable(id)
@@ -451,7 +452,7 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 				gtx.Execute(op.InvalidateCmd{})
 			}
 			name, _, _ := toolOrigin(r.Source)
-			detail := strings.Join(slices.DeleteFunc([]string{r.Version, choose(a.packageHere(r), "installed", ""), choose(r.Name == shown.name, "", r.Name), r.Description}, func(s string) bool { return s == "" }), " · ")
+			detail := strings.Join(slices.DeleteFunc([]string{r.Version, choose(a.packageHere(r), i18n.T("installed"), ""), choose(r.Name == shown.name, "", r.Name), r.Description}, func(s string) bool { return s == "" }), " · ")
 			children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				return layout.Inset{Top: unit.Dp(choose(i == 0, 8, 0))}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 					return a.choiceCard(gtx, id, click, name, detail, i == shown.chosen, true)
@@ -476,7 +477,7 @@ func toolHome(p toolPage, r gpk.Result) string {
 // toolReadme is what the project says about itself, in the page's own type.
 func (a *App) toolReadme(gtx layout.Context, shown toolPage) layout.Dimensions {
 	children := []layout.FlexChild{layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-		return a.ruledSectionHead(gtx, "From the project", "")
+		return a.ruledSectionHead(gtx, i18n.T("From the project"), "")
 	})}
 	add := func(gap unit.Dp, w layout.Widget) { children = append(children, readable(gap, w)...) }
 	if len(shown.text.Blocks) == 0 {
@@ -490,7 +491,7 @@ func (a *App) toolReadme(gtx layout.Context, shown toolPage) layout.Dimensions {
 		if more.Clicked(gtx) {
 			openLink(shown.repo.URL() + "#readme")
 		}
-		add(16, small(more, "Read the rest  ↗", false))
+		add(16, small(more, i18n.T("Read the rest  ↗"), false))
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 }

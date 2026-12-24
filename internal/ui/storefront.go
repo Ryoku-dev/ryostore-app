@@ -5,6 +5,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -51,7 +53,7 @@ func (a *App) curatedApps(ids []string) []model.Application {
 type discoverSection struct {
 	id, title string
 	build     layout.Widget
-	all       string // what "See all" names
+	all       string // the words of its See all button
 	open      func()
 }
 
@@ -64,19 +66,19 @@ func (a *App) cards(entries []desktopcatalog.Entry) layout.Widget {
 func (a *App) discoverSections() []discoverSection {
 	var out []discoverSection
 	if featured := a.featuredDesktopEntries(); a.sourceChoices().Customisations && len(featured) > 0 {
-		out = append(out, discoverSection{"featured", "Featured subshells", a.cards(featured), "subshells", func() { a.navigate(desktopPrefix + "subshells") }})
+		out = append(out, discoverSection{"featured", i18n.T("Featured subshells"), a.cards(featured), i18n.T("See all subshells"), func() { a.navigate(desktopPrefix + "subshells") }})
 	}
 	if a.spotBoard().Shown(time.Now()) {
-		out = append(out, discoverSection{id: "sponsored", title: "Sponsored", build: a.sponsoredRow})
+		out = append(out, discoverSection{id: "sponsored", title: i18n.T("Sponsored"), build: a.sponsoredRow})
 	}
 	if makers := a.creatorProfiles(); len(makers) > 0 {
 		cols := creatorColumns
-		out = append(out, discoverSection{"creators", "Creators", func(gtx layout.Context) layout.Dimensions {
+		out = append(out, discoverSection{"creators", i18n.T("Creators"), func(gtx layout.Context) layout.Dimensions {
 			return cellGrid(gtx, cols(gtx), min(cols(gtx), len(makers)), func(gtx layout.Context, i int) layout.Dimensions { return a.creatorCard(gtx, makers[i]) })
-		}, "creators", func() { a.navigate(viewCreators) }})
+		}, i18n.T("See all creators"), func() { a.navigate(viewCreators) }})
 	}
 	if fresh := a.newest(a.featuredDesktopEntries()); len(fresh) > 0 {
-		out = append(out, discoverSection{id: "new", title: "New from creators", build: a.cards(fresh)})
+		out = append(out, discoverSection{id: "new", title: i18n.T("New from creators"), build: a.cards(fresh)})
 	}
 	if len(a.officialShowcaseApps()) > 0 {
 		out = append(out, discoverSection{id: "ryoku", build: a.officialShowcase})
@@ -146,7 +148,7 @@ func (a *App) sectionHead(gtx layout.Context, s discoverSection, mark string) la
 		s.open()
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	button := marketButton{plaque: all, text: "See all " + s.all, quiet: true, small: true}
+	button := marketButton{plaque: all, text: s.all, quiet: true, small: true}
 	return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return a.ruledSectionHead(gtx, s.title, mark) }),
 		layout.Rigid(layout.Spacer{Width: 12}.Layout),

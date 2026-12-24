@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/pointer"
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
@@ -65,7 +67,7 @@ func (a *App) productPage(gtx layout.Context, p product) layout.Dimensions {
 	if about := strings.TrimSpace(p.about); about != "" && about != strings.TrimSpace(p.summary) {
 		left = append(left, func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.ruledSectionHead(gtx, "About", "") }),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.ruledSectionHead(gtx, i18n.T("About"), "") }),
 				layout.Rigid(gap(10)),
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 					gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(760))
@@ -155,7 +157,7 @@ func (a *App) productHead(gtx layout.Context, p product) layout.Dimensions {
 			where := label(a.theme, 12, a.currentSheetMeta().where, colors.subtle)
 			where.MaxLines = 1
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-				layout.Rigid(small(p.back, "← Back", false)),
+				layout.Rigid(small(p.back, i18n.T("← Back"), false)),
 				layout.Rigid(layout.Spacer{Width: 14}.Layout),
 				layout.Flexed(1, where.Layout),
 			)
@@ -221,15 +223,15 @@ func (a *App) gallery(gtx layout.Context, p product) layout.Dimensions {
 				gtx.Constraints = layout.Exact(size)
 				fill(gtx, colors.surface2)
 				l.plate.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					semantic.DescriptionOp(fmt.Sprintf("Picture %d of %d of %s", a.galleryIndex+1, p.pictures, p.name)).Add(gtx.Ops)
+					semantic.DescriptionOp(i18n.Tf("Picture %d of %d of %s", a.galleryIndex+1, p.pictures, p.name)).Add(gtx.Ops)
 					pointer.CursorPointer.Add(gtx.Ops)
 					a.gallerySlide(gtx, draw(a.galleryFrom), draw(a.galleryIndex))
 					return layout.Dimensions{Size: size}
 				})
-				a.plateButton(gtx, image.Pt(size.X-gtx.Dp(52), gtx.Dp(12)), &l.enlarge, kit.IconIn(sharedTheme, iconEnlarge), "See it large")
+				a.plateButton(gtx, image.Pt(size.X-gtx.Dp(52), gtx.Dp(12)), &l.enlarge, kit.IconIn(sharedTheme, iconEnlarge), i18n.T("See it large"))
 				if p.pictures > 1 {
-					a.galleryArrow(gtx, size, &a.galleryPrevious, "collapse", "Previous picture", false)
-					a.galleryArrow(gtx, size, &a.galleryNext, "expand", "Next picture", true)
+					a.galleryArrow(gtx, size, &a.galleryPrevious, "collapse", i18n.T("Previous picture"), false)
+					a.galleryArrow(gtx, size, &a.galleryNext, "expand", i18n.T("Next picture"), true)
 				}
 				return layout.Dimensions{Size: size}
 			})
@@ -263,7 +265,7 @@ func (a *App) galleryStrip(gtx layout.Context, p product) layout.Dimensions {
 		}
 		return layout.Inset{Right: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				semantic.LabelOp(fmt.Sprintf("Show picture %d of %d", i+1, p.pictures)).Add(gtx.Ops)
+				semantic.LabelOp(i18n.Tf("Show picture %d of %d", i+1, p.pictures)).Add(gtx.Ops)
 				semantic.SelectedOp(i == a.galleryIndex).Add(gtx.Ops)
 				corner := sharedTheme.Spec().Corner.Tile
 				dims := surface(gtx, colors.surface2, color.NRGBA{}, corner, func(gtx layout.Context) layout.Dimensions {
@@ -297,9 +299,9 @@ func (a *App) wideButton(gtx layout.Context, plaque *kit.Plaque, text string, pr
 // One still waiting can be taken out of the queue here.
 func (a *App) jobNote(gtx layout.Context, j *job) layout.Dimensions {
 	children := []layout.FlexChild{
-		layout.Rigid(heading(a.theme, 16, choose(j.state == jobWaiting, "In the queue", jobWords[j.verb]), colors.bright).Layout),
+		layout.Rigid(heading(a.theme, 16, choose(j.state == jobWaiting, i18n.T("In the queue"), jobWord(j.verb)), colors.bright).Layout),
 		layout.Rigid(layout.Spacer{Height: 4}.Layout),
-		layout.Rigid(label(a.theme, 13, choose(a.jobText(j) == jobWords[j.verb], "This can take a moment.", a.jobText(j)), colors.subtle).Layout),
+		layout.Rigid(label(a.theme, 13, choose(a.jobText(j) == jobWord(j.verb), i18n.T("This can take a moment."), a.jobText(j)), colors.subtle).Layout),
 		layout.Rigid(layout.Spacer{Height: 12}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.jobBar(gtx, j) }),
 	}
@@ -310,7 +312,7 @@ func (a *App) jobNote(gtx layout.Context, j *job) layout.Dimensions {
 			gtx.Execute(op.InvalidateCmd{})
 		}
 		children = append(children, layout.Rigid(layout.Spacer{Height: 12}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return a.wideButton(gtx, cancel, "Cancel", false, true)
+			return a.wideButton(gtx, cancel, i18n.T("Cancel"), false, true)
 		}))
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
@@ -340,7 +342,7 @@ func (a *App) desktopBuy(gtx layout.Context, e desktopcatalog.Entry) layout.Dime
 	})}
 	if state.showRemove {
 		children = append(children, layout.Rigid(layout.Spacer{Height: 8}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return a.wideButton(gtx, &a.desktopRemoveButton, "Remove", false, state.removeEnabled)
+			return a.wideButton(gtx, &a.desktopRemoveButton, i18n.T("Remove"), false, state.removeEnabled)
 		}))
 	}
 	if j := a.jobFor(e.ID()); j != nil && j.state == jobFailed {
@@ -349,7 +351,7 @@ func (a *App) desktopBuy(gtx layout.Context, e desktopcatalog.Entry) layout.Dime
 	children = append(children, layout.Rigid(layout.Spacer{Height: 12}.Layout), layout.Rigid(label(a.theme, 13, state.message, colors.subtle).Layout))
 	if !a.teamItem(e) {
 		children = append(children, layout.Rigid(layout.Spacer{Height: 12}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return a.outsideNote(gtx, "Community submission")
+			return a.outsideNote(gtx, i18n.T("Community submission"))
 		}))
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
@@ -386,7 +388,7 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 	}
 	if e.Category == "bundle" {
 		p.choose = func(gtx layout.Context) layout.Dimensions { return a.bundleSection(gtx, e) }
-		p.facts = append(p.facts, kit.Fact{Label: "Set up by", Value: "mise"})
+		p.facts = append(p.facts, kit.Fact{Label: i18n.T("Set up by"), Value: "mise"})
 	}
 	return a.productPage(gtx, p)
 }
@@ -405,13 +407,13 @@ func basedOn(e desktopcatalog.Entry) string {
 	if owner := parts[0]; strings.EqualFold(owner, "ryoku-dev") || strings.EqualFold(owner, makerLogin(e)) {
 		return ""
 	}
-	return parts[1] + " by " + parts[0]
+	return i18n.Tf("%s by %s", parts[1], parts[0])
 }
 
 // desktopCredits is who made an item, what it is based on and its licence.
 func (a *App) desktopCredits(gtx layout.Context, e desktopcatalog.Entry) layout.Dimensions {
 	r := e.Release
-	children := []layout.FlexChild{layout.Rigid(heading(a.theme, 16, "Credits", colors.bright).Layout)}
+	children := []layout.FlexChild{layout.Rigid(heading(a.theme, 16, i18n.T("Credits"), colors.bright).Layout)}
 	say := func(text string, ink color.NRGBA) {
 		children = append(children, layout.Rigid(layout.Spacer{Height: 8}.Layout), layout.Rigid(label(a.theme, 13, text, ink).Layout))
 	}
@@ -424,27 +426,27 @@ func (a *App) desktopCredits(gtx layout.Context, e desktopcatalog.Entry) layout.
 			return a.wideButton(gtx, click, text, false, true)
 		}))
 	}
-	made := "Made by "
+	made := i18n.T("Made by %s")
 	if r.Origin == "ryoku-original" {
-		made = "Made for Ryoku by "
+		made = i18n.T("Made for Ryoku by %s")
 	}
 	if from := basedOn(e); from != "" {
-		say("Based on "+from, colors.bright)
+		say(i18n.Tf("Based on %s", from), colors.bright)
 	}
 	if r.Author != "" {
-		say(made+r.Author, colors.bright)
+		say(fmt.Sprintf(made, r.Author), colors.bright)
 	}
 	if r.Origin == "upstream" && a.teamItem(e) {
-		say("Maintained by the Ryoku team", colors.subtle)
+		say(i18n.T("Maintained by the Ryoku team"), colors.subtle)
 	}
 	if r.License != "" {
-		say("Licence: "+r.License, colors.subtle)
+		say(i18n.Tf("Licence: %s", r.License), colors.subtle)
 	}
 	if r.Upstream != "" {
-		link("original", choose(basedOn(e) == "", "See the project  ↗", "See the original  ↗"), r.Upstream)
+		link("original", choose(basedOn(e) == "", i18n.T("See the project  ↗"), i18n.T("See the original  ↗")), r.Upstream)
 	}
 	if to := e.LicenseURL(); to != "" {
-		link("licence", "Read the licence  ↗", to)
+		link("licence", i18n.T("Read the licence  ↗"), to)
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 }
@@ -467,23 +469,67 @@ func (a *App) productMaker(gtx layout.Context, e desktopcatalog.Entry) layout.Di
 
 // kindOf names one thing of a category: every plural among them only adds an s.
 func kindOf(e desktopcatalog.Entry) string {
+	switch e.Category {
+	case "bundle":
+		return i18n.T("Bundle")
+	case "subshells":
+		return i18n.T("Subshell")
+	case "rice":
+		return i18n.T("Rice")
+	case "bar":
+		return i18n.T("Bar")
+	case "colorscheme":
+		return i18n.T("Colour theme")
+	case "launcher":
+		return i18n.T("App launcher")
+	case "desktopWidgets":
+		return i18n.T("Widget")
+	case "dock":
+		return i18n.T("Dock")
+	case "lockscreen":
+		return i18n.T("Lock screen")
+	case "settings":
+		return i18n.T("Settings panel")
+	case "notification":
+		return i18n.T("Notification")
+	case "preset":
+		return i18n.T("Preset")
+	case "wallpaperPicker":
+		return i18n.T("Wallpaper picker")
+	case "sidebar":
+		return i18n.T("Sidebar")
+	case "osd":
+		return i18n.T("On-screen display")
+	case "powerMenu":
+		return i18n.T("Power menu")
+	case "clipboard":
+		return i18n.T("Clipboard panel")
+	case "recording":
+		return i18n.T("Recording panel")
+	case "overview":
+		return i18n.T("Overview")
+	case "polkit":
+		return i18n.T("Authentication")
+	case "cheatsheet":
+		return i18n.T("Keybind guide")
+	}
 	return strings.TrimSuffix(desktopViewLabel(desktopPrefix+e.Category), "s")
 }
 
 func (a *App) desktopFacts(e desktopcatalog.Entry) []kit.Fact {
-	facts := []kit.Fact{{Label: "Kind", Value: kindOf(e)}, {Label: "Version", Value: e.Release.Version, Mono: engraved()}}
+	facts := []kit.Fact{{Label: i18n.T("Kind"), Value: kindOf(e)}, {Label: i18n.T("Version"), Value: e.Release.Version, Mono: engraved()}}
 	if part, ok := e.Release.Parts[choose(e.Part == "", "desktop", e.Part)]; ok && part.Bytes > 0 {
-		facts = append(facts, kit.Fact{Label: "Size", Value: megabytes(part.Bytes)})
+		facts = append(facts, kit.Fact{Label: i18n.T("Size"), Value: megabytes(part.Bytes)})
 	}
 	if n := a.reportedInstalls(e); n != "" {
-		facts = append(facts, kit.Fact{Label: "Reported installs", Value: n})
+		facts = append(facts, kit.Fact{Label: i18n.T("Reported installs"), Value: n})
 	}
 	if at := acceptedAt(e.CreditID()); !at.IsZero() {
-		facts = append(facts, kit.Fact{Label: "In the store since", Value: at.Format("2 January 2006")})
+		facts = append(facts, kit.Fact{Label: i18n.T("In the store since"), Value: at.Format("2 January 2006")})
 	}
 	for _, r := range a.desktopReceipts {
 		if r.Holds(e) {
-			facts = append(facts, kit.Fact{Label: "Installed", Value: choose(r.Version == "", "Yes", r.Version), Mono: engraved() && r.Version != ""})
+			facts = append(facts, kit.Fact{Label: i18n.T("Installed"), Value: choose(r.Version == "", i18n.T("Yes"), r.Version), Mono: engraved() && r.Version != ""})
 			break
 		}
 	}
@@ -508,7 +554,7 @@ func (a *App) desktopMore(gtx layout.Context, e desktopcatalog.Entry) []discover
 		parts = append([]desktopcatalog.Entry{whole}, parts...)
 	}
 	if len(parts) > 0 {
-		out = append(out, discoverSection{id: "parts", title: choose(e.Part == "", "What is inside", "Also in "+e.Release.Name), build: func(gtx layout.Context) layout.Dimensions {
+		out = append(out, discoverSection{id: "parts", title: choose(e.Part == "", i18n.T("What is inside"), i18n.Tf("Also in %s", e.Release.Name)), build: func(gtx layout.Context) layout.Dimensions {
 			cols := max(1, min(4, gtx.Constraints.Max.X/gtx.Dp(280)))
 			return cellGrid(gtx, cols, len(parts), func(gtx layout.Context, i int) layout.Dimensions { return a.partTile(gtx, parts[i]) })
 		}})
@@ -521,7 +567,7 @@ func (a *App) desktopMore(gtx layout.Context, e desktopcatalog.Entry) []discover
 	if linked {
 		made := slices.DeleteFunc(arrange(desktopcatalog.BrowseFilter(a.desktopEntries, "", ""), login, orderNewest), func(other desktopcatalog.Entry) bool { return !other.Whole() || shown(other) })
 		if len(made) > 0 {
-			out = append(out, discoverSection{id: "maker", title: "More by " + login, build: a.cards(made[:min(cols, len(made))]), all: "by " + login, open: func() { a.openCreator(login) }})
+			out = append(out, discoverSection{id: "maker", title: i18n.Tf("More by %s", login), build: a.cards(made[:min(cols, len(made))]), all: i18n.Tf("See all by %s", login), open: func() { a.openCreator(login) }})
 		}
 	}
 	kin := slices.DeleteFunc(arrange(desktopcatalog.BrowseFilter(a.desktopEntries, e.Category, ""), "", orderNewest), func(other desktopcatalog.Entry) bool {
@@ -529,7 +575,7 @@ func (a *App) desktopMore(gtx layout.Context, e desktopcatalog.Entry) []discover
 	})
 	if len(kin) > 0 {
 		title := desktopViewLabel(desktopPrefix + e.Category)
-		out = append(out, discoverSection{id: "kin", title: "More " + strings.ToLower(title[:1]) + title[1:], build: a.cards(kin[:min(cols, len(kin))]), all: strings.ToLower(title), open: func() { a.navigate(desktopPrefix + e.Category) }})
+		out = append(out, discoverSection{id: "kin", title: i18n.Tf("More %s", lowerFirst(title)), build: a.cards(kin[:min(cols, len(kin))]), all: i18n.Tf("See all %s", strings.ToLower(title)), open: func() { a.navigate(desktopPrefix + e.Category) }})
 	}
 	return out
 }
@@ -547,9 +593,9 @@ func (a *App) partTile(gtx layout.Context, part desktopcatalog.Entry) layout.Dim
 		a.openDesktopEntry(part, gtx.Now)
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	kind := choose(part.Part == "", "The whole desktop", kindOf(part))
+	kind := choose(part.Part == "", i18n.T("The whole desktop"), kindOf(part))
 	if a.desktopEntryInstalled(part) {
-		kind += "  ·  Installed"
+		kind += "  ·  " + i18n.T("Installed")
 	}
 	if j := a.activeJob(part.ID()); j != nil {
 		kind = a.jobText(j)

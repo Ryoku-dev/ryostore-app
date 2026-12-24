@@ -3,6 +3,8 @@ package ui
 import (
 	"fmt"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 )
 
@@ -33,26 +35,26 @@ func (a *App) tree() []treeFolder {
 		return nil
 	}
 	choices := a.sourceChoices()
-	folders := []treeFolder{{id: viewDiscover, numeral: "00", title: "Discover", gloss: "発見"}}
+	folders := []treeFolder{{id: viewDiscover, numeral: "00", title: i18n.T("Discover"), gloss: "発見"}}
 	add := func(id, numeral, title, gloss string, rows []treeRowSpec) {
 		if len(rows) > 0 {
 			folders = append(folders, treeFolder{id, numeral, title, gloss, rows})
 		}
 	}
 	if a.viewEnabled(viewCreators) {
-		folders = append(folders, treeFolder{id: viewCreators, numeral: "01", title: "Creators", gloss: "作者"})
+		folders = append(folders, treeFolder{id: viewCreators, numeral: "01", title: i18n.T("Creators"), gloss: "作者"})
 	}
 	if choices.Customisations && a.categoryCounts()["bundle"] > 0 {
 		id := desktopPrefix + "bundle"
 		folders = append(folders, treeFolder{id: id, numeral: "02", title: desktopViewLabel(id), gloss: desktopCategoryGloss("bundle")})
 	}
 	if choices.Customisations {
-		add("shells", "03", "Shells", "外殻", a.categoryRows(shellCategories))
-		add("look", "04", "Look", "外観", a.categoryRows(lookCategories))
-		add("panels", "05", "Panels", "盤面", a.categoryRows(panelCategories))
+		add("shells", "03", i18n.T("Shells"), "外殻", a.categoryRows(shellCategories))
+		add("look", "04", i18n.T("Look"), "外観", a.categoryRows(lookCategories))
+		add("panels", "05", i18n.T("Panels"), "盤面", a.categoryRows(panelCategories))
 	}
 	if a.viewEnabled(viewBrowse) {
-		folders = append(folders, treeFolder{id: viewBrowse, numeral: "06", title: "Apps & tools", gloss: "応用"})
+		folders = append(folders, treeFolder{id: viewBrowse, numeral: "06", title: i18n.T("Apps & tools"), gloss: "応用"})
 	}
 
 	installed := 0
@@ -62,16 +64,16 @@ func (a *App) tree() []treeFolder {
 	if a.softwareEnabled() {
 		installed += a.visibleInstalledCount(false)
 	}
-	library := []treeRowSpec{{id: viewInstalled, view: a.installedPage(), title: "Installed", count: orHidden(installed)}}
+	library := []treeRowSpec{{id: viewInstalled, view: a.installedPage(), title: i18n.T("Installed"), count: orHidden(installed)}}
 	if a.viewEnabled(viewUpdates) {
 		updates := a.visibleInstalledCount(true) + len(a.desktopUpdates())
-		library = append(library, treeRowSpec{id: viewUpdates, view: viewUpdates, title: "Updates", count: orHidden(updates), lit: updates > 0})
+		library = append(library, treeRowSpec{id: viewUpdates, view: viewUpdates, title: i18n.T("Updates"), count: orHidden(updates), lit: updates > 0})
 	}
 	if len(a.jobs) > 0 {
 		busy := a.activeJobs()
-		library = append(library, treeRowSpec{id: viewDownloads, view: viewDownloads, title: "Downloads", count: orHidden(busy), lit: busy > 0})
+		library = append(library, treeRowSpec{id: viewDownloads, view: viewDownloads, title: i18n.T("Downloads"), count: orHidden(busy), lit: busy > 0})
 	}
-	add("library", "07", "Library", "書庫", library)
+	add("library", "07", i18n.T("Library"), "書庫", library)
 	return folders
 }
 
@@ -93,7 +95,7 @@ func (a *App) categoryRows(ids []string) []treeRowSpec {
 		}
 		title := desktopViewLabel(desktopPrefix + id)
 		if id == "launcher" {
-			title = "Launchers"
+			title = i18n.T("Launchers")
 		}
 		rows = append(rows, treeRowSpec{id: desktopPrefix + id, view: desktopPrefix + id, title: title, count: orHidden(counts[id])})
 	}

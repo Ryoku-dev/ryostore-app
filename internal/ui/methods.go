@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"image"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -20,17 +22,17 @@ var iconChosen = kit.Icon(symbols.Check)
 func methodName(kind model.ProviderKind) string {
 	switch kind {
 	case model.ProviderNixFlake:
-		return "Nix flake"
+		return i18n.T("Nix flake")
 	case model.ProviderNixProfile:
-		return "Nix profile"
+		return i18n.T("Nix profile")
 	case model.ProviderNixConfig:
-		return "Nix configuration"
+		return i18n.T("Nix configuration")
 	case model.ProviderFlatpak:
 		return "Flatpak"
 	case model.ProviderAppImage:
 		return "AppImage"
 	case "":
-		return "Automatic"
+		return i18n.T("Automatic")
 	default:
 		return kind.DisplayName()
 	}
@@ -39,19 +41,19 @@ func methodName(kind model.ProviderKind) string {
 func methodDescription(kind model.ProviderKind) string {
 	switch kind {
 	case model.ProviderNixFlake:
-		return "Install from a pinned flake into a separate Ryostore profile."
+		return i18n.T("Install from a pinned flake into a separate Ryostore profile.")
 	case model.ProviderNixProfile:
-		return "Install in your user profile without rebuilding NixOS."
+		return i18n.T("Install in your user profile without rebuilding NixOS.")
 	case model.ProviderNixConfig:
-		return "Add to your NixOS configuration. Rebuild when you choose."
+		return i18n.T("Add to your NixOS configuration. Rebuild when you choose.")
 	case model.ProviderFlatpak:
-		return "Isolated applications from Flathub."
+		return i18n.T("Isolated applications from Flathub.")
 	case model.ProviderAppImage:
-		return "Portable applications managed for your user."
+		return i18n.T("Portable applications managed for your user.")
 	case "":
-		return "Use a compatible recommended source for each application."
+		return i18n.T("Use a compatible recommended source for each application.")
 	default:
-		return "Use this application's supported installation source."
+		return i18n.T("Use this application's supported installation source.")
 	}
 }
 
@@ -139,22 +141,22 @@ func (a *App) methodOption(gtx layout.Context, item model.Application, index int
 	variant := item.Variants[a.selected][index]
 	name, detail := methodName(variant.Kind), methodDescription(variant.Kind)
 	if catalog.CommunityVariant(variant) {
-		name = "Upstream Nix flake"
-		detail = "Install directly from the developer’s flake into your user Nix profile."
+		name = i18n.T("Upstream Nix flake")
+		detail = i18n.T("Install directly from the developer’s flake into your user Nix profile.")
 	}
 	switch variant.Kind {
 	case model.ProviderFlatpak:
-		name, detail = "Flathub", "Kept apart from your system. No password needed."
+		name, detail = "Flathub", i18n.T("Kept apart from your system. No password needed.")
 	case model.ProviderNixProfile:
 		if !catalog.CommunityVariant(variant) {
-			name, detail = "Nixpkgs", "Only for you, next to your system. No password needed."
+			name, detail = "Nixpkgs", i18n.T("Only for you, next to your system. No password needed.")
 		}
 	case model.ProviderNixConfig:
-		name, detail = "Your NixOS configuration", "Lines to add yourself. Rebuild when you choose."
+		name, detail = i18n.T("Your NixOS configuration"), i18n.T("Lines to add yourself. Rebuild when you choose.")
 	}
 	available := a.methodAvailable(variant)
 	if !available {
-		detail = "Not available on this system."
+		detail = i18n.T("Not available on this system.")
 	}
 	return a.choiceCard(gtx, fmt.Sprintf("method:%s:%s:%d", item.ID, a.selected, index), a.methodControl(item, index), name, detail, selected, available)
 }
@@ -229,5 +231,5 @@ func preferredFallbackText(preferred model.ProviderKind, actual model.ProviderKi
 	if preferred == "" || preferred == actual {
 		return ""
 	}
-	return methodName(preferred) + " is unavailable for this application. Using " + methodName(actual) + " instead."
+	return i18n.Tf("%s is unavailable for this application. Using %s instead.", methodName(preferred), methodName(actual))
 }

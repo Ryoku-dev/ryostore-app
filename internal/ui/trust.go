@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op/clip"
@@ -95,7 +97,7 @@ func (a *App) teamBadge(gtx layout.Context, short bool) layout.Dimensions {
 	mark := func(gtx layout.Context) layout.Dimensions {
 		gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(15), gtx.Dp(15)))
 		defer clip.Rect{Max: gtx.Constraints.Max}.Push(gtx.Ops).Pop()
-		semantic.LabelOp("Made by the Ryoku team").Add(gtx.Ops)
+		semantic.LabelOp(i18n.T("Made by the Ryoku team")).Add(gtx.Ops)
 		return kit.IconIn(sharedTheme, iconTeam).Layout(gtx, colors.accent)
 	}
 	if short {
@@ -103,7 +105,7 @@ func (a *App) teamBadge(gtx layout.Context, short bool) layout.Dimensions {
 	}
 	return surface(gtx, blendColor(colors.surface, colors.accent, 0.14), withAlpha(colors.accent, 70), sharedTheme.Spec().Corner.Badge, func(gtx layout.Context) layout.Dimensions {
 		return layout.Inset{Top: 3, Bottom: 3, Left: 6, Right: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-			return layout.Flex{Alignment: layout.Middle}.Layout(gtx, layout.Rigid(mark), layout.Rigid(layout.Spacer{Width: 5}.Layout), layout.Rigid(label(a.theme, 12, "Ryoku team", colors.bright).Layout))
+			return layout.Flex{Alignment: layout.Middle}.Layout(gtx, layout.Rigid(mark), layout.Rigid(layout.Spacer{Width: 5}.Layout), layout.Rigid(label(a.theme, 12, i18n.T("Ryoku team"), colors.bright).Layout))
 		})
 	})
 }
@@ -118,6 +120,10 @@ type question struct {
 func (a *App) ask(q question) {
 	a.asked = q
 	a.asking.Danger = q.danger
+	a.asking.CancelText = i18n.T("Cancel")
+	if translated() {
+		a.asking.Dialog.Width = 560 // the title has two lines and no more
+	}
 	a.asking.Dialog.Open = true
 	a.redraw()
 }
@@ -142,23 +148,23 @@ func (a *App) getDesktop(e desktopcatalog.Entry) {
 	}
 	var lines []string
 	if e.Release.Unstable {
-		lines = append(lines, e.Name+" "+e.Release.Version+" has not been marked stable yet. It is still being tested on Ryoku's unstable track and may break your desktop.")
+		lines = append(lines, i18n.Tf("%s %s has not been marked stable yet. It is still being tested on Ryoku's unstable track and may break your desktop.", e.Name, e.Release.Version))
 	}
 	if community {
-		by := "This is a community submission."
+		by := i18n.T("This is a community submission.")
 		if maker := makerName(e); maker != "" {
-			by = e.Name + " is by " + maker + ". " + by
+			by = i18n.Tf("%s is by %s.", e.Name, maker) + " " + by
 		}
-		lines = append(lines, by+" It will run on your desktop with the same access to your files as you have. Install it only if you trust who made it.")
+		lines = append(lines, by+" "+i18n.T("It will run on your desktop with the same access to your files as you have. Install it only if you trust who made it."))
 	}
-	title := "Install " + e.Name + "?"
+	title := i18n.Tf("Install %s?", e.Name)
 	if e.Release.Unstable {
-		title = "Install an unstable version of " + e.Name + "?"
+		title = i18n.Tf("Install an unstable version of %s?", e.Name)
 	}
 	a.ask(question{
 		title:  title,
 		body:   strings.Join(lines, "\n\n"),
-		action: "Install",
+		action: i18n.T("Install"),
 		danger: e.Release.Unstable,
 		yes:    func() { a.installDesktop(e) },
 	})
@@ -172,7 +178,7 @@ func (a *App) changeApp(item model.Application, variant int, op provider.Operati
 		return
 	}
 	a.ask(question{
-		title:  operationTitle(op) + " " + item.Name + "?",
+		title:  operationQuestion(op, item.Name),
 		body:   a.appQuestion(item, plan),
 		action: operationTitle(op),
 		danger: op == provider.Remove,
@@ -181,15 +187,25 @@ func (a *App) changeApp(item model.Application, variant int, op provider.Operati
 }
 
 func operationTitle(op provider.Operation) string {
-	return map[provider.Operation]string{provider.Install: "Install", provider.Update: "Update", provider.Remove: "Remove"}[op]
+	return map[provider.Operation]string{provider.Install: i18n.T("Install"), provider.Update: i18n.T("Update"), provider.Remove: i18n.T("Remove")}[op]
+}
+
+func operationQuestion(op provider.Operation, name string) string {
+	switch op {
+	case provider.Update:
+		return i18n.Tf("Update %s?", name)
+	case provider.Remove:
+		return i18n.Tf("Remove %s?", name)
+	}
+	return i18n.Tf("Install %s?", name)
 }
 
 func sourceName(v model.Variant) string {
 	switch {
 	case catalog.CommunityVariant(v):
-		return "the project's own Nix flake"
+		return i18n.T("the project's own Nix flake")
 	case v.Channel == "ryoku" || v.FlakeRef == catalog.HyperionAppsFlake:
-		return "Ryoku's own packages"
+		return i18n.T("Ryoku's own packages")
 	case v.Kind == model.ProviderFlatpak:
 		return "Flathub"
 	case v.Kind == model.ProviderNixProfile || v.Kind == model.ProviderNixFlake:
@@ -204,19 +220,19 @@ func (a *App) appQuestion(item model.Application, plan provider.Plan) string {
 	case provider.Install:
 		switch {
 		case !a.teamApp(item):
-			lines = append(lines, "The Ryoku team did not make or check "+item.Name+". It comes from "+sourceName(plan.Variant)+".")
+			lines = append(lines, i18n.Tf("The Ryoku team did not make or check %s. It comes from %s.", item.Name, sourceName(plan.Variant)))
 		case item.Ecosystem.Independent:
-			lines = append(lines, item.Name+" is "+item.Developer+"'s own project. "+item.Developer+" is on the Ryoku team. It comes from "+sourceName(plan.Variant)+".")
+			lines = append(lines, i18n.Tf("%s is %s's own project. %s is on the Ryoku team. It comes from %s.", item.Name, item.Developer, item.Developer, sourceName(plan.Variant)))
 		default:
-			lines = append(lines, item.Name+" comes from "+sourceName(plan.Variant)+".")
+			lines = append(lines, i18n.Tf("%s comes from %s.", item.Name, sourceName(plan.Variant)))
 		}
 		if text := preferredFallbackText(a.state.Data.PreferredProvider, plan.Variant.Kind); text != "" {
 			lines = append(lines, text)
 		}
 	case provider.Update:
-		lines = append(lines, "The new version comes from "+sourceName(plan.Variant)+".")
+		lines = append(lines, i18n.Tf("The new version comes from %s.", sourceName(plan.Variant)))
 	case provider.Remove:
-		lines = append(lines, "The app goes away. Files you made with it stay.")
+		lines = append(lines, i18n.T("The app goes away. Files you made with it stay."))
 	}
 	if !catalog.CommunityVariant(plan.Variant) {
 		lines = append(lines, plan.Warnings...)

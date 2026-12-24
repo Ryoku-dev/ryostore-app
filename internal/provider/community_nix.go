@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
 
@@ -77,7 +79,7 @@ func (b communityNixProfile) Plan(app model.Application, distro model.Distro, v 
 		if name != "" {
 			return Plan{}, fmt.Errorf("%s is already installed in your Nix profile", app.Name)
 		}
-		plan.Warnings = append(plan.Warnings, "This independent application is built from its upstream GitHub flake, not a Ryoku-maintained package.")
+		plan.Warnings = append(plan.Warnings, i18n.T("This independent application is built from its upstream GitHub flake, not a Ryoku-maintained package."))
 		return plan, nil
 	}
 	if name == "" {

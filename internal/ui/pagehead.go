@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -17,30 +19,30 @@ import (
 )
 
 var categorySentences = map[string]string{
-	"subshells":       "A whole desktop in one install: bar, panels and settings that belong together.",
-	"bar":             "The strip along the edge of your screen, with your workspaces, clock and status.",
-	"dock":            "Your open and pinned apps, one press away.",
-	"launcher":        "Find and open apps by typing.",
-	"desktopWidgets":  "Small things that live on your wallpaper.",
-	"sidebar":         "Panels that slide in from the side of the screen.",
-	"overview":        "Every window and workspace at a glance.",
-	"bundle":          "A computer set up for one thing, with everything it needs. You choose what goes in.",
-	"rice":            "A finished look for the whole desktop, from wallpaper to window borders.",
-	"colorscheme":     "Colours for every part of the desktop at once.",
-	"lockscreen":      "What your computer shows while it is locked.",
-	"fastfetch":       "How your terminal introduces your computer.",
-	"preset":          "Ready-made settings for the desktop you already have.",
-	"settings":        "The panel where a shell keeps its own options.",
-	"notification":    "How messages from your apps appear.",
-	"wallpaperPicker": "Look through your wallpapers and change them.",
-	"osd":             "The sign that appears when you change the volume or the brightness.",
-	"powerMenu":       "Lock, sleep, restart and shut down.",
-	"clipboard":       "What you copied earlier, ready to paste again.",
-	"recording":       "Record your screen.",
-	"polkit":          "The window that asks for your password.",
-	"cheatsheet":      "Every keyboard shortcut on one page.",
-	"all":             "Everything for your desktop in one list.",
-	"installed":       "Subshells, bars and other desktop items on this computer.",
+	"subshells":       i18n.T("A whole desktop in one install: bar, panels and settings that belong together."),
+	"bar":             i18n.T("The strip along the edge of your screen, with your workspaces, clock and status."),
+	"dock":            i18n.T("Your open and pinned apps, one press away."),
+	"launcher":        i18n.T("Find and open apps by typing."),
+	"desktopWidgets":  i18n.T("Small things that live on your wallpaper."),
+	"sidebar":         i18n.T("Panels that slide in from the side of the screen."),
+	"overview":        i18n.T("Every window and workspace at a glance."),
+	"bundle":          i18n.T("A computer set up for one thing, with everything it needs. You choose what goes in."),
+	"rice":            i18n.T("A finished look for the whole desktop, from wallpaper to window borders."),
+	"colorscheme":     i18n.T("Colours for every part of the desktop at once."),
+	"lockscreen":      i18n.T("What your computer shows while it is locked."),
+	"fastfetch":       i18n.T("How your terminal introduces your computer."),
+	"preset":          i18n.T("Ready-made settings for the desktop you already have."),
+	"settings":        i18n.T("The panel where a shell keeps its own options."),
+	"notification":    i18n.T("How messages from your apps appear."),
+	"wallpaperPicker": i18n.T("Look through your wallpapers and change them."),
+	"osd":             i18n.T("The sign that appears when you change the volume or the brightness."),
+	"powerMenu":       i18n.T("Lock, sleep, restart and shut down."),
+	"clipboard":       i18n.T("What you copied earlier, ready to paste again."),
+	"recording":       i18n.T("Record your screen."),
+	"polkit":          i18n.T("The window that asks for your password."),
+	"cheatsheet":      i18n.T("Every keyboard shortcut on one page."),
+	"all":             i18n.T("Everything for your desktop in one list."),
+	"installed":       i18n.T("Subshells, bars and other desktop items on this computer."),
 }
 
 // pageSentence says in one line what a page holds.
@@ -49,17 +51,17 @@ func pageSentence(view string) string {
 	case isDesktopView(view):
 		return categorySentences[strings.TrimPrefix(view, desktopPrefix)]
 	case view == viewCreators:
-		return "Meet the people who create original work and bring upstream projects to Ryoku."
+		return i18n.T("Meet the people who create original work and bring upstream projects to Ryoku.")
 	case view == viewDevApps:
-		return "What people on the Ryoku team make on their own."
+		return i18n.T("What people on the Ryoku team make on their own.")
 	case view == viewBrowse:
-		return "Everything you can install, in one place."
+		return i18n.T("Everything you can install, in one place.")
 	case view == viewDownloads:
-		return "What the store is doing, and what it did since you opened it."
+		return i18n.T("What the store is doing, and what it did since you opened it.")
 	case view == viewInstalled:
-		return "Apps on this computer that the store can open, update and remove."
+		return i18n.T("Apps on this computer that the store can open, update and remove.")
 	case view == viewUpdates:
-		return "Newer versions that are ready to install."
+		return i18n.T("Newer versions that are ready to install.")
 	}
 	return ""
 }
@@ -72,7 +74,7 @@ const (
 	orderMaker
 )
 
-var orderNames = []string{"Newest first", "By name", "By creator"}
+var orderNames = []string{i18n.T("Newest first"), i18n.T("By name"), i18n.T("By creator")}
 
 // acceptedAt is the day an item's submission was accepted, or zero.
 func acceptedAt(id string) time.Time {
@@ -205,9 +207,9 @@ func (a *App) pageHead(gtx layout.Context, facts pageFacts) layout.Dimensions {
 	title := desktopViewLabel(a.view)
 	switch _, row, ok := a.openRow(); {
 	case a.view == viewCreators:
-		title = "Creators"
+		title = i18n.T("Creators")
 	case a.view == viewDevApps:
-		title = "By Ryoku devs"
+		title = i18n.T("By Ryoku devs")
 	case ok:
 		title = row.title
 	}
@@ -285,6 +287,9 @@ func (a *App) headedEmpty(gtx layout.Context, facts pageFacts, title, detail str
 
 // picker is a menu of w dp that calls chosen with the option taken.
 func (a *App) picker(p *kit.Picker, w unit.Dp, options []string, selected int, chosen func(int)) layout.Widget {
+	if translated() {
+		w = w * 7 / 5 // a translation runs longer than the English
+	}
 	return func(gtx layout.Context) layout.Dimensions {
 		gtx.Constraints = layout.Constraints{Min: image.Pt(gtx.Dp(w), 0), Max: image.Pt(gtx.Dp(w), gtx.Constraints.Max.Y)}
 		d := p.Layout(gtx, sharedTheme, "", options, selected)
@@ -302,14 +307,20 @@ func (a *App) makerMenus() []layout.Widget {
 	makers := a.arrangedMakers
 	var menus []layout.Widget
 	if len(a.arrangedOrigins) > 1 {
-		options := append([]string{"All origins"}, a.arrangedOrigins...)
+		options := []string{i18n.T("All origins")}
+		for _, origin := range a.arrangedOrigins {
+			options = append(options, originWord(origin))
+		}
 		menus = append(menus, a.picker(&a.originPicker, 150, options, slices.Index(a.arrangedOrigins, a.pageOrigin)+1, func(i int) {
-			a.pageOrigin, a.pageMaker = choose(i == 0, "", options[i]), ""
+			a.pageOrigin, a.pageMaker = "", ""
+			if i > 0 {
+				a.pageOrigin = a.arrangedOrigins[i-1]
+			}
 			a.desktopList.Position = layout.Position{}
 		}))
 	}
 	if len(makers) > 1 || a.pageMaker != "" {
-		options := append([]string{"Any creator"}, makers...)
+		options := append([]string{i18n.T("Any creator")}, makers...)
 		menus = append(menus, a.picker(&a.makerPicker, 190, options, slices.Index(makers, a.pageMaker)+1, func(i int) {
 			a.pageMaker = choose(i == 0, "", options[i])
 			a.desktopList.Position = layout.Position{}
@@ -333,7 +344,7 @@ func (a *App) installedSwitch() []layout.Widget {
 		return nil
 	}
 	return []layout.Widget{func(gtx layout.Context) layout.Dimensions {
-		a.installedKind.Labels = []string{"Apps", "Desktop"}
+		a.installedKind.Labels = []string{i18n.T("Apps"), i18n.T("Desktop")}
 		a.installedKind.Selected = choose(a.view == viewInstalled, 0, 1)
 		d := a.installedKind.Layout(gtx, sharedTheme)
 		if i, ok := a.installedKind.Changed(); ok {

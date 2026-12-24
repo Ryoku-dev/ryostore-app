@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 	"gioui.org/io/semantic"
@@ -18,7 +20,7 @@ import (
 )
 
 // searchGroups are the headings over what a search found.
-var searchGroups = [4]string{"For your desktop", appsTitle, toolsTitle, "Creators"}
+var searchGroups = [4]string{i18n.T("For your desktop"), appsTitle, toolsTitle, i18n.T("Creators")}
 
 // searchShown is how many of a group are on show before "Show all".
 const searchShown = 6
@@ -179,7 +181,7 @@ func (a *App) searchBox(gtx layout.Context) layout.Dimensions {
 	if a.tools.enter != "" && a.searching() {
 		a.openEntered(gtx.Now)
 	}
-	a.query.Placeholder, a.query.Hint = "Search Ryostore", "/"
+	a.query.Placeholder, a.query.Hint = i18n.T("Search Ryostore"), "/"
 	if a.searchAsked {
 		a.searchAsked = false
 		a.query.Focus(gtx)
@@ -195,13 +197,13 @@ func (a *App) searchPage(gtx layout.Context) layout.Dimensions {
 	waiting := a.waiting(strings.ToLower(text))
 	tools := toolsShown(found.tools, sourceAll, false)
 	if len(found.items)+len(found.apps)+len(tools)+len(found.creators) == 0 && !waiting {
-		hint := "Try a shorter word."
+		hint := i18n.T("Try a shorter word.")
 		if !a.softwareEnabled() {
-			hint += " Apps are turned off in Settings, so they were not searched."
+			hint += " " + i18n.T("Apps are turned off in Settings, so they were not searched.")
 		} else if !a.sourceChoices().Customisations {
-			hint += " Desktop items are turned off in Settings, so they were not searched."
+			hint += " " + i18n.T("Desktop items are turned off in Settings, so they were not searched.")
 		}
-		return a.empty(gtx, "Nothing found for “"+text+"”", hint)
+		return a.empty(gtx, i18n.Tf("Nothing found for “%s”", text), hint)
 	}
 	wide := tileColumns(gtx)
 	var rows []layout.Widget
@@ -234,7 +236,7 @@ func (a *App) searchPage(gtx layout.Context) layout.Dimensions {
 					}
 					gtx.Execute(op.InvalidateCmd{})
 				}
-				return layout.W.Layout(gtx, button(all, fmt.Sprintf("Show all %d", n), false).Layout)
+				return layout.W.Layout(gtx, button(all, i18n.Tf("Show all %d", n), false).Layout)
 			})
 		}
 	}
@@ -297,7 +299,7 @@ func (a *App) creatorLine(gtx layout.Context, p creatorProfile) layout.Dimension
 	}
 	border := litEdge(gtx, click)
 	return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		semantic.LabelOp("View submissions by " + p.name).Add(gtx.Ops)
+		semantic.LabelOp(i18n.Tf("View submissions by %s", p.name)).Add(gtx.Ops)
 		pointer.CursorPointer.Add(gtx.Ops)
 		return a.hoverLift(gtx, "creator-line:"+creatorKey(p.name), click, func(gtx layout.Context) layout.Dimensions {
 			return mediaSurface(gtx, colors.surface, border, func(gtx layout.Context) layout.Dimensions {

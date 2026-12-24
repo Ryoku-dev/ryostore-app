@@ -3,12 +3,13 @@ package ui
 import (
 	"embed"
 	"encoding/json"
-	"fmt"
 	"image"
 	"slices"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 
 	"gioui.org/io/pointer"
 	"gioui.org/io/semantic"
@@ -97,10 +98,19 @@ func (a *App) creatorAvatar(gtx layout.Context, name string, side unit.Dp) layou
 func (p creatorProfile) items() int { return len(p.desktop) + len(p.apps) }
 
 func plural(n int, noun string) string {
-	if n == 1 {
-		return "1 " + noun
+	switch noun {
+	case "item":
+		return count(n, i18n.T("1 item"), i18n.T("%d items"))
+	case "app":
+		return count(n, i18n.T("1 app"), i18n.T("%d apps"))
+	case "creator":
+		return count(n, i18n.T("1 creator"), i18n.T("%d creators"))
+	case "update":
+		return count(n, i18n.T("1 update"), i18n.T("%d updates"))
+	case "star":
+		return count(n, i18n.T("1 star on GitHub"), i18n.T("%d stars on GitHub"))
 	}
-	return fmt.Sprintf("%d %ss", n, noun)
+	return count(n, "1 "+noun, "%d "+noun+"s")
 }
 
 func creatorKey(name string) string { return strings.ToLower(strings.TrimSpace(name)) }
@@ -263,7 +273,7 @@ func (a *App) creatorCard(gtx layout.Context, p creatorProfile) layout.Dimension
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-							semantic.LabelOp("View submissions by " + p.name).Add(gtx.Ops)
+							semantic.LabelOp(i18n.Tf("View submissions by %s", p.name)).Add(gtx.Ops)
 							pointer.CursorPointer.Add(gtx.Ops)
 							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
@@ -292,7 +302,7 @@ func (a *App) creatorCard(gtx layout.Context, p creatorProfile) layout.Dimension
 					layout.Rigid(layout.Spacer{Height: 12}.Layout),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-							layout.Flexed(1, small(open, "View", false)),
+							layout.Flexed(1, small(open, i18n.T("View"), false)),
 							layout.Rigid(layout.Spacer{Width: 8}.Layout),
 							layout.Rigid(small(github, "GitHub", false)),
 						)
@@ -355,11 +365,11 @@ func (a *App) creatorHighlight(gtx layout.Context, p creatorProfile) layout.Dime
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 							layout.Rigid(heading(a.theme, 22, p.name, colors.bright).Layout),
 							layout.Rigid(layout.Spacer{Height: 3}.Layout),
-							layout.Rigid(label(a.theme, 13, "This week's creator. "+a.craft(p), colors.subtle).Layout),
+							layout.Rigid(label(a.theme, 13, i18n.T("This week's creator.")+" "+a.craft(p), colors.subtle).Layout),
 						)
 					}),
 					layout.Rigid(layout.Spacer{Width: 12}.Layout),
-					layout.Rigid(button(open, "Open page", false).Layout),
+					layout.Rigid(button(open, i18n.T("Open page"), false).Layout),
 				)
 			}),
 			layout.Rigid(layout.Spacer{Height: 14}.Layout),
@@ -377,13 +387,13 @@ func (a *App) makeStrip(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(heading(a.theme, 16, "Make something for Ryoku", colors.bright).Layout),
+					layout.Rigid(heading(a.theme, 16, i18n.T("Make something for Ryoku"), colors.bright).Layout),
 					layout.Rigid(layout.Spacer{Height: 3}.Layout),
-					layout.Rigid(label(a.theme, 13, "How to build it, test it and send it in.", colors.subtle).Layout),
+					layout.Rigid(label(a.theme, 13, i18n.T("How to build it, test it and send it in."), colors.subtle).Layout),
 				)
 			}),
 			layout.Rigid(layout.Spacer{Width: 12}.Layout),
-			layout.Rigid(button(start, "Start here  ↗", true).Layout),
+			layout.Rigid(button(start, i18n.T("Start here  ↗"), true).Layout),
 		)
 	})
 }

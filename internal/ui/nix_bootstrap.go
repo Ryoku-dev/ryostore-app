@@ -2,10 +2,12 @@ package ui
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"os"
 	"os/exec"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
 )
@@ -26,15 +28,15 @@ func hostNixInstallCommand() string {
 
 func installNix() error {
 	if os.Getenv("RYOSTORE_APP_PREVIEW") == "1" {
-		return fmt.Errorf("Installation detection is disabled in this preview.")
+		return errors.New(i18n.T("Installation detection is disabled in this preview."))
 	}
 	if !catalog.DiscoverNix() {
-		return fmt.Errorf("Nix not detected yet. Run the command in your terminal, then check again.")
+		return errors.New(i18n.T("Nix not detected yet. Run the command in your terminal, then check again."))
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	if err := exec.CommandContext(ctx, "nix", "--extra-experimental-features", "nix-command flakes", "store", "ping").Run(); err != nil {
-		return fmt.Errorf("Nix was found, but its store is not ready. Finish terminal setup and try again.")
+		return errors.New(i18n.T("Nix was found, but its store is not ready. Finish terminal setup and try again."))
 	}
 	return nil
 }

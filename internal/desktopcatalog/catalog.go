@@ -11,6 +11,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 //go:embed registry.json
@@ -110,14 +112,14 @@ func (e Entry) Whole() bool { return e.Part == "" || e.Part == e.Release.sole() 
 type Category struct{ ID, Label string }
 
 var Categories = []Category{
-	{"bundle", "Bundles"},
-	{"subshells", "Subshells"}, {"rice", "Rices"}, {"bar", "Bars"}, {"colorscheme", "Colour themes"},
-	{"launcher", "App launchers"}, {"desktopWidgets", "Widgets"}, {"dock", "Docks"},
-	{"fastfetch", "Fastfetch"}, {"lockscreen", "Lock screens"}, {"settings", "Settings panels"}, {"notification", "Notifications"},
-	{"preset", "Presets"}, {"wallpaperPicker", "Wallpaper pickers"},
-	{"sidebar", "Sidebars"}, {"osd", "On-screen displays"}, {"powerMenu", "Power menus"},
-	{"clipboard", "Clipboard panels"}, {"recording", "Recording panels"}, {"overview", "Overviews"},
-	{"polkit", "Authentication"}, {"cheatsheet", "Keybind guides"},
+	{"bundle", i18n.T("Bundles")},
+	{"subshells", i18n.T("Subshells")}, {"rice", i18n.T("Rices")}, {"bar", i18n.T("Bars")}, {"colorscheme", i18n.T("Colour themes")},
+	{"launcher", i18n.T("App launchers")}, {"desktopWidgets", i18n.T("Widgets")}, {"dock", i18n.T("Docks")},
+	{"fastfetch", i18n.T("Fastfetch")}, {"lockscreen", i18n.T("Lock screens")}, {"settings", i18n.T("Settings panels")}, {"notification", i18n.T("Notifications")},
+	{"preset", i18n.T("Presets")}, {"wallpaperPicker", i18n.T("Wallpaper pickers")},
+	{"sidebar", i18n.T("Sidebars")}, {"osd", i18n.T("On-screen displays")}, {"powerMenu", i18n.T("Power menus")},
+	{"clipboard", i18n.T("Clipboard panels")}, {"recording", i18n.T("Recording panels")}, {"overview", i18n.T("Overviews")},
+	{"polkit", i18n.T("Authentication")}, {"cheatsheet", i18n.T("Keybind guides")},
 }
 
 func Revision() string { return strings.TrimSpace(revision) }

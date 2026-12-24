@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -214,21 +216,96 @@ func (a *App) finishJob(r jobResult, now time.Time) {
 		a.tools.asked = ""
 	}
 	if r.err != nil {
-		a.notice(now, j.name+" "+jobFailure[j.verb]+".", "See why", func() { a.navigate(viewDownloads) })
+		a.notice(now, jobFailed_(j), i18n.T("See why"), func() { a.navigate(viewDownloads) })
 		return
 	}
 	if e := j.entry; e != nil && j.verb == "install" && desktopcatalog.CanApply(*e) {
-		a.notice(now, j.name+" is installed.", "Apply", func() { a.applyDesktop(*e) })
+		a.notice(now, i18n.Tf("%s is installed.", j.name), i18n.T("Apply"), func() { a.applyDesktop(*e) })
 		return
 	}
-	a.notice(now, j.name+" "+jobSuccess[j.verb]+".", "", nil)
+	a.notice(now, jobSucceeded(j), "", nil)
 }
 
-var (
-	jobWords   = map[string]string{"install": "Installing", "update": "Updating", "remove": "Removing", "apply": "Applying", "setup": "Setting up"}
-	jobSuccess = map[string]string{"install": "is installed", "update": "is up to date", "remove": "is removed", "apply": "is applied", "setup": "is set up"}
-	jobFailure = map[string]string{"install": "could not be installed", "update": "could not be updated", "remove": "could not be removed", "apply": "could not be applied", "setup": "could not be set up"}
-)
+func jobWord(verb string) string {
+	switch verb {
+	case "install":
+		return i18n.T("Installing")
+	case "update":
+		return i18n.T("Updating")
+	case "remove":
+		return i18n.T("Removing")
+	case "apply":
+		return i18n.T("Applying")
+	case "setup":
+		return i18n.T("Setting up")
+	}
+	return ""
+}
+
+// jobSucceeded and jobFailed_ are the whole sentences of a notice.
+func jobSucceeded(j *job) string {
+	switch j.verb {
+	case "install":
+		return i18n.Tf("%s is installed.", j.name)
+	case "update":
+		return i18n.Tf("%s is up to date.", j.name)
+	case "remove":
+		return i18n.Tf("%s is removed.", j.name)
+	case "apply":
+		return i18n.Tf("%s is applied.", j.name)
+	case "setup":
+		return i18n.Tf("%s is set up.", j.name)
+	}
+	return j.name
+}
+
+func jobFailed_(j *job) string {
+	switch j.verb {
+	case "install":
+		return i18n.Tf("%s could not be installed.", j.name)
+	case "update":
+		return i18n.Tf("%s could not be updated.", j.name)
+	case "remove":
+		return i18n.Tf("%s could not be removed.", j.name)
+	case "apply":
+		return i18n.Tf("%s could not be applied.", j.name)
+	case "setup":
+		return i18n.Tf("%s could not be set up.", j.name)
+	}
+	return j.name
+}
+
+func jobDoneText(verb string) string {
+	switch verb {
+	case "install":
+		return i18n.T("Installed")
+	case "update":
+		return i18n.T("Up to date")
+	case "remove":
+		return i18n.T("Removed")
+	case "apply":
+		return i18n.T("Applied")
+	case "setup":
+		return i18n.T("Set up")
+	}
+	return ""
+}
+
+func jobFailedText(verb string) string {
+	switch verb {
+	case "install":
+		return i18n.T("Could not be installed")
+	case "update":
+		return i18n.T("Could not be updated")
+	case "remove":
+		return i18n.T("Could not be removed")
+	case "apply":
+		return i18n.T("Could not be applied")
+	case "setup":
+		return i18n.T("Could not be set up")
+	}
+	return ""
+}
 
 // jobFraction is how far a running job is, or -1 while nobody can tell.
 func (a *App) jobFraction(j *job) float64 {
@@ -244,13 +321,11 @@ func (a *App) jobFraction(j *job) float64 {
 func (a *App) jobText(j *job) string {
 	switch j.state {
 	case jobWaiting:
-		return "Waiting for its turn"
+		return i18n.T("Waiting for its turn")
 	case jobDone:
-		text := strings.TrimPrefix(jobSuccess[j.verb], "is ")
-		return strings.ToUpper(text[:1]) + text[1:]
+		return jobDoneText(j.verb)
 	case jobFailed:
-		text := jobFailure[j.verb]
-		return strings.ToUpper(text[:1]) + text[1:]
+		return jobFailedText(j.verb)
 	}
 	a.mu.RLock()
 	p, activity := j.progress, j.activity
@@ -259,13 +334,13 @@ func (a *App) jobText(j *job) string {
 	case activity != "":
 		return activity
 	case p.Stage == "download" && p.Total > 0:
-		return fmt.Sprintf("Downloading, %s of %s", megabytes(p.Done), megabytes(p.Total))
+		return i18n.Tf("Downloading, %s of %s", megabytes(p.Done), megabytes(p.Total))
 	case p.Stage == "extract":
-		return "Unpacking"
+		return i18n.T("Unpacking")
 	case p.Stage == "verify":
-		return "Checking the files"
+		return i18n.T("Checking the files")
 	}
-	return jobWords[j.verb]
+	return jobWord(j.verb)
 }
 
 func megabytes(n int64) string {
@@ -282,12 +357,12 @@ func megabytes(n int64) string {
 // jobShort is jobText for a place as small as a button.
 func (a *App) jobShort(j *job) string {
 	if j.state == jobWaiting {
-		return "Waiting"
+		return i18n.T("Waiting")
 	}
 	if f := a.jobFraction(j); f >= 0 {
 		return fmt.Sprintf("%d%%", int(f*100))
 	}
-	return jobWords[j.verb]
+	return jobWord(j.verb)
 }
 
 func (a *App) jobBar(gtx layout.Context, j *job) layout.Dimensions {
@@ -337,16 +412,16 @@ func (a *App) jobStrip(gtx layout.Context) layout.Dimensions {
 	}
 	var others []string
 	if running > 1 {
-		others = append(others, fmt.Sprintf("%d more running", running-1))
+		others = append(others, i18n.Tf("%d more running", running-1))
 	}
 	if waiting > 0 {
-		others = append(others, fmt.Sprintf("%d waiting", waiting))
+		others = append(others, i18n.Tf("%d waiting", waiting))
 	}
 	return layout.Inset{Top: 8, Bottom: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return panel(gtx, func(gtx layout.Context) layout.Dimensions {
-			name, text, more := mediumLabel(a.theme, 13, jobWords[now.verb]+" "+now.name, colors.bright), label(a.theme, 12, a.jobText(now), colors.subtle), label(a.theme, 12, strings.Join(others, ", "), colors.subtle)
+			name, text, more := mediumLabel(a.theme, 13, jobWord(now.verb)+" "+now.name, colors.bright), label(a.theme, 12, a.jobText(now), colors.subtle), label(a.theme, 12, strings.Join(others, ", "), colors.subtle)
 			name.MaxLines, text.MaxLines, more.MaxLines = 1, 1, 1
-			if a.jobText(now) == jobWords[now.verb] {
+			if a.jobText(now) == jobWord(now.verb) {
 				text.Text = ""
 			}
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
@@ -362,7 +437,7 @@ func (a *App) jobStrip(gtx layout.Context) layout.Dimensions {
 					)
 				}),
 				layout.Rigid(layout.Spacer{Width: 16}.Layout),
-				layout.Rigid(small(show, "Show downloads", false)),
+				layout.Rigid(small(show, i18n.T("Show downloads"), false)),
 			)
 		})
 	})
@@ -387,11 +462,11 @@ func (a *App) jobsInOrder() []*job {
 // downloadsPage lists every change asked for since the window opened.
 func (a *App) downloadsPage(gtx layout.Context) layout.Dimensions {
 	if len(a.jobs) == 0 {
-		return a.headedEmpty(gtx, pageFacts{}, "Nothing is downloading", "What you install, update or remove appears here while it happens.")
+		return a.headedEmpty(gtx, pageFacts{}, i18n.T("Nothing is downloading"), i18n.T("What you install, update or remove appears here while it happens."))
 	}
 	facts := pageFacts{count: plural(len(a.jobs), "item")}
 	if n := a.activeJobs(); n > 0 {
-		facts.count = fmt.Sprintf("%d still to do", n)
+		facts.count = i18n.Tf("%d still to do", n)
 	}
 	jobs := a.jobsInOrder()
 	return a.headed(gtx, &a.list, facts, len(jobs), func(gtx layout.Context, i int) layout.Dimensions {
@@ -404,9 +479,9 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 	action, do := "", func() {}
 	switch {
 	case j.state == jobWaiting:
-		action, do = "Cancel", func() { a.dropJob(j) }
+		action, do = i18n.T("Cancel"), func() { a.dropJob(j) }
 	case j.state == jobFailed:
-		action, do = "Try again", func() {
+		action, do = i18n.T("Try again"), func() {
 			if j.plan != nil {
 				a.execute(*j.app, *j.plan)
 				return
@@ -415,7 +490,7 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 			a.addJob(again)
 		}
 	case j.state == jobDone && j.verb == "install" && j.entry != nil && desktopcatalog.CanApply(*j.entry):
-		action, do = "Apply", func() { a.applyDesktop(*j.entry) }
+		action, do = i18n.T("Apply"), func() { a.applyDesktop(*j.entry) }
 	}
 	if act.Clicked(gtx) {
 		do()
@@ -479,7 +554,7 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 			}),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				semantic.DescriptionOp(j.name).Add(gtx.Ops)
-				return small(open, "View", false)(gtx)
+				return small(open, i18n.T("View"), false)(gtx)
 			}),
 		)
 	})
@@ -520,12 +595,12 @@ func (a *App) removeDesktop(e desktopcatalog.Entry) {
 
 func (a *App) execute(item model.Application, plan provider.Plan) {
 	if plan.Operation != provider.Remove && !a.variantEnabled(plan.Variant) {
-		a.notice(time.Now(), "This source is turned off in Settings.", "", nil)
+		a.notice(time.Now(), i18n.T("This source is turned off in Settings."), "", nil)
 		return
 	}
 	a.addJob(&job{key: item.ID, name: item.Name, verb: string(plan.Operation), lane: laneOf(plan), app: &item, plan: &plan, run: func(ctx context.Context) (string, error) {
 		if previewBuild() {
-			return "", errors.New("software changes are disabled in the preview build")
+			return "", errors.New(i18n.T("software changes are disabled in the preview build"))
 		}
 		todo := plan
 		if backend, ok := a.service.Backend(plan.Variant.Kind); ok && laneOf(plan) == laneSystem {

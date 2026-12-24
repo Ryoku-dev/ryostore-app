@@ -15,6 +15,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/app"
 	"gioui.org/font"
 	"gioui.org/io/semantic"
@@ -550,7 +552,7 @@ catalogue:
 					delete(a.softwareStarted, model.ProviderNixProfile)
 				}
 				if !hidden {
-					a.status = result.source + " is not answering right now; it will be tried again when you open Apps & tools. (" + shortError(result.err) + ")"
+					a.status = i18n.Tf("%s is not answering right now; it will be tried again when you open Apps & tools. (%s)", result.source, shortError(result.err))
 					a.statusBad = true
 				}
 				continue
@@ -558,7 +560,7 @@ catalogue:
 			a.catalogEpoch++
 			a.invalidateDiscoverCache()
 			if !hidden && !result.cached && (strings.Contains(result.source, "repositories") || result.source == "Nixpkgs") {
-				a.status = fmt.Sprintf("%s synced · %d packages", result.source, result.total)
+				a.status = i18n.Tf("%s synced · %d packages", result.source, result.total)
 				a.statusBad = false
 			}
 			if a.host.Distro != model.DistroUnknown && !a.scanBusy {
@@ -623,7 +625,7 @@ func (a *App) layout(gtx layout.Context) layout.Dimensions {
 			a.navigationExpanded = false
 		}
 		a.treeDismiss.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-			semantic.LabelOp("Close the sidebar").Add(gtx.Ops)
+			semantic.LabelOp(i18n.T("Close the sidebar")).Add(gtx.Ops)
 			scrim := withAlpha(colors.rail, uint8(150*(currentWidth-railWidth)/(268-railWidth)))
 			fill(gtx, scrim)
 			return layout.Dimensions{Size: gtx.Constraints.Max}
@@ -831,9 +833,9 @@ func (a *App) nixConfigGuide(gtx layout.Context, variant model.Variant) layout.D
 	}
 	return boxed(gtx, colors.surface, cardEdge(), unit.Dp(14), func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(mediumLabel(a.theme, unit.Sp(10), caps("Add to your NixOS config"), colors.bright).Layout),
+			layout.Rigid(mediumLabel(a.theme, unit.Sp(10), caps(i18n.T("Add to your NixOS config")), colors.bright).Layout),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(6)}.Layout),
-			layout.Rigid(label(a.theme, unit.Sp(10), "Put this in whichever module owns your system packages:", colors.subtle).Layout),
+			layout.Rigid(label(a.theme, unit.Sp(10), i18n.T("Put this in whichever module owns your system packages:"), colors.subtle).Layout),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(9)}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				return codeBox(gtx, 12, func(gtx layout.Context) layout.Dimensions {
@@ -843,7 +845,7 @@ func (a *App) nixConfigGuide(gtx layout.Context, variant model.Variant) layout.D
 				})
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
-			layout.Rigid(label(a.theme, unit.Sp(10), "Then rebuild with your usual nixos-rebuild or flake command.", colors.dim).Layout),
+			layout.Rigid(label(a.theme, unit.Sp(10), i18n.T("Then rebuild with your usual nixos-rebuild or flake command."), colors.dim).Layout),
 		)
 	})
 }
@@ -1242,9 +1244,9 @@ func shortError(err error) string {
 	text := err.Error()
 	switch {
 	case strings.Contains(text, "deadline exceeded"), strings.Contains(text, "Timeout"):
-		return "timed out"
+		return i18n.T("timed out")
 	case strings.Contains(text, "no such host"), strings.Contains(text, "network is unreachable"):
-		return "offline"
+		return i18n.T("offline")
 	}
 	if len(text) > 80 {
 		text = text[:80] + "…"

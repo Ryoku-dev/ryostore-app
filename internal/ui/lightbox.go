@@ -1,8 +1,9 @@
 package ui
 
 import (
-	"fmt"
 	"image"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 
 	"gioui.org/f32"
 	"gioui.org/io/pointer"
@@ -95,7 +96,7 @@ func (a *App) pictureLayer(gtx layout.Context) {
 	gtx.Constraints = layout.Exact(size)
 	i := max(0, min(a.galleryIndex, l.of.pictures-1))
 	l.scrim.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		semantic.LabelOp("Close the picture").Add(gtx.Ops)
+		semantic.LabelOp(i18n.T("Close the picture")).Add(gtx.Ops)
 		pointer.CursorPointer.Add(gtx.Ops)
 		fill(gtx, colors.rail)
 		return layout.Dimensions{Size: size}
@@ -119,15 +120,15 @@ func (a *App) pictureLayer(gtx layout.Context) {
 			a.setGalleryIndex(a.galleryIndex+1, l.of.pictures, gtx.Now)
 			gtx.Execute(op.InvalidateCmd{})
 		}
-		a.galleryArrow(gtx, size, &l.previous, "collapse", "Previous picture", false)
-		a.galleryArrow(gtx, size, &l.next, "expand", "Next picture", true)
+		a.galleryArrow(gtx, size, &l.previous, "collapse", i18n.T("Previous picture"), false)
+		a.galleryArrow(gtx, size, &l.next, "expand", i18n.T("Next picture"), true)
 	}
-	a.plateButton(gtx, image.Pt(size.X-gtx.Dp(52), gtx.Dp(12)), &l.off, kit.IconIn(sharedTheme, iconClose), "Close")
+	a.plateButton(gtx, image.Pt(size.X-gtx.Dp(52), gtx.Dp(12)), &l.off, kit.IconIn(sharedTheme, iconClose), i18n.T("Close"))
 	layout.S.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		gtx.Constraints.Min = image.Point{}
 		words := l.of.name
 		if l.of.pictures > 1 {
-			words += fmt.Sprintf("  ·  %d of %d", i+1, l.of.pictures)
+			words += "  ·  " + i18n.Tf("%d of %d", i+1, l.of.pictures)
 		}
 		return layout.Inset{Bottom: 18}.Layout(gtx, label(a.theme, 13, words, colors.subtle).Layout)
 	})

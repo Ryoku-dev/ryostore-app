@@ -4,6 +4,8 @@ import (
 	"io"
 	"strings"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/clipboard"
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -56,13 +58,13 @@ func (a *App) commandLine(gtx layout.Context, line readme.Line) layout.Dimension
 			copied := a.managementControl("copy", line.Command)
 			if copied.Clicked(gtx) {
 				gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(line.Command))})
-				a.notify(gtx.Now, "Copied. Paste it in a terminal.", nil)
+				a.notify(gtx.Now, i18n.T("Copied. Paste it in a terminal."), nil)
 				gtx.Execute(op.InvalidateCmd{})
 			}
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 				layout.Flexed(1, mono(line.Command, 13, false)),
 				layout.Rigid(layout.Spacer{Width: 10}.Layout),
-				layout.Rigid(small(copied, "Copy", false)),
+				layout.Rigid(small(copied, i18n.T("Copy"), false)),
 			)
 		}),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
@@ -129,11 +131,11 @@ func (p toolPage) starts() string {
 // project says about that.
 func (a *App) toolUsage(gtx layout.Context, shown toolPage) layout.Dimensions {
 	children := []layout.FlexChild{layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-		return a.ruledSectionHead(gtx, "How to use it", "")
+		return a.ruledSectionHead(gtx, i18n.T("How to use it"), "")
 	})}
 	if start := shown.starts(); start != "" && !startsWith(shown.text.Usage, start) {
 		children = append(children, readable(14, func(gtx layout.Context) layout.Dimensions {
-			return a.commandLines(gtx, []readme.Line{{Note: "Type this in a terminal to start it", Command: start}})
+			return a.commandLines(gtx, []readme.Line{{Note: i18n.T("Type this in a terminal to start it"), Command: start}})
 		})...)
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, append(children, a.readmeBlocks(shown.text.Usage)...)...)

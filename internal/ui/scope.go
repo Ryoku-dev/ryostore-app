@@ -2,6 +2,7 @@ package ui
 
 import (
 	"gioui.org/layout"
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
 )
@@ -15,13 +16,13 @@ type sourceFilter struct {
 }
 
 var sourceFilters = []sourceFilter{
-	{ID: sourceAll, Label: "All"},
-	{ID: "nix-flake", Label: "Nix flake", Kinds: []model.ProviderKind{model.ProviderNixFlake}},
+	{ID: sourceAll, Label: i18n.T("All")},
+	{ID: "nix-flake", Label: i18n.T("Nix flake"), Kinds: []model.ProviderKind{model.ProviderNixFlake}},
 	{ID: "nix-profile", Label: "Nix", Kinds: []model.ProviderKind{model.ProviderNixProfile}},
-	{ID: "nix-config", Label: "Nix Configuration", Kinds: []model.ProviderKind{model.ProviderNixConfig}},
+	{ID: "nix-config", Label: i18n.T("Nix Configuration"), Kinds: []model.ProviderKind{model.ProviderNixConfig}},
 	{ID: "flatpak", Label: "Flatpak", Kinds: []model.ProviderKind{model.ProviderFlatpak}},
 	{ID: "appimage", Label: "AppImage", Kinds: []model.ProviderKind{model.ProviderAppImage}},
-	{ID: "upstream", Label: "Direct download", Kinds: []model.ProviderKind{model.ProviderUpstream}},
+	{ID: "upstream", Label: i18n.T("Direct download"), Kinds: []model.ProviderKind{model.ProviderUpstream}},
 	{ID: "dnf", Label: "DNF", Kinds: []model.ProviderKind{model.ProviderDNF}},
 	{ID: "pacman", Label: "Pacman", Kinds: []model.ProviderKind{model.ProviderPacman}},
 	{ID: "xbps", Label: "XBPS", Kinds: []model.ProviderKind{model.ProviderXBPS}},

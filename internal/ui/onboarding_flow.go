@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/io/clipboard"
 
 	"gioui.org/layout"
@@ -58,10 +60,10 @@ func (a *App) setupChoice(yes bool) {
 }
 
 func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
-	titles := []string{"Ricing?", "Scared of the Terminal?", "Unlock Nix packages."}
-	descriptions := []string{"Would you like to browse and install subshells, bars, themes, preset rices, fastfetches and more?", "Would you like to install third party applications from verified + trusted repositories?", "Install the Nix package manager alongside your current distribution to access tens of thousands of Nixpkgs packages and flakes. Flatpak remains available."}
-	yes := []string{"Enable customisation", "Enable applications", "Check installation"}
-	no := []string{"Not now", "Not now", "Use Flatpak only"}
+	titles := []string{i18n.T("Ricing?"), i18n.T("Scared of the Terminal?"), i18n.T("Unlock Nix packages.")}
+	descriptions := []string{i18n.T("Would you like to browse and install subshells, bars, themes, preset rices, fastfetches and more?"), i18n.T("Would you like to install third party applications from verified + trusted repositories?"), i18n.T("Install the Nix package manager alongside your current distribution to access tens of thousands of Nixpkgs packages and flakes. Flatpak remains available.")}
+	yes := []string{i18n.T("Enable customisation"), i18n.T("Enable applications"), i18n.T("Check installation")}
+	no := []string{i18n.T("Not now"), i18n.T("Not now"), i18n.T("Use Flatpak only")}
 	step := min(max(a.welcomeStep, 0), 2)
 	if step == 2 && !a.bootstrapBusy && a.win != nil {
 		if !gtx.Now.Before(a.nixCheckAt) {
@@ -105,7 +107,7 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 									}
 									return layout.Inset{Top: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 										return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-											layout.Rigid(label(a.theme, 13, "Run this in your terminal as your normal user. Approve sudo when asked.", colors.subtle).Layout),
+											layout.Rigid(label(a.theme, 13, i18n.T("Run this in your terminal as your normal user. Approve sudo when asked."), colors.subtle).Layout),
 											layout.Rigid(layout.Spacer{Height: 8}.Layout),
 											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 												return codeBox(gtx, 10, label(a.theme, 13, hostNixInstallCommand(), colors.bright).Layout)
@@ -115,7 +117,7 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 												if a.nixCopy.Clicked(gtx) {
 													gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(hostNixInstallCommand()))})
 												}
-												return button(&a.nixCopy, "Copy command", false).Layout(gtx)
+												return button(&a.nixCopy, i18n.T("Copy command"), false).Layout(gtx)
 											}),
 										)
 									})
@@ -123,7 +125,7 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 								layout.Rigid(layout.Spacer{Height: 24}.Layout),
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 									if a.bootstrapBusy {
-										return label(a.theme, 14, "Checking the Nix installation…", colors.accent).Layout(gtx)
+										return label(a.theme, 14, i18n.T("Checking the Nix installation…"), colors.accent).Layout(gtx)
 									}
 									if a.setupYes.Clicked(gtx) {
 										a.setupChoice(true)
@@ -203,10 +205,10 @@ func (a *App) sourceOnboarding(gtx layout.Context) layout.Dimensions {
 							a.welcomeStep--
 							gtx.Execute(op.InvalidateCmd{})
 						}
-						return button(&a.welcomeBack, "Back", false).Layout(gtx)
+						return button(&a.welcomeBack, i18n.T("Back"), false).Layout(gtx)
 					}),
 					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: gtx.Constraints.Min} }),
-					layout.Rigid(label(a.theme, unit.Sp(12), "Change these choices anytime in Settings", colors.subtle).Layout))
+					layout.Rigid(label(a.theme, unit.Sp(12), i18n.T("Change these choices anytime in Settings"), colors.subtle).Layout))
 			}),
 		)
 	})

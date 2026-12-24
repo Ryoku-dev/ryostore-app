@@ -7,6 +7,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/app"
 	"gioui.org/f32"
 	"gioui.org/io/semantic"
@@ -25,8 +27,9 @@ import (
 // window says what is opening: the mark and the line under it come up through a
 // halftone, and the dots at the foot move until the store is there.
 
+var storeSlogan = i18n.T("Make Ryoku yours.")
+
 const (
-	storeSlogan = "Make Ryoku yours."
 	// splashAppID is not the store's own: Ryoku opens that one maximised.
 	splashAppID = WindowAppID + ".splash"
 	splashIn    = 760 * time.Millisecond
@@ -110,7 +113,7 @@ func drawSplash(gtx layout.Context, th *material.Theme, at time.Duration) {
 	}
 	splashField(gtx, size, seconds, in(0, 0.7), at < 0)
 
-	semantic.LabelOp("Ryostore is opening. " + storeSlogan).Add(gtx.Ops)
+	semantic.LabelOp(i18n.Tf("Ryostore is opening. %s", storeSlogan)).Add(gtx.Ops)
 	layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		gtx.Constraints.Min = image.Point{}
 		line := label(th, 15, storeSlogan, colors.subtle)

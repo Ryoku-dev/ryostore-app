@@ -3,6 +3,8 @@ package ui
 import (
 	"image"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -54,11 +56,11 @@ func (a *App) officialShowcase(gtx layout.Context) layout.Dimensions {
 								}
 								return layout.Inset{Bottom: 10}.Layout(gtx, monoMediumLabel(a.theme, 11, "HYPERION", colors.accent).Layout)
 							}),
-							layout.Rigid(heading(a.theme, 30, "Built for Ryoku", colors.bright).Layout),
+							layout.Rigid(heading(a.theme, 30, i18n.T("Built for Ryoku"), colors.bright).Layout),
 							layout.Rigid(layout.Spacer{Height: 8}.Layout),
-							layout.Rigid(label(a.theme, 13, "Official applications, built for the desktop.", colors.bright).Layout),
+							layout.Rigid(label(a.theme, 13, i18n.T("Official applications, built for the desktop."), colors.bright).Layout),
 							layout.Rigid(layout.Spacer{Height: 14}.Layout),
-							layout.Rigid(button(click, "Explore "+feature.Name, engraved()).Layout),
+							layout.Rigid(button(click, i18n.Tf("Explore %s", feature.Name), engraved()).Layout),
 						)
 					})
 				})
@@ -69,7 +71,7 @@ func (a *App) officialShowcase(gtx layout.Context) layout.Dimensions {
 		layout.Rigid(layout.Spacer{Height: choose(engraved(), unit.Dp(8), 20)}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return layout.Inset{Bottom: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return a.ruledSectionHead(gtx, "Ryoku applications", "")
+				return a.ruledSectionHead(gtx, i18n.T("Ryoku applications"), "")
 			})
 		}),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {

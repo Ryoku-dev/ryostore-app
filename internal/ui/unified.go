@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -28,17 +30,17 @@ func isDesktopView(view string) bool { return strings.HasPrefix(view, desktopPre
 func desktopViewLabel(view string) string {
 	key := strings.TrimPrefix(view, desktopPrefix)
 	if key == "all" {
-		return "Browse customisation"
+		return i18n.T("Browse customisation")
 	}
 	if key == "installed" {
-		return "Installed components"
+		return i18n.T("Installed components")
 	}
 	for _, category := range desktopcatalog.Categories {
 		if category.ID == key {
 			return category.Label
 		}
 	}
-	return "Customisation"
+	return i18n.T("Customisation")
 }
 
 func (a *App) sourceChoices() state.SourceChoices {
@@ -101,9 +103,9 @@ func (a *App) desktopPage(gtx layout.Context) layout.Dimensions {
 	}
 	if len(entries) == 0 {
 		if category == "rice" {
-			return a.headedEmpty(gtx, pageFacts{}, "No rices yet", "Share yours from Ryogami: open your rice and press Submit to the Store.")
+			return a.headedEmpty(gtx, pageFacts{}, i18n.T("No rices yet"), i18n.T("Share yours from Ryogami: open your rice and press Submit to the Store."))
 		}
-		return a.headedEmpty(gtx, facts, "Nothing here yet", "Look in another category.")
+		return a.headedEmpty(gtx, facts, i18n.T("Nothing here yet"), i18n.T("Look in another category."))
 	}
 	cols := tileColumns(gtx)
 	return a.headed(gtx, &a.desktopList, facts, (len(entries)+cols-1)/cols, func(gtx layout.Context, row int) layout.Dimensions {
@@ -423,23 +425,23 @@ func (a *App) desktopInstalled(gtx layout.Context) layout.Dimensions {
 	}
 
 	a.syncMotion()
-	tabs := []installedFilterTab{{id: "", label: "All", count: len(allItems)}}
+	tabs := []installedFilterTab{{id: "", label: i18n.T("All"), count: len(allItems)}}
 	for _, spec := range []struct {
 		id, label string
 		accent    bool
 	}{
-		{"updates", "Updates", true},
-		{"subshells", "Subshells", false},
-		{"components", "Component collections", false},
-		{"legacy", "Legacy bars", false},
-		{"other", "Other", false},
+		{"updates", i18n.T("Updates"), true},
+		{"subshells", i18n.T("Subshells"), false},
+		{"components", i18n.T("Component collections"), false},
+		{"legacy", i18n.T("Legacy bars"), false},
+		{"other", i18n.T("Other"), false},
 	} {
 		if counts[spec.id] > 0 {
 			tabs = append(tabs, installedFilterTab{id: spec.id, label: spec.label, count: counts[spec.id], accent: spec.accent})
 		}
 	}
 
-	facts := pageFacts{count: plural(len(allItems), "item"), controls: append(a.installedSwitch(), button(&a.receiptRefresh, "Refresh", false).Layout)}
+	facts := pageFacts{count: plural(len(allItems), "item"), controls: append(a.installedSwitch(), button(&a.receiptRefresh, i18n.T("Refresh"), false).Layout)}
 
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.pageHead(gtx, facts) }),
@@ -447,9 +449,9 @@ func (a *App) desktopInstalled(gtx layout.Context) layout.Dimensions {
 			if len(allItems) == 0 {
 				return layout.Dimensions{}
 			}
-			sortLabel := "Sort: A–Z"
+			sortLabel := i18n.T("Sort: A–Z")
 			if a.installedDesktopReverse {
-				sortLabel = "Sort: Z–A"
+				sortLabel = i18n.T("Sort: Z–A")
 			}
 			return layout.Inset{Bottom: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
@@ -469,11 +471,11 @@ func (a *App) desktopInstalled(gtx layout.Context) layout.Dimensions {
 			if len(a.receiptProblems) == 0 {
 				return layout.Dimensions{}
 			}
-			return layout.Inset{Bottom: 12}.Layout(gtx, label(a.theme, 12, fmt.Sprintf("%d unreadable receipts. Existing files have not been changed.", len(a.receiptProblems)), colors.bad).Layout)
+			return layout.Inset{Bottom: 12}.Layout(gtx, label(a.theme, 12, count(len(a.receiptProblems), i18n.T("1 unreadable receipt. Existing files have not been changed."), i18n.T("%d unreadable receipts. Existing files have not been changed.")), colors.bad).Layout)
 		}),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			if len(a.desktopReceipts) == 0 {
-				return a.empty(gtx, "No existing component receipts", "Installed components will appear here.")
+				return a.empty(gtx, i18n.T("No existing component receipts"), i18n.T("Installed components will appear here."))
 			}
 			cols := max(1, min(3, gtx.Constraints.Max.X/gtx.Dp(270)))
 			var rows []layout.Widget
@@ -523,11 +525,11 @@ func (a *App) desktopInstalled(gtx layout.Context) layout.Dimensions {
 				sections := []struct {
 					key, title string
 				}{
-					{"updates", "Updates available"},
-					{"subshells", "Subshells"},
-					{"components", "Component collections"},
-					{"legacy", "Legacy bars"},
-					{"other", "Other installed"},
+					{"updates", i18n.T("Updates available")},
+					{"subshells", i18n.T("Subshells")},
+					{"components", i18n.T("Component collections")},
+					{"legacy", i18n.T("Legacy bars")},
+					{"other", i18n.T("Other installed")},
 				}
 				var visibleSections []struct {
 					title string
@@ -574,24 +576,24 @@ func (a *App) installedReceiptTile(gtx layout.Context, item installedReceiptItem
 
 	var metaParts []string
 	if hasEntry && originLabel(entry) != "" {
-		metaParts = append(metaParts, originLabel(entry))
+		metaParts = append(metaParts, originWord(originLabel(entry)))
 	}
 	if hasEntry && entry.Release.Author != "" {
 		metaParts = append(metaParts, entry.Release.Author)
 	}
 	switch {
 	case r.Category == "barstyles":
-		metaParts = append(metaParts, "Legacy bar")
+		metaParts = append(metaParts, i18n.T("Legacy bar"))
 	case item.isFullShell:
-		metaParts = append(metaParts, "Full subshell")
+		metaParts = append(metaParts, i18n.T("Full subshell"))
 	case len(item.partLabels) > 0 && len(item.partLabels) <= 2:
 		metaParts = append(metaParts, strings.Join(item.partLabels, ", "))
 	case len(item.partLabels) > 2:
-		metaParts = append(metaParts, fmt.Sprintf("%d components (%s, +%d)", len(r.Parts), item.partLabels[0], len(item.partLabels)-1))
+		metaParts = append(metaParts, i18n.Tf("%d components (%s, +%d)", len(r.Parts), item.partLabels[0], len(item.partLabels)-1))
 	case len(r.Parts) == 1:
-		metaParts = append(metaParts, "1 component")
+		metaParts = append(metaParts, i18n.T("1 component"))
 	case len(r.Parts) > 1:
-		metaParts = append(metaParts, fmt.Sprintf("%d components", len(r.Parts)))
+		metaParts = append(metaParts, i18n.Tf("%d components", len(r.Parts)))
 	}
 	meta := strings.Join(metaParts, " · ")
 
@@ -663,14 +665,14 @@ func (a *App) installedReceiptTile(gtx layout.Context, item installedReceiptItem
 							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 								badges := []layout.FlexChild{
 									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										return statusBadge(gtx, a.theme, "Installed "+r.Version, colors.ok, blendColor(colors.surface2, colors.ok, 0.14))
+										return statusBadge(gtx, a.theme, i18n.Tf("Installed %s", r.Version), colors.ok, blendColor(colors.surface2, colors.ok, 0.14))
 									}),
 								}
 								if item.hasUpdate {
 									badges = append(badges,
 										layout.Rigid(layout.Spacer{Width: 6}.Layout),
 										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-											return statusBadge(gtx, a.theme, "Update "+entry.Release.Version, colors.accent, blendColor(colors.surface2, colors.accent, 0.16))
+											return statusBadge(gtx, a.theme, i18n.Tf("Update %s", entry.Release.Version), colors.accent, blendColor(colors.surface2, colors.accent, 0.16))
 										}),
 									)
 								} else if r.Source != "" {

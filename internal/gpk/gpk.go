@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
+	"github.com/Ryoku-dev/ryostore-app/internal/provider"
 )
 
 type Manager struct {
@@ -373,14 +375,112 @@ const local = "local"
 // is a PAM bad password, three lock the account for ten minutes. action pins
 // GPK_PRIVILEGE=pkexec: auto would use sudo again where pkexec is missing.
 func (c *Client) Install(ctx context.Context, name, source string, tell func(Event)) error {
-	return c.action(ctx, "install", name, source, tell)
+	if source == xbps {
+		// gpk 0.7 runs "xbps-install -S NAME" with no -y: xbps asks a question, gets
+		// no answer, prints "Aborting!" and exits 0, so gpk calls it a success.
+		if err := c.command(ctx, provider.Step{Title: "Install " + name, Executable: "xbps-install", Args: []string{"-Sy", name}, Elevated: true}, tell); err != nil {
+			return err
+		}
+		return c.confirm(ctx, name, source)
+	}
+	// the AUR asks one last time after the package came in, and a cancel there
+	// fails gpk although the install worked, so remember how it was before
+	before, couldTell := c.present(ctx, name, source)
+	err := c.action(ctx, "install", name, source, tell)
+	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if couldTell && !before {
+			if here, _ := c.present(ctx, name, source); here {
+				return nil
+			}
+		}
+		return err
+	}
+	return c.confirm(ctx, name, source)
 }
 
 func (c *Client) Remove(ctx context.Context, name, source string, tell func(Event)) error {
 	if source == local {
 		return errors.New(i18n.T("No package manager installed this, so the Store cannot remove it."))
 	}
+	if source == xbps {
+		return c.command(ctx, provider.Step{Title: "Remove " + name, Executable: "xbps-remove", Args: []string{"-y", name}, Elevated: true}, tell)
+	}
 	return c.action(ctx, "remove", name, source, tell)
+}
+
+// xbps is the one manager gpk cannot be trusted with, for it never answers the
+// prompt and still reports ok.
+const xbps = "xbps"
+
+// command runs one provider step elevated, and keeps the job's log by forwarding
+// every line of what it printed.
+func (c *Client) command(ctx context.Context, step provider.Step, tell func(Event)) error {
+	out, err := provider.ExecRunner{}.Run(ctx, step)
+	if tell != nil {
+		for _, line := range strings.Split(strings.TrimRight(string(out), "\n"), "\n") {
+			if line != "" {
+				tell(Event{Event: "log", Line: line})
+			}
+		}
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
+}
+
+// confirm refuses to call an install a success while the package is not there.
+func (c *Client) confirm(ctx context.Context, name, source string) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	here, couldTell := c.present(ctx, name, source)
+	if here || !couldTell {
+		return nil
+	}
+	return provider.NotInstalled(name)
+}
+
+// present asks whether the package is installed, and says whether that could be
+// told at all: with nothing to go by the caller keeps the manager's own answer.
+func (c *Client) present(ctx context.Context, name, source string) (here bool, couldTell bool) {
+	v := model.Variant{Package: name}
+	switch source {
+	case "pacman", "aur":
+		return provider.Pacman().Installed(ctx, v), true
+	case "dnf":
+		return provider.DNF().Installed(ctx, v), true
+	case xbps:
+		return provider.XBPS().Installed(ctx, v), true
+	}
+	args := []string{"list", "-json", "-quiet", "-no-cache"}
+	if source != "" {
+		args = append(args, "-manager", source)
+	}
+	raw, err := c.run(ctx, args...)
+	if err != nil {
+		return false, false
+	}
+	list, _, err := decode[[]Result](raw)
+	if err != nil || len(list) == 0 {
+		return false, false
+	}
+	want := packageName(name)
+	for _, r := range list {
+		if packageName(r.Name) == want {
+			return true, true
+		}
+	}
+	return false, true
+}
+
+// packageName makes two spellings of one package comparable: managers differ in
+// case and in whether they write a separator as -, _ or .
+func packageName(name string) string {
+	return strings.NewReplacer("_", "-", ".", "-").Replace(strings.ToLower(name))
 }
 
 func (c *Client) action(ctx context.Context, action, name, source string, tell func(Event)) error {

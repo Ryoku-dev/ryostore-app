@@ -94,6 +94,8 @@ echo 'no packages found for "nothing"'; exit 2`)
 }
 
 func TestInstallStreamsEventsAndReportsFailure(t *testing.T) {
+	// the Store asks the package manager afterwards, so the stand-in has to answer
+	fakePath(t, map[string]string{"pacman": `exit 0`})
 	c := fake(t, `if [ "$1" = install ]; then
   cat > "$dir/stdin"
   echo '{"event":"plan","action":"install","steps":[{"manager":"pacman","name":"hello","version":"2.12-1"}]}'
@@ -137,6 +139,11 @@ func TestInstallAndRemoveRunPkexecNotSudo(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o755); err != nil {
 			t.Fatal(err)
 		}
+	}
+	// the Store asks pacman afterwards whether the package came in; that answer is
+	// not a privilege call and must not be recorded
+	if err := os.WriteFile(filepath.Join(bin, "pacman"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 
@@ -250,5 +257,163 @@ echo '{"schema":1,"data":[{"name":"ruff","source":"pip","installed":true},{"name
 	}
 	if strings.Join(got, " ") != "pip uv cargo" || err != nil {
 		t.Fatalf("results from %v, %v", got, err)
+	}
+}
+
+// fakePath puts stand-ins first on PATH, so no real pkexec, sudo or package
+// manager is ever started, and returns the folder they live in.
+func fakePath(t *testing.T, scripts map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, body := range scripts {
+		script := "#!/bin/sh\ndir=$(dirname \"$0\")\n" + body + "\n"
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return dir
+}
+
+// fakeGpk is fake with its stand-in written into dir, so the scripts there can
+// share one marker file.
+func fakeGpk(t *testing.T, dir, body string) *Client {
+	t.Helper()
+	bin := filepath.Join(dir, "gpk")
+	script := "#!/bin/sh\ndir=$(dirname \"$0\")\n" + body + "\n"
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return &Client{Bin: bin, searches: map[string]searchCache{}}
+}
+
+const notThere = "hello is not installed. The package manager finished without an error, but the package is not there."
+
+// gpk 0.7 asks xbps-install without -y, so xbps prints "Aborting!" and exits 0.
+func TestXBPSInstallAnswersThePrompt(t *testing.T) {
+	dir := fakePath(t, map[string]string{
+		"pkexec": `exec "$@"`,
+		"xbps-install": `printf 'xbps-install %s\n' "$*" >> "$dir/calls"
+yes=0
+for a in "$@"; do case "$a" in -[A-Za-z]*) case "$a" in *y*) yes=1 ;; esac ;; esac; done
+[ "$yes" = 1 ] || { echo "Do you want to continue? [Y/n]"; echo Aborting!; exit 0; }
+echo "xbps-install: installing hello"
+touch "$dir/there"`,
+		"xbps-remove": `printf 'xbps-remove %s\n' "$*" >> "$dir/calls"`,
+		"xbps-query":  `[ -e "$(dirname "$0")/there" ]`,
+	})
+	// gpk is never started for xbps, so a gpk that would fail proves it stayed out
+	c := fake(t, `printf 'gpk %s\n' "$*" > "$dir/gpk-ran"; exit 1`)
+	var logs []string
+	err := c.Install(context.Background(), "hello", "xbps", func(e Event) {
+		if e.Event == "log" {
+			logs = append(logs, e.Line)
+		}
+	})
+	if err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	calls, _ := os.ReadFile(filepath.Join(dir, "calls"))
+	if got := string(calls); !strings.Contains(got, "-Sy hello") {
+		t.Fatalf("xbps-install must be run with -Sy, calls:\n%s", got)
+	}
+	if len(logs) != 1 || !strings.Contains(logs[0], "installing hello") {
+		t.Fatalf("the job keeps its log, got %v", logs)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "gpk-ran")); err == nil {
+		t.Fatal("gpk was started for xbps")
+	}
+	if err := c.Remove(context.Background(), "hello", "xbps", nil); err != nil {
+		t.Fatalf("remove: %v", err)
+	}
+	calls, _ = os.ReadFile(filepath.Join(dir, "calls"))
+	if got := string(calls); !strings.Contains(got, "xbps-remove -y hello") || strings.Contains(got, "-R") {
+		t.Fatalf("xbps-remove must run with -y and no -R, calls:\n%s", got)
+	}
+}
+
+// The old gpk behaviour, measured three times on a clean Void: Aborting, exit 0.
+func TestXBPSAbortIsNotASuccess(t *testing.T) {
+	dir := fakePath(t, map[string]string{
+		"pkexec":       `exec "$@"`,
+		"xbps-install": `echo Aborting!; exit 0`,
+		"xbps-query":   `exit 1`,
+	})
+	c := New()
+	c.Bin = filepath.Join(dir, "no-gpk")
+	err := c.Install(context.Background(), "hello", "xbps", nil)
+	if err == nil || err.Error() != notThere {
+		t.Fatalf("got %v", err)
+	}
+}
+
+// gpk says ok for a pacman package while the package manager itself says no.
+func TestInstallIsNotBelievedWhenThePackageIsAbsent(t *testing.T) {
+	fakePath(t, map[string]string{"pacman": `exit 1`})
+	c := fake(t, `echo '{"event":"done","ok":true,"exit":0,"error":""}'`)
+	err := c.Install(context.Background(), "hello", "pacman", nil)
+	if err == nil || err.Error() != notThere {
+		t.Fatalf("got %v", err)
+	}
+	fakePath(t, map[string]string{"pacman": `exit 0`})
+	if err := c.Install(context.Background(), "hello", "pacman", nil); err != nil {
+		t.Fatalf("the package is there: %v", err)
+	}
+}
+
+// Managers without a command to ask are read from gpk's own list.
+func TestInstallChecksTheListOfAnotherManager(t *testing.T) {
+	done := `echo '{"event":"done","ok":true,"exit":0,"error":""}'`
+	c := fake(t, `case "$1" in
+install) `+done+`;;
+list) echo '{"schema":1,"data":[{"name":"other","source":"pip"}]}';;
+esac`)
+	if err := c.Install(context.Background(), "my-pkg", "pip", nil); err == nil || err.Error() != "my-pkg is not installed. The package manager finished without an error, but the package is not there." {
+		t.Fatalf("the list has no such package, got %v", err)
+	}
+
+	unreadable := fake(t, `case "$1" in
+install) `+done+`;;
+list) echo 'gpk could not read the list' >&2; exit 1;;
+esac`)
+	if err := unreadable.Install(context.Background(), "my-pkg", "pip", nil); err != nil {
+		t.Fatalf("with nothing to go by keep gpk's answer: %v", err)
+	}
+
+	empty := fake(t, `case "$1" in
+install) `+done+`;;
+list) echo '{"schema":1,"data":[]}';;
+esac`)
+	if err := empty.Install(context.Background(), "my-pkg", "pip", nil); err != nil {
+		t.Fatalf("an empty list says nothing, keep gpk's answer: %v", err)
+	}
+
+	spelling := fake(t, `case "$1" in
+install) `+done+`;;
+list) echo '{"schema":1,"data":[{"name":"My_Pkg","source":"pip"}]}';;
+esac`)
+	if err := spelling.Install(context.Background(), "my-pkg", "pip", nil); err != nil {
+		t.Fatalf("My_Pkg is my-pkg: %v", err)
+	}
+}
+
+// The last password window of an AUR install only marks the package: cancelling
+// it fails gpk although the package came in.
+func TestInstallThatFailedButCameInIsASuccess(t *testing.T) {
+	dir := fakePath(t, map[string]string{"pacman": `[ -e "$(dirname "$0")/there" ]`})
+	c := fakeGpk(t, dir, `case "$1" in install) touch "$dir/there";; esac
+echo '{"event":"done","ok":false,"exit":127,"error":"pkexec was cancelled"}'
+exit 1`)
+	if err := c.Install(context.Background(), "hello", "aur", nil); err != nil {
+		t.Fatalf("the package is in now, so the cancel is not a failure: %v", err)
+	}
+
+	// it was in before the run too, so there is nothing to rescue and gpk stands
+	two := fakePath(t, map[string]string{"pacman": `[ -e "$(dirname "$0")/there" ]`})
+	os.WriteFile(filepath.Join(two, "there"), nil, 0o644)
+	bad := fakeGpk(t, two, `echo '{"event":"done","ok":false,"exit":1,"error":"the AUR broke"}'
+exit 1`)
+	if err := bad.Install(context.Background(), "hello", "aur", nil); err == nil || err.Error() != "the AUR broke" {
+		t.Fatalf("gpk's error must stand, got %v", err)
 	}
 }

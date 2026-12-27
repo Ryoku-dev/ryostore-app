@@ -33,18 +33,9 @@ func TestOfficialInstallRequiresAConfirmedTransition(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			installed := map[string]bool{"ryotunes": name == "existing"}
-			s := New(nil)
-			s.Backends[model.ProviderDNF] = fakeBackend{kind: model.ProviderDNF, installed: installed}
-			s.Runner = countRunner(func() error {
-				if name == "failed" {
-					return errors.New("cancelled")
-				}
-				if name != "no-change" {
-					installed["ryotunes"] = true
-				}
-				return nil
-			})
+			// "no-change" starts with the package in place: an install that leaves
+			// nothing behind is an error now, not a quiet no-count
+			installed := map[string]bool{"ryotunes": name == "existing" || name == "no-change"}
 			plan := provider.Plan{Operation: provider.Install, AppID: "ryoku:ryotunes", Steps: []provider.Step{{}}, Variant: model.Variant{Kind: model.ProviderDNF, Package: "ryotunes", Official: name != "unofficial"}}
 			switch name {
 			case "update":
@@ -55,6 +46,17 @@ func TestOfficialInstallRequiresAConfirmedTransition(t *testing.T) {
 				plan.AppID = "ryoku:unlisted"
 				plan.Variant.Package = "unlisted"
 			}
+			s := New(nil)
+			s.Backends[model.ProviderDNF] = fakeBackend{kind: model.ProviderDNF, installed: installed}
+			s.Runner = countRunner(func() error {
+				if name == "failed" {
+					return errors.New("cancelled")
+				}
+				if name != "no-change" {
+					installed[plan.Variant.Package] = true
+				}
+				return nil
+			})
 			if _, err := s.Execute(t.Context(), plan); (err != nil) != (name == "failed") {
 				t.Fatal(err)
 			}
@@ -63,5 +65,26 @@ func TestOfficialInstallRequiresAConfirmedTransition(t *testing.T) {
 				t.Fatal("incorrect install report", string(data))
 			}
 		})
+	}
+}
+
+// The plan finished without an error and the package is not there: that is the
+// Void case, where xbps aborts on its own prompt and still exits 0.
+func TestInstallIsNotBelievedWithoutThePackage(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	t.Setenv("PATH", t.TempDir())
+	if err := installcounts.SetEnabled(true); err != nil {
+		t.Fatal(err)
+	}
+	s := New(nil)
+	s.Backends[model.ProviderDNF] = fakeBackend{kind: model.ProviderDNF, installed: map[string]bool{}}
+	s.Runner = countRunner(func() error { return nil })
+	plan := provider.Plan{Operation: provider.Install, AppID: "ryoku:ryotunes", Steps: []provider.Step{{}}, Variant: model.Variant{Kind: model.ProviderDNF, Package: "ryotunes", Official: true}}
+	if _, err := s.Execute(t.Context(), plan); err == nil || err.Error() != "ryotunes is not installed. The package manager finished without an error, but the package is not there." {
+		t.Fatalf("got %v", err)
+	}
+	data, _ := os.ReadFile(installcounts.LogPath())
+	if strings.Contains(string(data), "apps/ryotunes") {
+		t.Fatal("an absent package was counted as an install", string(data))
 	}
 }

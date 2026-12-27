@@ -125,21 +125,31 @@ func (s *Service) Execute(ctx context.Context, plan provider.Plan) (string, erro
 	}
 	// Only verify the selected Ryoku product. Never scan an installed app list.
 	name, official := strings.CutPrefix(plan.AppID, "ryoku:")
-	if official && plan.Operation == provider.Install && plan.Variant.Official && plan.Variant.Package == name &&
+	mayCount := official && plan.Operation == provider.Install && plan.Variant.Official && plan.Variant.Package == name &&
 		!catalog.CommunityVariant(plan.Variant) && installcounts.Product("apps/"+name) &&
-		installcounts.Enabled() && len(plan.Steps) > 0 {
+		installcounts.Enabled() && len(plan.Steps) > 0
+	count := false
+	if mayCount {
 		// A second package variant or local installation can already supply
 		// this application even if the selected package is absent.
 		_, lookupErr := exec.LookPath(name)
 		if b, ok := s.Backend(plan.Variant.Kind); ok && errors.Is(lookupErr, exec.ErrNotFound) && !b.Installed(ctx, plan.Variant) && ctx.Err() == nil {
-			out, err := provider.Execute(ctx, s.Runner, plan)
-			if err == nil && b.Installed(ctx, plan.Variant) && ctx.Err() == nil {
-				installcounts.Record("apps", name)
-			}
-			return out, err
+			count = true
 		}
 	}
-	return provider.Execute(ctx, s.Runner, plan)
+	out, err := provider.Execute(ctx, s.Runner, plan)
+	there, couldTell := false, false
+	if b, ok := s.Backend(plan.Variant.Kind); ok && ctx.Err() == nil {
+		there, couldTell = b.Installed(ctx, plan.Variant), true
+	}
+	// an exit 0 alone is never believed after an install: the package must be there
+	if err == nil && ctx.Err() == nil && couldTell && !there && plan.Operation == provider.Install {
+		err = provider.NotInstalled(plan.Variant.Package)
+	}
+	if count && err == nil && there && ctx.Err() == nil {
+		installcounts.Record("apps", name)
+	}
+	return out, err
 }
 
 func (s *Service) DetectInstalled(ctx context.Context, app model.Application, distro model.Distro) (Installed, bool) {

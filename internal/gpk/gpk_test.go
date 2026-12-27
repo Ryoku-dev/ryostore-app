@@ -314,8 +314,8 @@ touch "$dir/there"`,
 		t.Fatalf("install: %v", err)
 	}
 	calls, _ := os.ReadFile(filepath.Join(dir, "calls"))
-	if got := string(calls); !strings.Contains(got, "-Sy hello") {
-		t.Fatalf("xbps-install must be run with -Sy, calls:\n%s", got)
+	if got := string(calls); !strings.Contains(got, "-Sy -- hello\n") {
+		t.Fatalf("xbps-install must be run with -Sy and the name behind --, calls:\n%s", got)
 	}
 	if len(logs) != 1 || !strings.Contains(logs[0], "installing hello") {
 		t.Fatalf("the job keeps its log, got %v", logs)
@@ -327,8 +327,8 @@ touch "$dir/there"`,
 		t.Fatalf("remove: %v", err)
 	}
 	calls, _ = os.ReadFile(filepath.Join(dir, "calls"))
-	if got := string(calls); !strings.Contains(got, "xbps-remove -y hello") || strings.Contains(got, "-R") {
-		t.Fatalf("xbps-remove must run with -y and no -R, calls:\n%s", got)
+	if got := string(calls); !strings.Contains(got, "xbps-remove -y -- hello\n") || strings.Contains(got, "-R") {
+		t.Fatalf("xbps-remove must run with -y, no -R and the name behind --, calls:\n%s", got)
 	}
 }
 

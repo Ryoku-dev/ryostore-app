@@ -378,7 +378,8 @@ func (c *Client) Install(ctx context.Context, name, source string, tell func(Eve
 	if source == xbps {
 		// gpk 0.7 runs "xbps-install -S NAME" with no -y: xbps asks a question, gets
 		// no answer, prints "Aborting!" and exits 0, so gpk calls it a success.
-		if err := c.command(ctx, provider.Step{Title: "Install " + name, Executable: "xbps-install", Args: []string{"-Sy", name}, Elevated: true}, tell); err != nil {
+		// A name behind "--" can never be read as an option by this root command.
+		if err := c.command(ctx, provider.Step{Title: "Install " + name, Executable: "xbps-install", Args: []string{"-Sy", "--", name}, Elevated: true}, tell); err != nil {
 			return err
 		}
 		return c.confirm(ctx, name, source)
@@ -406,7 +407,7 @@ func (c *Client) Remove(ctx context.Context, name, source string, tell func(Even
 		return errors.New(i18n.T("No package manager installed this, so the Store cannot remove it."))
 	}
 	if source == xbps {
-		return c.command(ctx, provider.Step{Title: "Remove " + name, Executable: "xbps-remove", Args: []string{"-y", name}, Elevated: true}, tell)
+		return c.command(ctx, provider.Step{Title: "Remove " + name, Executable: "xbps-remove", Args: []string{"-y", "--", name}, Elevated: true}, tell)
 	}
 	return c.action(ctx, "remove", name, source, tell)
 }

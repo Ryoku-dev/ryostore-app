@@ -28,6 +28,10 @@ import (
 
 const repo = "Ryoku-dev/ryostore-app"
 const interval = 30 * time.Minute
+
+// recent is a minute short of a tick: a check is noted when it ends, so the
+// next tick always finds one a little younger than the interval.
+const recent = interval - time.Minute
 const maxArchive = 512 << 20
 const maxExpanded = 1024 << 20
 
@@ -610,8 +614,8 @@ func (c Config) check(ctx context.Context, force bool) (err error) {
 			}
 			return nil
 		}
-		if !force && (time.Since(previous.Checked) < interval ||
-			(!previous.Attempted.IsZero() && time.Since(previous.Attempted) < interval)) {
+		if !force && (time.Since(previous.Checked) < recent ||
+			(!previous.Attempted.IsZero() && time.Since(previous.Attempted) < recent)) {
 			return nil
 		}
 	}

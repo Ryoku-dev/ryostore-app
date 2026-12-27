@@ -399,6 +399,41 @@ func TestRateLimitBackoffPersists(t *testing.T) {
 		t.Fatalf("rate-limited endpoint retried %d times", requests.Load())
 	}
 }
+
+// A check is noted when it ends, a few seconds after its tick. The next tick
+// must still ask, or the Store looks for updates only every second time.
+func TestEveryTickChecks(t *testing.T) {
+	if runtime.GOOS != "linux" || os.Geteuid() == 0 {
+		t.Skip("user-level Linux updater")
+	}
+	t.Setenv("RYOSTORE_APP_PREVIEW", "")
+	t.Setenv("RYOSTORE_NO_UPDATE", "")
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	original := apiBase
+	apiBase = server.URL
+	defer func() { apiBase = original }()
+	for _, tc := range []struct {
+		age  time.Duration
+		asks bool
+	}{{interval - 5*time.Second, true}, {interval / 2, false}} {
+		c := Config{Root: t.TempDir(), Revision: oldRev, Base: oldRev, Edition: "hyperion", Mode: "nix"}
+		last := time.Now().Add(-tc.age)
+		if err := writeJSON(filepath.Join(c.Root, "status.json"), status{Base: oldRev, Checked: last, Attempted: last}); err != nil {
+			t.Fatal(err)
+		}
+		requests.Store(0)
+		_ = c.check(context.Background(), false)
+		if asked := requests.Load() > 0; asked != tc.asks {
+			t.Errorf("last check %v ago: asked = %v, want %v", tc.age, asked, tc.asks)
+		}
+	}
+}
+
 func TestRateLimitDeadline(t *testing.T) {
 	now := time.Now().Truncate(time.Second)
 	h := http.Header{}

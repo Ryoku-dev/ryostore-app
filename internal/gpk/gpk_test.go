@@ -109,10 +109,6 @@ exit 1`)
 	if len(events) != 3 || events[0].Event != "plan" || !events[2].OK {
 		t.Fatalf("unexpected events: %+v", events)
 	}
-	calls, _ := os.ReadFile(filepath.Join(filepath.Dir(c.Bin), "calls"))
-	if strings.Contains(string(calls), "-privilege") {
-		t.Fatalf("the released gpk has no -privilege flag, calls:\n%s", calls)
-	}
 	stdin, _ := os.ReadFile(filepath.Join(filepath.Dir(c.Bin), "stdin"))
 	if !strings.Contains(string(stdin), "y") {
 		t.Fatal("the manager's confirmation must be answered on stdin")
@@ -122,6 +118,42 @@ exit 1`)
 	err := bad.Install(context.Background(), "hello", "aur", nil)
 	if err == nil || err.Error() != "Free usage limit reached." {
 		t.Fatalf("the done event's error must surface, got %v", err)
+	}
+}
+
+// gpk 0.7 defaults to sudo, which cannot ask without a terminal and is counted by
+// PAM as a bad password. A GPK_PRIVILEGE the person set must not bring it back.
+func TestInstallAndRemoveRunPkexecNotSudo(t *testing.T) {
+	t.Setenv("GPK_PRIVILEGE", "sudo")
+	dir := t.TempDir()
+	called := filepath.Join(dir, "called")
+	bin := filepath.Join(dir, "bin")
+	if err := os.Mkdir(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// stand-ins that note the call, so neither the real sudo nor pkexec runs
+	for _, name := range []string{"pkexec", "sudo"} {
+		script := "#!/bin/sh\nprintf '%s\\n' " + name + " >> '" + called + "'\n"
+		if err := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	c := fake(t, `if [ "$GPK_PRIVILEGE" = pkexec ]; then pkexec "$2"; else sudo "$2"; fi
+echo '{"event":"done","ok":true,"exit":0,"error":""}'`)
+	if err := c.Install(context.Background(), "hello", "pacman", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Remove(context.Background(), "hello", "pacman", nil); err != nil {
+		t.Fatal(err)
+	}
+	ran, err := os.ReadFile(called)
+	if err != nil {
+		t.Fatalf("no privilege helper was started: %v", err)
+	}
+	if got := strings.Fields(string(ran)); len(got) != 2 || got[0] != "pkexec" || got[1] != "pkexec" {
+		t.Fatalf("install and remove must run pkexec and never sudo, got %v", got)
 	}
 }
 

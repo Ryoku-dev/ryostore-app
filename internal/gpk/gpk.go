@@ -368,8 +368,10 @@ func (c *Client) Installed(ctx context.Context) ([]Result, error) {
 // local is gpk's name for what no package manager installed.
 const local = "local"
 
-// Install runs one install, forwarding gpk's progress events. Privilege goes
-// through gpk's own auto choice: sudo in a terminal, pkexec in a desktop session.
+// Install runs one install, forwarding gpk's progress events. gpk leaves its sudo
+// default only when told, and sudo cannot ask without a terminal: each failed try
+// is a PAM bad password, three lock the account for ten minutes. action pins
+// GPK_PRIVILEGE=pkexec: auto would use sudo again where pkexec is missing.
 func (c *Client) Install(ctx context.Context, name, source string, tell func(Event)) error {
 	return c.action(ctx, "install", name, source, tell)
 }
@@ -391,6 +393,8 @@ func (c *Client) action(ctx context.Context, action, name, source string, tell f
 		args = append(args, "-manager", source)
 	}
 	cmd := exec.CommandContext(ctx, bin, args...)
+	// last one wins, so this beats a GPK_PRIVILEGE the person has set
+	cmd.Env = append(os.Environ(), "GPK_PRIVILEGE=pkexec")
 	// the manager's own confirmation reads gpk's stdin; -events cannot ask on the stream
 	cmd.Stdin = strings.NewReader("y\ny\ny\n")
 	stdout, err := cmd.StdoutPipe()

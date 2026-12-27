@@ -3,7 +3,7 @@ module github.com/Ryoku-dev/ryostore-app
 go 1.26
 
 require (
-	gioui.org v0.10.3
+	gioui.org v0.10.4-0.20261117122235-2c50760d756f
 	golang.org/x/image v0.26.0
 )
 

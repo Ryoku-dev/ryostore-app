@@ -47,7 +47,7 @@ type toolsState struct {
 	sources      []string // the managers here that can be searched
 	parts        string   // the search whose parts for programmers are shown too
 	page         *toolPage
-	installed    map[string]bool // by source/name, and by name alone
+	installed    map[string]bool // by source/name, and by name alone; false: it was, and is gone
 	installedFor uint64          // the catalogue it was compared with
 	listing      bool
 	changes      int
@@ -215,14 +215,16 @@ func (t *toolsState) has(pick toolPick) bool {
 }
 
 // settle takes back "installed" from a package when the list says that another
-// manager's package of that name is the one here. gpk 0.7 marks both.
+// manager's package of that name is the one here. gpk 0.7 marks both. It marks
+// from its kept list too, so what is gone since loses its mark, save for Nixpkgs,
+// where the Store's own record counts. A name the list never had keeps the mark:
+// it came in with another package, and gpk lists only what was asked for by hand.
 func (t *toolsState) settle(results []gpk.Result) {
 	for i, r := range results {
-		switch {
-		case t.installed[toolKey(r)]:
-			results[i].Installed = true
-		case r.Installed && t.installed[r.Name]:
-			results[i].Installed = false
+		here := t.installed[toolKey(r)]
+		other, known := t.installed[r.Name]
+		if here || other || known && r.Source != nixSource {
+			results[i].Installed = here
 		}
 	}
 }

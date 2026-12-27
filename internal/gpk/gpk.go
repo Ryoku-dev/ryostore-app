@@ -352,14 +352,31 @@ func (c *Client) Info(ctx context.Context, name, source string) (Detail, error) 
 	return detail, err
 }
 
-// Installed lists what every manager has installed, from gpk's kept scan.
+// Installed lists what every manager has installed, asking the managers and
+// renewing gpk's kept scan. Only gpk's own installs keep that scan true, so on Void
+// the Store's own xbps runs left it wrong for ten days. A fresh scan costs 0.47 s
+// with 684 packages, which is why the page shows InstalledKept first.
 //
 // Apps that came from no manager are left out. The Store did not install them,
 // and gpk up to 0.7 removes one along with every app that shares its folder.
 func (c *Client) Installed(ctx context.Context) ([]Result, error) {
+	return c.listInstalled(ctx, true)
+}
+
+// InstalledKept answers from gpk's kept scan at once. It can be wrong, so it is
+// only the marks shown before the fresh list lands.
+func (c *Client) InstalledKept(ctx context.Context) ([]Result, error) {
+	return c.listInstalled(ctx, false)
+}
+
+func (c *Client) listInstalled(ctx context.Context, fresh bool) ([]Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	raw, err := c.run(ctx, "list", "-json", "-quiet")
+	args := []string{"list", "-json", "-quiet"}
+	if fresh {
+		args = append(args, "-no-cache")
+	}
+	raw, err := c.run(ctx, args...)
 	if err != nil {
 		return nil, fmt.Errorf("gpk could not list what is installed: %w", err)
 	}

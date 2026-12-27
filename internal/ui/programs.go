@@ -451,15 +451,37 @@ func (a *App) loadInstalled() {
 			a.mu.Unlock()
 			a.redraw()
 		}
-		list, _ := client.Installed(context.Background())
-		here := make(map[string]bool, 2*len(list))
-		for _, r := range list {
-			here[r.Name], here[toolKey(r)] = true, true
+		mark := func(list []gpk.Result) {
+			here := make(map[string]bool, 2*len(list))
+			for _, r := range list {
+				here[r.Name], here[toolKey(r)] = true, true
+			}
+			a.mu.Lock()
+			for name := range a.tools.installed {
+				here[name] = here[name] // named before and not now: gone, which settle must know
+			}
+			a.tools.installed = here
+			// what is on the page already was marked from the list before
+			answer := &a.tools.answer
+			answer.found.Results, answer.n = slices.Clone(answer.found.Results), answer.n+1
+			a.tools.settle(answer.found.Results)
+			if page := a.tools.page; page != nil {
+				page.found = slices.Clone(page.found)
+				a.tools.settle(page.found)
+			}
+			a.mu.Unlock()
+			a.redraw()
 		}
-		a.mu.Lock()
-		a.tools.installed = here
-		a.mu.Unlock()
-		a.redraw()
+		// the kept scan answers at once and the fresh one is the truth; a fresh scan
+		// that fails keeps what the kept list said
+		kept, _ := client.InstalledKept(context.Background())
+		mark(kept)
+		list, err := client.Installed(context.Background())
+		if err != nil {
+			list = kept // already drawn; again would undo an install that ended meanwhile
+		} else {
+			mark(list)
+		}
 		a.findPacked(client, list)
 		a.mu.Lock()
 		a.tools.listing = false

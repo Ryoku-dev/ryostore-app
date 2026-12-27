@@ -312,3 +312,135 @@ func TestEveryManagerIsOffered(t *testing.T) {
 		t.Error("they were asked for and are not shown")
 	}
 }
+
+// keptFreshFakeGpk is a gpk whose kept scan and fresh scan disagree: firefox was
+// removed in a terminal and notmuch installed there, and the kept list has missed
+// both. A file named fresh-fails makes the fresh scan give up.
+const keptFreshFakeGpk = `#!/bin/sh
+dir=$(dirname "$0")
+printf '%s\n' "$*" >> "$dir/calls"
+case "$1" in
+managers)
+  echo '{"schema":1,"data":[{"name":"pacman","available":true}]}' ;;
+list)
+  case "$*" in
+  *-no-cache*)
+    [ -f "$dir/fresh-fails" ] && exit 1
+    echo '{"schema":1,"data":[{"name":"notmuch","source":"pacman","version":"0.38.3"}]}' ;;
+  *)
+    echo '{"schema":1,"data":[{"name":"firefox","source":"pacman","version":"140-1"}]}' ;;
+  esac ;;
+esac
+exit 0
+`
+
+func keptFreshFixture(t *testing.T, marks ...string) (*App, string) {
+	t.Helper()
+	a := storefrontFixture(t)
+	a.state.Data.Sources = &state.SourceChoices{Tools: true}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "gpk"), []byte(keptFreshFakeGpk), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range marks {
+		if err := os.WriteFile(filepath.Join(dir, name), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.tools.client = &gpk.Client{Bin: filepath.Join(dir, "gpk")}
+	return a, dir
+}
+
+// installedAfter runs the page's scan and waits for it to land.
+func installedAfter(t *testing.T, a *App) map[string]bool {
+	t.Helper()
+	a.loadInstalled()
+	for range 200 {
+		a.mu.Lock()
+		landed := !a.tools.listing && a.tools.installed != nil
+		a.mu.Unlock()
+		if landed {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.tools.installed
+}
+
+func TestInstalledMarksWhatOnlyTheFreshScanFound(t *testing.T) {
+	a, _ := keptFreshFixture(t)
+	if !installedAfter(t, a)["notmuch"] {
+		t.Error("notmuch is installed in the managers and the page does not say so")
+	}
+}
+
+func TestInstalledDropsWhatOnlyTheKeptScanNamed(t *testing.T) {
+	a, _ := keptFreshFixture(t)
+	if installedAfter(t, a)["firefox"] {
+		t.Error("firefox is gone and the page still keeps the kept list's answer")
+	}
+}
+
+func TestAFailedFreshScanKeepsTheKeptAnswer(t *testing.T) {
+	a, dir := keptFreshFixture(t, "fresh-fails")
+	here := installedAfter(t, a)
+	calls, err := os.ReadFile(filepath.Join(dir, "calls"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(calls), "-no-cache") {
+		t.Fatal("the page never asked for a fresh scan")
+	}
+	if !here["firefox"] {
+		t.Errorf("the fresh scan failed and the kept answer was dropped: %v", here)
+	}
+}
+
+// The fresh scan fails late and an install ends meanwhile: its mark stays.
+func TestAnInstallDuringAFailedScanStays(t *testing.T) {
+	a, dir := keptFreshFixture(t, "fresh-fails")
+	bin := filepath.Join(dir, "gpk")
+	slow := strings.Replace(keptFreshFakeGpk, "&& exit 1", "&& sleep 1 && exit 1", 1)
+	if err := os.WriteFile(bin, []byte(slow), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(500*time.Millisecond, func() {
+		a.toolChanged(gpk.Result{Name: "figlet", Source: "pacman"}, true)
+	})
+	if !installedAfter(t, a)["figlet"] {
+		t.Error("figlet came in during the scan and the page says it did not")
+	}
+}
+
+// gpk marks its answers from the kept list too, and the answer can be on the
+// page before the fresh list is: both rows must still end up right.
+func TestTheFreshScanCorrectsWhatThePageShows(t *testing.T) {
+	a, _ := keptFreshFixture(t)
+	gone, came := gpk.Result{Name: "firefox", Source: "pacman", Installed: true}, gpk.Result{Name: "notmuch", Source: "pacman"}
+	// cairo came in with another package: pacman marks it and gpk never lists it
+	dep := gpk.Result{Name: "cairo", Source: "pacman", Installed: true}
+	a.tools.answer = toolsAnswer{query: "f", found: gpk.Found{Results: []gpk.Result{gone, came, dep}}, n: 1}
+	a.tools.page = &toolPage{found: []gpk.Result{gone, came, dep}}
+	installedAfter(t, a)
+	late := []gpk.Result{gone, came, dep} // an answer that was on its way
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.tools.settle(late)
+	nix := []gpk.Result{{Name: "firefox", Source: nixSource, Installed: true}}
+	if a.tools.settle(nix); !nix[0].Installed {
+		t.Error("gpk's list took back what the Store installed from Nixpkgs")
+	}
+	for where, rows := range map[string][]gpk.Result{"search": a.tools.answer.found.Results, "page": a.tools.page.found, "late": late} {
+		if rows[0].Installed || !rows[1].Installed {
+			t.Errorf("%s: firefox %v, notmuch %v, want false and true", where, rows[0].Installed, rows[1].Installed)
+		}
+		if !rows[2].Installed {
+			t.Errorf("%s: cairo came in as a dependency and lost its mark", where)
+		}
+	}
+	if a.tools.answer.n == 1 {
+		t.Error("the rows are kept as they were drawn")
+	}
+}

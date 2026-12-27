@@ -46,7 +46,18 @@ func fakeGpk(t *testing.T) *gpk.Client {
 	if err := os.WriteFile(bin, []byte(toolsFakeGpk), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	fakePacman(t, filepath.Dir(bin))
 	return &gpk.Client{Bin: bin}
+}
+
+// fakePacman stands beside a gpk stand-in and shares its marker: the Store asks
+// pacman itself whether a package came in, and must not ask this machine's.
+func fakePacman(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, "pacman"), []byte("#!/bin/sh\n[ -f \"$(dirname \"$0\")/installed\" ]\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
 }
 
 func toolsFixture(t *testing.T) (*App, *storeWindow) {

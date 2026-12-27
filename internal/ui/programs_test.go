@@ -65,6 +65,7 @@ func programsFixture(t *testing.T, files ...string) (*App, *storeWindow) {
 			t.Fatal(err)
 		}
 	}
+	fakePacman(t, dir)
 	a.tools.client = &gpk.Client{Bin: filepath.Join(dir, "gpk")}
 	w := newStoreWindow(a, image.Pt(1280, 2600))
 	a.navigate(viewBrowse)

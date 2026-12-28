@@ -332,32 +332,85 @@ func (a *App) treeRow(gtx layout.Context, click *kit.Click, line animatedNavRow,
 		end := size.X - gtx.Dp(10)
 		if row.dot {
 			a.treeDot(gtx, image.Pt(end-gtx.Dp(4), size.Y/2))
+			reportPart(row.id, "dot", "", end-gtx.Dp(8), gtx.Dp(8), size.Y)
 			end -= gtx.Dp(16)
-		} else if row.trailing != "" {
-			end = ends(end, monoLabel(a.theme, 10, row.trailing, chooseColor(row.lit, colors.accent, colors.dim)).Layout) - gtx.Dp(8)
 		}
+		gap := gtx.Dp(8)
+		// the name claims its room first; the kanji gives way, then the count,
+		// and only then does the name end in an ellipsis, whole on hover
 		if row.depth > 0 {
-			x := left + gtx.Dp(8) + lean
+			x := left + gap + lean
 			name := label(a.theme, 13, row.title, ink)
 			if row.selected {
 				name = mediumLabel(a.theme, 13, row.title, ink)
 			}
 			name.MaxLines = 1
-			place(x, end-x, name.Layout)
+			name.Truncator = ellipsis
+			wName := measured(gtx, name.Layout)
+			if row.trailing != "" && !row.dot {
+				count := monoLabel(a.theme, 10, row.trailing, chooseColor(row.lit, colors.accent, colors.dim))
+				if wName <= end-gap-x-measured(gtx, count.Layout) {
+					start := ends(end, count.Layout)
+					reportPart(row.id, "count", row.trailing, start, end-start, size.Y)
+					end = start - gap
+				}
+			}
+			w := place(x, end-x, a.navName(row.id, row.title, wName > end-x, name.Layout))
+			reportPart(row.id, "name", row.title, x, w, size.Y)
 			return layout.Dimensions{Size: size}
 		}
 		if row.heading {
 			place(gtx.Dp(8), gtx.Dp(16), icon("expand", 16, line.expandProgress))
 		}
 		x := gtx.Dp(28) + lean
-		x += place(x, end-x, monoMediumLabel(a.theme, 10, row.numeral, quiet).Layout) + gtx.Dp(9)
-		if row.gloss != "" && desktopLook.Gloss {
-			end = ends(end, jpLabel(a.theme, 11, row.gloss, quiet).Layout) - gtx.Dp(8)
-		}
+		nw := place(x, end-x, monoMediumLabel(a.theme, 10, row.numeral, quiet).Layout)
+		reportPart(row.id, "number", row.numeral, x, nw, size.Y)
+		x += nw + gtx.Dp(9)
+		room := end - x
 		style := sharedTheme.T.Group
-		x += place(x, end-x, func(gtx layout.Context) layout.Dimensions {
-			return kit.LayoutSpacedCaps(gtx, sharedTheme, style, ink, 1.2, row.title)
-		}) + gtx.Dp(9)
+		wName := trackedWidth(gtx, style, row.title)
+		glossOn := row.gloss != "" && desktopLook.Gloss
+		wGloss := 0
+		if glossOn {
+			wGloss = measured(gtx, jpLabel(a.theme, 11, row.gloss, quiet).Layout)
+		}
+		wCount := 0
+		if row.trailing != "" && !row.dot {
+			wCount = measured(gtx, monoLabel(a.theme, 10, row.trailing, chooseColor(row.lit, colors.accent, colors.dim)).Layout)
+		}
+		need := room
+		if wGloss > 0 {
+			need -= gap + wGloss
+		}
+		if wCount > 0 {
+			need -= gap + wCount
+		}
+		if wName > need {
+			glossOn = false
+			if wCount > 0 && wName > room-gap-wCount {
+				wCount = 0
+			}
+		}
+		if wCount > 0 {
+			start := ends(end, monoLabel(a.theme, 10, row.trailing, chooseColor(row.lit, colors.accent, colors.dim)).Layout)
+			reportPart(row.id, "count", row.trailing, start, end-start, size.Y)
+			end = start - gap
+		}
+		if glossOn {
+			gloss := jpLabel(a.theme, 11, row.gloss, quiet)
+			start := ends(end, gloss.Layout)
+			reportPart(row.id, "kanji", row.gloss, start, end-start, size.Y)
+			end = start - gap
+		}
+		shown, cut := row.title, wName > end-x
+		if cut {
+			shown = cutTracked(gtx, style, row.title, end-x)
+		}
+		nameX := x
+		x += place(x, end-x, a.navName(row.id, row.title, cut, func(gtx layout.Context) layout.Dimensions {
+			return kit.LayoutSpacedCaps(gtx, sharedTheme, style, ink, 1.2, shown)
+		})) + gtx.Dp(9)
+		reportPart(row.id, "name", shown, nameX, x-nameX-gtx.Dp(9), size.Y)
 		if end-x > gtx.Dp(6) {
 			leader := blendColor(colors.rail, colors.subtle, choose(hovered || row.expanded, 0.45, 0.23))
 			paint.FillShape(gtx.Ops, leader, clip.Rect(image.Rect(x, size.Y/2, end, size.Y/2+hair)).Op())

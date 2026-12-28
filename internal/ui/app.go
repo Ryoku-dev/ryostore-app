@@ -234,6 +234,7 @@ type App struct {
 	detailList        layout.List
 
 	navButtons        map[string]*kit.Click
+	navTips           map[string]*kit.Tooltip
 	cardButtons       map[string]*kit.Click
 	providerButtons   map[string]*kit.Click
 	backButton        kit.Plaque

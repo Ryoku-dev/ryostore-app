@@ -356,24 +356,35 @@ func (a *App) navRow(gtx layout.Context, click *kit.Click, row navRowSpec) layou
 			})
 			end -= gtx.Dp(8)
 		}
+		// the name goes first: the count gives way before it is cut
 		if row.dot {
 			a.treeDot(gtx, image.Pt(end-gtx.Dp(4), size.Y/2))
+			reportPart(row.id, "dot", "", end-gtx.Dp(8), gtx.Dp(8), size.Y)
 			end -= gtx.Dp(16)
 		}
+		name := kit.Label{Style: role, Color: ink, MaxLines: 1}
+		wName := measured(gtx, func(gtx layout.Context) layout.Dimensions {
+			return name.Layout(gtx, th, row.title)
+		})
 		if row.count != "" {
 			rec := op.Record(gtx.Ops)
 			d := navCount(gtx, ink, row.count)
 			call := rec.Stop()
-			end -= d.Size.X
-			off := op.Offset(image.Pt(end, (size.Y-d.Size.Y)/2)).Push(gtx.Ops)
-			call.Add(gtx.Ops)
-			off.Pop()
-			end -= gtx.Dp(8)
+			if wName <= end-d.Size.X-gtx.Dp(8)-x {
+				end -= d.Size.X
+				off := op.Offset(image.Pt(end, (size.Y-d.Size.Y)/2)).Push(gtx.Ops)
+				call.Add(gtx.Ops)
+				off.Pop()
+				reportPart(row.id, "count", row.count, end, d.Size.X, size.Y)
+				end -= gtx.Dp(8)
+			}
 		}
-		center(x, func(gtx layout.Context) layout.Dimensions {
-			gtx.Constraints = layout.Constraints{Max: image.Pt(max(0, end-x), size.Y)}
-			return kit.Label{Style: role, Color: ink, MaxLines: 1}.Layout(gtx, th, row.title)
-		})
+		room := max(0, end-x)
+		w := center(x, a.navName(row.id, row.title, wName > room, func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints = layout.Constraints{Max: image.Pt(room, size.Y)}
+			return name.Layout(gtx, th, row.title)
+		}))
+		reportPart(row.id, "name", row.title, x, w, size.Y)
 		return layout.Dimensions{Size: size}
 	})
 }

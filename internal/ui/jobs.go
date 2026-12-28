@@ -219,6 +219,10 @@ func (a *App) finishJob(r jobResult, now time.Time) {
 		a.tools.stale = true // also when it failed: its parts may be here
 	}
 	if r.err != nil {
+		if sentence, quiet, shown := jobFailure(j); shown && quiet {
+			a.notice(now, sentence, "", nil)
+			return
+		}
 		a.notice(now, jobFailed_(j), i18n.T("See why"), func() { a.navigate(viewDownloads) })
 		return
 	}
@@ -513,9 +517,17 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 		}
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	ink := colors.subtle
+	sentence, quiet, shown := "", false, false
 	if j.state == jobFailed {
+		sentence, quiet, shown = jobFailure(j)
+	}
+	ink := colors.subtle
+	if j.state == jobFailed && !quiet {
 		ink = colors.bad
+	}
+	line := a.jobText(j)
+	if shown && quiet {
+		line = sentence
 	}
 	return panel(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
@@ -538,13 +550,17 @@ func (a *App) jobRow(gtx layout.Context, j *job) layout.Dimensions {
 				children := []layout.FlexChild{
 					layout.Rigid(heading(a.theme, 15, j.name, colors.bright).Layout),
 					layout.Rigid(layout.Spacer{Height: 3}.Layout),
-					layout.Rigid(label(a.theme, 12, a.jobText(j), ink).Layout),
+					layout.Rigid(label(a.theme, 12, line, ink).Layout),
 				}
 				if j.active() {
 					children = append(children, layout.Rigid(layout.Spacer{Height: 8}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions { return a.jobBar(gtx, j) }))
 				}
-				if j.state == jobFailed {
-					children = append(children, layout.Rigid(layout.Spacer{Height: 4}.Layout), layout.Rigid(label(a.theme, 12, transactionError(j.err, j.output), colors.subtle).Layout))
+				if j.state == jobFailed && !quiet {
+					detail := transactionError(j.err, j.output)
+					if shown {
+						detail = sentence
+					}
+					children = append(children, layout.Rigid(layout.Spacer{Height: 4}.Layout), layout.Rigid(label(a.theme, 12, detail, colors.subtle).Layout))
 				}
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 			}),

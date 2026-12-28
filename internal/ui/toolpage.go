@@ -433,7 +433,12 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 		act("site", choose(strings.HasPrefix(home, hub), i18n.T("GitHub  ↗"), i18n.T("Website  ↗")), false, true, func() { openLink(home) })
 	}
 	if j := a.jobFor(key); found && j != nil && j.state == jobFailed {
-		say(a.jobText(j)+". "+errorText(j.err), colors.bad)
+		text, ink := a.jobText(j)+". "+errorText(j.err), colors.bad
+		if sentence, quiet, shown := jobFailure(j); shown {
+			ink = choose(quiet, colors.subtle, colors.bad)
+			text = choose(quiet, sentence, a.jobText(j)+". "+sentence)
+		}
+		say(text, ink)
 	}
 	if found {
 		if _, sentence, checked := toolOrigin(r.Source); checked {

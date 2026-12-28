@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -44,11 +43,19 @@ func (p Plan) Summary() string {
 	return fmt.Sprintf("%s %s with %s", verb, p.AppName, p.Variant.Kind.DisplayName())
 }
 
-// NotInstalled is the answer when the package manager reported no trouble and
-// the package is still missing. gpk 0.7 does this on Void, where xbps prints
+// NotInstalledError is the answer when the package manager reported no trouble
+// and the package is still missing. Code asks for this type, never for the
+// sentence, which changes with the language.
+type NotInstalledError struct{ name string }
+
+func (e NotInstalledError) Error() string {
+	return i18n.Tf("%s is not installed. The package manager finished without an error, but the package is not there.", e.name)
+}
+
+// NotInstalled makes that error. gpk 0.7 does this on Void, where xbps prints
 // "Aborting!" and exits 0 after a question nobody answered.
 func NotInstalled(name string) error {
-	return errors.New(i18n.Tf("%s is not installed. The package manager finished without an error, but the package is not there.", name))
+	return NotInstalledError{name}
 }
 
 type Backend interface {

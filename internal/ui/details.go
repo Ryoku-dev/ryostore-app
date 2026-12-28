@@ -237,7 +237,12 @@ func (a *App) appBuy(gtx layout.Context, item model.Application, selected int) l
 	}
 	site(false)
 	if j := a.jobFor(job); j != nil && j.state == jobFailed {
-		add(label(a.theme, 13, a.jobText(j)+". "+transactionError(j.err, j.output), colors.bad).Layout)
+		text, ink := a.jobText(j)+". "+transactionError(j.err, j.output), colors.bad
+		if sentence, quiet, shown := jobFailure(j); shown {
+			ink = choose(quiet, colors.subtle, colors.bad)
+			text = choose(quiet, sentence, a.jobText(j)+". "+sentence)
+		}
+		add(label(a.theme, 13, text, ink).Layout)
 	}
 	if packed {
 		if _, sentence, checked := toolOrigin(pack.Source); checked {

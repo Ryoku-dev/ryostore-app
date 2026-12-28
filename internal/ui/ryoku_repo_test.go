@@ -833,3 +833,76 @@ func TestARemovalTheDesktopNeedsIsRefused(t *testing.T) {
 		})
 	}
 }
+
+// nixHeld is an Arch computer that has Ryotunes from Nix, Ryoku's repository being there
+// too, and the store not yet knowing what it holds.
+func nixHeld(t *testing.T) (*ryokuMachine, model.Application) {
+	t.Helper()
+	m := ryokuHost(t, model.DistroArch, true)
+	item := m.app(t, "ryoku:ryotunes")
+	m.put(m.own, item.Variants[model.DistroArch][m.at(t, item, model.ProviderNixProfile)].ProfileName)
+	return m, item
+}
+
+// cardOf is the front page searching for the app, so its card is on show.
+func cardOf(t *testing.T, m *ryokuMachine) *storeWindow {
+	t.Helper()
+	m.a.navigate(viewDiscover)
+	m.a.query.SetText("ryotunes")
+	return newStoreWindow(m.a, image.Pt(1280, 900))
+}
+
+// The start-up scan can take 45 s, and a card pressed in that time does not know the app
+// is already there: it must send the person to the page, which waits for its own check.
+func TestTheCardWaitsWhileTheStoreIsStillLooking(t *testing.T) {
+	m, item := nixHeld(t)
+	m.a.scanBusy = true // the real store is in this state from its first frame
+	w := cardOf(t, m)
+	if !w.live("Get") {
+		t.Fatalf("the card offers nothing to press: %s", w.labels())
+	}
+	w.pressLive(t, "Get")
+	w.frames()
+	if got := m.ran(); got != "" {
+		t.Fatalf("a package manager ran before the store had looked: %s", got)
+	}
+	if m.a.asking.Dialog.Open || len(m.a.jobs) != 0 {
+		t.Fatalf("the card asked to install what may be installed: %s", w.labels())
+	}
+	if m.a.selectedID != item.ID {
+		t.Fatalf("Get went nowhere instead of the page: %s", w.labels())
+	}
+	m.rest(t, item.ID) // the page asked the machine, and its answer came back
+	w.frames()
+	if w.live("Install") || !w.live("Remove") {
+		t.Fatalf("the page it was sent to still wants a second copy: %s", w.labels())
+	}
+}
+
+// Once the store has looked, the card is itself again: an app that is here reads as here,
+// and one that is not is got from Ryoku's repository.
+func TestTheCardActsOnceTheStoreHasLooked(t *testing.T) {
+	m, item := nixHeld(t)
+	nix := item.Variants[model.DistroArch][m.at(t, item, model.ProviderNixProfile)].ProfileName
+	m.scan(t)
+	w := cardOf(t, m)
+	if w.live("Get") {
+		t.Fatalf("the card of an app the machine has still asks to get it: %s", w.labels())
+	}
+	m.take(m.own, nix)
+	m.scan(t)
+	w.frames()
+	if !w.live("Get") {
+		t.Fatalf("the card of an app that is not here offers nothing: %s", w.labels())
+	}
+	w.pressLive(t, "Get")
+	w.frames()
+	w.pressLive(t, "Install")
+	if len(m.a.jobs) == 0 {
+		t.Fatalf("the card's Get started nothing: %s", m.ran())
+	}
+	m.a.settle(t, m.a.jobs[0])
+	if got := m.ran(); !strings.Contains(got, "pacman -S --needed --noconfirm ryotunes") {
+		t.Fatalf("it did not go to Ryoku's repository: %s", got)
+	}
+}

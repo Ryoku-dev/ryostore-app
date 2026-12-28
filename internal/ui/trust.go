@@ -244,7 +244,9 @@ func (a *App) appQuestion(item model.Application, plan provider.Plan) string {
 // something to choose or read first.
 func (a *App) getApp(item model.Application) {
 	variants, at := item.Variants[a.selected], a.preferredVariant(item)
-	if at < 0 || at >= len(variants) || variants[at].Kind == model.ProviderNixConfig || !a.methodAvailable(variants[at]) {
+	// while the store still looks for what is installed it cannot tell a second copy from a
+	// first one, so the card sends the person to the page, which waits for its own check
+	if at < 0 || at >= len(variants) || variants[at].Kind == model.ProviderNixConfig || a.scanBusy && variants[at].Channel == "ryoku" || !a.methodAvailable(variants[at]) {
 		a.openDetail(item)
 		return
 	}

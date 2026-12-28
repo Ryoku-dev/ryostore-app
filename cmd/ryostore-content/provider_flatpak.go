@@ -610,14 +610,14 @@ func (p flatpakProvider) Install(ctx context.Context, id string) error {
 	reportProgressNow(ctx, "apply", 0, 0)
 	apps, err := p.installed(ctx)
 	if err != nil {
-		return flatpakError("list installed applications", nil, err)
+		return flatpakError(i18n.T("could not list installed applications: %v"), nil, err)
 	}
 	if app, reason, found := p.holdingFlathub(ctx, apps, id); found {
 		if reason != "" {
 			return errors.New(reason)
 		}
 		if out, err := p.run(ctx, "update", "--noninteractive", "--assumeyes", installationFlag(app.Installation), id); err != nil {
-			return flatpakError("update "+id, out, err)
+			return flatpakError(i18n.T("could not update %s: %v"), out, err, id)
 		}
 		return nil
 	}
@@ -626,7 +626,7 @@ func (p flatpakProvider) Install(ctx context.Context, id string) error {
 		return errors.New(reason)
 	}
 	if out, err := p.run(ctx, "install", installationFlag(installation), "--noninteractive", "--assumeyes", flatpakRemote, id); err != nil {
-		return flatpakError("install "+id, out, err)
+		return flatpakError(i18n.T("could not install %s: %v"), out, err, id)
 	}
 	return nil
 }
@@ -642,27 +642,29 @@ func (p flatpakProvider) Remove(ctx context.Context, id string) error {
 	defer cancel()
 	apps, err := p.installed(ctx)
 	if err != nil {
-		return flatpakError("list installed applications", nil, err)
+		return flatpakError(i18n.T("could not list installed applications: %v"), nil, err)
 	}
 	app, reason, found := p.holdingFlathub(ctx, apps, id)
 	if !found {
-		return fmt.Errorf("%s is not installed from Flathub", id)
+		return fmt.Errorf(i18n.T("%s is not installed from Flathub"), id)
 	}
 	if reason != "" {
 		return errors.New(reason)
 	}
 	if out, err := p.run(ctx, "uninstall", "--noninteractive", "--assumeyes", installationFlag(app.Installation), id); err != nil {
-		return flatpakError("remove "+id, out, err)
+		return flatpakError(i18n.T("could not remove %s: %v"), out, err, id)
 	}
 	return nil
 }
 
-func flatpakError(action string, out []byte, err error) error {
-	detail := lastLine(out)
-	if detail == "" {
-		return fmt.Errorf(i18n.T("could not %s: %w"), action, err)
+// flatpakError fills format, whose last value is why it failed: flatpak's own
+// last line, or err when it printed nothing.
+func flatpakError(format string, out []byte, err error, args ...any) error {
+	var why any = err
+	if detail := lastLine(out); detail != "" {
+		why = detail
 	}
-	return fmt.Errorf(i18n.T("could not %s: %s"), action, detail)
+	return fmt.Errorf(format, append(args, why)...)
 }
 
 func lastLine(out []byte) string {

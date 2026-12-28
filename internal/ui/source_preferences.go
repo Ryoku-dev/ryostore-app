@@ -87,6 +87,13 @@ func (a *App) visibleInstalledCount(updates bool) int {
 	return len(uniqueApplicationsFromInstalled(a.visibleInstalled(items)))
 }
 
+// turnOnRyokuApps opens the one source a search just missed, and changes nothing else.
+func (a *App) turnOnRyokuApps() {
+	next := a.sourceChoices()
+	next.Apps = true
+	a.saveSourceChoices(next)
+}
+
 func (a *App) saveSourceChoices(next state.SourceChoices) bool {
 	if a.state == nil {
 		return false

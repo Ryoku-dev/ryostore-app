@@ -24,20 +24,6 @@ func (a *App) softwareEnabled() bool {
 	return c.Apps || c.Nix || c.Flatpak
 }
 
-// repositoryHasApps says Ryoku's own package repository has something for this
-// computer, which needs no Nix: such people keep the application source on even
-// when the machine has no Nix, and the settings they leave are all they need.
-func (a *App) repositoryHasApps() bool {
-	for _, item := range catalog.RyokuApplications() {
-		for _, variant := range item.Variants[a.host.Distro] {
-			if variant.Official && variant.Channel == "ryoku" {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 func (a *App) setupChoice(yes bool) {
 	a.status, a.statusBad = "", false
 	switch a.welcomeStep {

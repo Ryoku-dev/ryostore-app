@@ -83,6 +83,26 @@ func (a *App) variantEnabled(variant model.Variant) bool {
 	return a.providerEnabled(variant.Kind)
 }
 
+// repositoryHasApps says Ryoku's own package repository has something for this
+// computer, which needs no Nix.
+func (a *App) repositoryHasApps() bool {
+	for _, item := range catalog.RyokuApplications() {
+		if a.repositoryHasVariant(item) {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *App) repositoryHasVariant(item model.Application) bool {
+	for _, variant := range item.Variants[a.host.Distro] {
+		if variant.Official && variant.Channel == "ryoku" {
+			return true
+		}
+	}
+	return false
+}
+
 func (a *App) methodAvailable(variant model.Variant) bool {
 	if !a.variantEnabled(variant) {
 		return false

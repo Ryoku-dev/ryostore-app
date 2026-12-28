@@ -64,6 +64,22 @@ func (a *App) onlyNix(item model.Application) bool {
 	return item.Ecosystem == nil && !hasKind(item, a.selected, model.ProviderFlatpak)
 }
 
+// hiddenRyokuApp says the words ask for one of Ryoku's own apps that only the turned-off
+// application source keeps out of the results. 400 is a word of the name or of the short line
+// under it; a word found only in the long description ("go", "local", "code") scores less.
+func (a *App) hiddenRyokuApp(q string) bool {
+	if q == "" || a.sourceChoices().Apps {
+		return false
+	}
+	words := catalog.QueryWords(q)
+	for _, item := range catalog.RyokuApplications() {
+		if a.repositoryHasVariant(item) && catalog.ScoreApp(q, words, item) >= 400 {
+			return true
+		}
+	}
+	return false
+}
+
 // offered leaves out what this computer has no way to install.
 func (a *App) offered(item model.Application) bool {
 	return a.softwareVisible(item) && (item.Ecosystem != nil || a.sourceChoices().Flatpak && hasKind(item, a.selected, model.ProviderFlatpak) || a.nixUsable())

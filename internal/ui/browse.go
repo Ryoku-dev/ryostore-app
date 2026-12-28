@@ -403,8 +403,14 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 		}
 	}
 
+	// what the words ask for may sit in Ryoku's own repository, kept out by one setting
+	hidden := !filtered && a.hiddenRyokuApp(q)
+	if hidden {
+		quiet(i18n.T("Ryoku apps are turned off in the Store's settings."), i18n.T("Turn on"), a.turnOnRyokuApps)
+	}
+
 	near := false
-	if rank := min(scoreRank(found.appScore), scoreRank(found.toolScore)); rank > 0 && !filtered {
+	if rank := min(scoreRank(found.appScore), scoreRank(found.toolScore)); rank > 0 && !filtered && !hidden {
 		if others := a.inPlaceOf(q); len(others) > 0 {
 			head(i18n.Tf("In place of %s", strings.TrimSpace(a.tools.search.Text())), 0)
 			cards(others)
@@ -484,7 +490,7 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 		}))
 	default:
 		// with dnf unread, nothing found only says the Store could not look
-		if !found.dnfUnread {
+		if !found.dnfUnread && !hidden {
 			rows = append(rows, a.nothing(i18n.Tf("Nothing found for “%s”", strings.TrimSpace(a.tools.search.Text())), i18n.T("Try a shorter word, or a word for what it should do.")))
 		}
 		a.browseNotes(q, found, quiet)

@@ -520,7 +520,7 @@ func (c *Client) wouldTakeOthers(ctx context.Context, name string, tell func(Eve
 	defer cancel()
 	cmd := exec.CommandContext(check, "dnf", "remove", "--assumeno", name)
 	// the words below are read off the answer, so dnf must not speak the session's language
-	cmd.Env = append(os.Environ(), "LANG=C.UTF-8", "LC_ALL=C.UTF-8")
+	cmd.Env = provider.CommandEnv()
 	var said strings.Builder
 	cmd.Stdout, cmd.Stderr = &said, &said
 	_ = cmd.Run() // a plan and a failure look the same here: only the answer counts

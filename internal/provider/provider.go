@@ -109,6 +109,24 @@ type Runner interface {
 
 type ExecRunner struct{}
 
+// CommandEnv is the environment for a package manager: the person's own, minus the
+// variables that choose the manager's language, with English on. The Store reads the
+// answer to name a cause (internal/ui/failure.go), so a Spanish system hides every
+// one of them. UTF-8 keeps a name with accents whole.
+//
+// The Store's own process is left alone on purpose: its words stay in the person's
+// language, so this is never paired with os.Setenv.
+func CommandEnv() []string {
+	var env []string
+	for _, entry := range os.Environ() {
+		if strings.HasPrefix(entry, "LC_ALL=") || strings.HasPrefix(entry, "LANGUAGE=") {
+			continue
+		}
+		env = append(env, entry)
+	}
+	return append(env, "LANG=C.UTF-8", "LC_ALL=C.UTF-8")
+}
+
 func (ExecRunner) Run(ctx context.Context, step Step) ([]byte, error) {
 	name := step.Executable
 	args := append([]string(nil), step.Args...)
@@ -134,6 +152,7 @@ func (ExecRunner) Run(ctx context.Context, step Step) ([]byte, error) {
 		name = "pkexec"
 	}
 	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Env = CommandEnv()
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return out, fmt.Errorf("%s: %w", step.Title, err)

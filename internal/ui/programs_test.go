@@ -78,6 +78,7 @@ func waitUntil(t *testing.T, w *storeWindow, what string, done func() bool) {
 	for range 200 {
 		w.frames()
 		if done() {
+			w.frames() // it may have come after the last drawing
 			return
 		}
 		time.Sleep(20 * time.Millisecond)

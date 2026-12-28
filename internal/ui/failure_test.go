@@ -127,7 +127,7 @@ func TestFailureSentences(t *testing.T) {
 			stoppedRow + "error: failed to commit transaction (not enough free disk space)", false, true},
 		{"row 10 the build went on after the host failed",
 			gpkJob("bash-pipes", errors.New("(pacman): exit status 1"), "error: failed retrieving file 'x' from nowhere.invalid : Could not resolve host: nowhere.invalid\n==> Starting build()...\n==> ERROR: A failure occurred in build().\n"),
-			stoppedRow + "error: failed retrieving file 'x' from nowhere.invalid : Could not resolve host: nowhere.invalid", false, true},
+			stoppedRow + "==> ERROR: A failure occurred in build().", false, true},
 		{"404 KiB offline is row 6",
 			gpkJob("htop", errors.New("(pacman): exit status 1"), "error: failed retrieving file 'core.db' from archlinux.org : Could not resolve host\n 404.00 KiB  0:00:00 ETA\nerror: failed to synchronize all databases (download library error)\n"),
 			"The download failed. Check your internet connection, then try again.", false, true},

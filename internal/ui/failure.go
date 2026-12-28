@@ -327,8 +327,9 @@ func lastLine(errText, output string) (string, bool) {
 			continue
 		}
 		// "Errors occurred, no packages were upgraded." is pacman's standing
-		// last line, not a reason: an error line opens with "error:"
-		if strings.HasPrefix(strings.ToLower(l), "error:") {
+		// last line, not a reason: an error line opens with "error:", makepkg's
+		// with "==> error:"
+		if strings.HasPrefix(strings.TrimPrefix(strings.ToLower(l), "==> "), "error:") {
 			return clipLine(l), true
 		}
 	}

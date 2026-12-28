@@ -49,3 +49,27 @@ func TestDesktopLaunchUsesAnExistingApplicationFile(t *testing.T) {
 		t.Fatal("a link was treated as an application")
 	}
 }
+
+func TestLaunchUsesTheStandardFoldersWhenTheSessionNamesNone(t *testing.T) {
+	dir, share := t.TempDir(), t.TempDir()
+	if err := os.MkdirAll(filepath.Join(share, "applications"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "gio"), []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// the app is only here, so nothing depends on what this computer has installed
+	desktop := filepath.Join(share, "applications", "lab-only-app.desktop")
+	if err := os.WriteFile(desktop, []byte("[Desktop Entry]\nType=Application\nExec=/bin/true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	t.Setenv("XDG_DATA_HOME", filepath.Join(dir, "nowhere"))
+	t.Setenv("XDG_DATA_DIRS", "")
+	xdgDataDirs = share
+	t.Cleanup(func() { xdgDataDirs = "/usr/local/share:/usr/share" })
+	args, ok := launchCommand(model.Application{ID: "lab-only-app"}, model.Variant{Kind: model.ProviderPacman, Package: "lab-only-app"})
+	if !ok || len(args) != 3 || args[2] != desktop {
+		t.Fatalf("the standard folders were not searched: %v", args)
+	}
+}

@@ -216,6 +216,10 @@ func (a *App) manageApp(entry service.Installed, op provider.Operation) {
 	a.changeApp(entry.App, entry.VariantIndex, op)
 }
 
+// xdgDataDirs are the system data folders of the desktop standard, for the sessions that leave
+// XDG_DATA_DIRS unset, such as a compositor started without a display manager.
+var xdgDataDirs = "/usr/local/share:/usr/share"
+
 func launchCommand(item model.Application, variant model.Variant) ([]string, bool) {
 	if variant.Kind == model.ProviderFlatpak {
 		if path, err := exec.LookPath("flatpak"); err == nil && variant.Package != "" {
@@ -232,8 +236,13 @@ func launchCommand(item model.Application, variant model.Variant) ([]string, boo
 	if dataHome == "" {
 		dataHome = filepath.Join(home, ".local", "share")
 	}
+	// a session that names no system folders means the standard's, or an installed app has no Open
+	dirs := os.Getenv("XDG_DATA_DIRS")
+	if dirs == "" {
+		dirs = xdgDataDirs
+	}
 	roots := []string{dataHome, filepath.Join(home, ".nix-profile", "share")}
-	roots = append(roots, filepath.SplitList(os.Getenv("XDG_DATA_DIRS"))...)
+	roots = append(roots, filepath.SplitList(dirs)...)
 	ids := []string{item.ID, flatpakID(item), variant.Package, "ryostore-app-" + item.ID}
 	if item.ID == "ryoku:ryoni" {
 		ids = append(ids, "ryoku-ryoni")

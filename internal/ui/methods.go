@@ -77,7 +77,7 @@ func (a *App) variantEnabled(variant model.Variant) bool {
 	if catalog.CommunityVariant(variant) {
 		return a.sourceChoices().Apps
 	}
-	if variant.Official && variant.FlakeRef == catalog.HyperionAppsFlake {
+	if variant.Official && (variant.FlakeRef == catalog.HyperionAppsFlake || variant.Channel == "ryoku") {
 		return a.sourceChoices().Apps
 	}
 	return a.providerEnabled(variant.Kind)

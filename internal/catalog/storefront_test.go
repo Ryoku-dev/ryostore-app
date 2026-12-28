@@ -100,28 +100,64 @@ func TestNameCollisionCannotEnableOfficialInstallation(t *testing.T) {
 	}
 }
 
-// On a Ryoku desktop the music player comes from Ryoku's repository, not from a
-// Nix install most machines lack.
-func TestRyokuDesktopPrefersItsOwnRepository(t *testing.T) {
+// On a Ryoku desktop the own apps come from Ryoku's repository, but only the ones
+// its package folders hold: ryotunes, ryoport and ryomanager for Arch, Fedora and
+// Void, ryoni for Arch alone.
+func TestRyokuRepositoryOffersOnlyThePackagesItHolds(t *testing.T) {
 	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
 		t.Skip("packages are x86_64 Linux")
 	}
-	setReleaseFile(t, t.TempDir())
-	want := map[model.Distro]model.ProviderKind{
-		model.DistroArch: model.ProviderPacman, model.DistroCachyOS: model.ProviderPacman,
-		model.DistroFedora: model.ProviderDNF, model.DistroVoid: model.ProviderXBPS,
-		model.DistroNixOS: model.ProviderNixProfile,
+	across := map[model.Distro]model.ProviderKind{model.DistroArch: model.ProviderPacman, model.DistroCachyOS: model.ProviderPacman, model.DistroFedora: model.ProviderDNF, model.DistroVoid: model.ProviderXBPS}
+	held := map[string]map[model.Distro]model.ProviderKind{
+		"ryoku:ryotunes":   across,
+		"ryoku:ryoport":    across,
+		"ryoku:ryomanager": across,
+		"ryoku:ryoni":      {model.DistroArch: model.ProviderPacman, model.DistroCachyOS: model.ProviderPacman},
 	}
+	setReleaseFile(t, t.TempDir())
 	for _, app := range RyokuApplications() {
-		if app.ID != "ryoku:ryotunes" && app.ID != "ryoku:ryoni" && app.ID != "ryoku:ryoport" {
-			continue
+		if _, ok := held[app.ID]; !ok {
+			continue // the rest have no package of their own in the folders
 		}
 		if err := validateApp(app); err != nil {
 			t.Fatal(err)
 		}
-		for distro, kind := range want {
-			if got := app.Variants[distro][app.RecommendedVariant(distro)].Kind; got != kind {
-				t.Errorf("%s on %s comes from %s, want %s", app.ID, distro, got, kind)
+		for _, distro := range model.SupportedDistros() {
+			repo, ok := held[app.ID][distro]
+			want := 1
+			if ok {
+				want = 2
+			}
+			variants := app.Variants[distro]
+			if len(variants) != want {
+				t.Fatalf("%s on %s: %v, want %d variants", app.ID, distro, variants, want)
+			}
+			for i, v := range variants {
+				switch {
+				case ok && i == 0:
+					if v.Kind != repo || v.Channel != "ryoku" || !v.Official || v.Package != app.ID[len("ryoku:"):] {
+						t.Errorf("%s on %s: repository variant is %v", app.ID, distro, v)
+					}
+				default:
+					if v.Kind != model.ProviderNixProfile || v.Channel != "hyperion" || v.FlakeRef != HyperionAppsFlake || !v.Official {
+						t.Errorf("%s on %s: nix variant is %v", app.ID, distro, v)
+					}
+				}
+			}
+			recommended := variants[app.RecommendedVariant(distro)]
+			if ok != (recommended.Channel == "ryoku") {
+				t.Errorf("%s on %s recommends %v", app.ID, distro, recommended)
+			}
+		}
+	}
+	// a machine without the desktop has no repository to install from
+	setReleaseFile(t, "/nonexistent")
+	for _, app := range RyokuApplications() {
+		for distro, variants := range app.Variants {
+			for _, v := range variants {
+				if v.Channel == "ryoku" {
+					t.Errorf("%s on %s offers %v without the repository", app.ID, distro, v)
+				}
 			}
 		}
 	}

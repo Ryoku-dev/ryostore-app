@@ -66,10 +66,11 @@ func (a *App) applicationDetail(gtx layout.Context, item model.Application) layo
 	}
 	a.loadMetadata(item)
 	a.updateMethodSelection(gtx, item)
+	// what was chosen on this page stays; until then the page follows what the check of
+	// what is installed found, which may still be coming in
 	selected, ok := a.variantSelection[item.ID]
 	if variants := item.Variants[a.selected]; !ok || selected < 0 || selected >= len(variants) {
-		selected = a.defaultVariant(item)
-		a.variantSelection[item.ID] = selected
+		selected = a.preferredVariant(item)
 	}
 	shown, pictures := a.enriched(item), a.appPictures(item)
 	p := product{
@@ -321,7 +322,6 @@ func (a *App) openDetail(item model.Application) {
 	if a.variantSelection == nil {
 		a.variantSelection = map[string]int{}
 	}
-	a.variantSelection[item.ID] = a.preferredVariant(item)
 	delete(a.packChosen, item.ID)
 	a.loadInstalled()
 	a.findPacks(item)

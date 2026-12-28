@@ -877,6 +877,16 @@ func (a *App) preferredVariant(item model.Application) int {
 	if selected, ok := a.variantSelection[item.ID]; ok && selected >= 0 && selected < len(item.Variants[a.selected]) && a.variantEnabled(item.Variants[a.selected][selected]) {
 		return selected
 	}
+	// what you already have stays on the source it came from, so the page offers
+	// Open and Remove for it instead of a second install
+	variants := item.Variants[a.selected]
+	if a.service != nil {
+		for _, at := range a.service.InstalledVariants(item.ID) {
+			if at >= 0 && at < len(variants) && a.variantEnabled(variants[at]) {
+				return at
+			}
+		}
+	}
 	return a.defaultVariant(item)
 }
 

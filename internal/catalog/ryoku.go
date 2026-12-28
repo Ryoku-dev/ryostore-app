@@ -13,12 +13,16 @@ import (
 // also has Ryoku's signed package repository.
 var releaseFile = "/etc/ryoku-release"
 
+// RepositoryPresent says this machine has Ryoku's signed package repository. Tests
+// set it to answer for a desktop they are not running on.
+var RepositoryPresent = func() bool {
+	_, err := os.Stat(releaseFile)
+	return err == nil
+}
+
 // ryokuRepoVariant is the app's own package from Ryoku's repository. It updates
 // with the desktop and needs no Nix.
 func ryokuRepoVariant(id string, distro model.Distro) (model.Variant, bool) {
-	if id != "ryotunes" && id != "ryoni" && id != "ryoport" {
-		return model.Variant{}, false
-	}
 	v := model.Variant{Package: id, Label: "Ryoku repository", Channel: "ryoku", Official: true, Recommended: true}
 	switch distro {
 	case model.DistroArch, model.DistroCachyOS:
@@ -30,6 +34,14 @@ func ryokuRepoVariant(id string, distro model.Distro) (model.Variant, bool) {
 	default:
 		return model.Variant{}, false
 	}
+	// only these packages are in the repository folders, and ryoni is built for
+	// Arch alone, so Fedora and Void keep Nix
+	switch {
+	case id == "ryotunes" || id == "ryoport" || id == "ryomanager":
+	case id == "ryoni" && v.Kind == model.ProviderPacman:
+	default:
+		return model.Variant{}, false
+	}
 	return v, true
 }
 
@@ -37,8 +49,7 @@ const HyperionAppsFlake = "github:Ryoku-dev/Ryoku-on-NixOS/main"
 
 func RyokuApplications() []model.Application {
 	ref := HyperionAppsFlake
-	_, err := os.Stat(releaseFile)
-	onRyoku := err == nil
+	onRyoku := RepositoryPresent()
 	entries := []struct{ id, name, summary, description string }{
 		{"ryotunes", "Ryotunes", "Your music, at home in Ryoku.", "Ryotunes 2.0 is Hyperion's native Go and Gio music player, with local and streaming libraries and the Lithic interface."},
 		{"ryomanager", "RyoManager", "See what your system is doing.", "Monitor processes and system resources."},

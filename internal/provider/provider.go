@@ -176,6 +176,9 @@ func Execute(ctx context.Context, runner Runner, plan Plan) (string, error) {
 	return output.String(), nil
 }
 
+// removalCheckLimit is how long the check gets for an answer, a test shortens it.
+var removalCheckLimit = 60 * time.Second
+
 // CheckRemoval asks dnf what removing name would take along, before anything can ask
 // for a password: dnf5 answers this with no password and changes nothing, and ends 1
 // saying "Operation aborted by the user". pacman and xbps refuse such a removal
@@ -186,7 +189,7 @@ func CheckRemoval(ctx context.Context, name string, tell func(string)) error {
 	if strings.HasPrefix(name, "-") {
 		return UncheckedRemovalError{} // dnf5 knows no "--", so it would read the name as an option
 	}
-	check, cancel := context.WithTimeout(ctx, 60*time.Second)
+	check, cancel := context.WithTimeout(ctx, removalCheckLimit)
 	defer cancel()
 	// a plan and a failure look the same here: only the answer counts, and it must be
 	// in English for the words below to be found
@@ -194,12 +197,15 @@ func CheckRemoval(ctx context.Context, name string, tell func(string)) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
+	if check.Err() != nil {
+		return UncheckedRemovalError{} // the check ran out on its own: what it printed is not an answer
+	}
 	raw := string(out)
 	if strings.Contains(strings.ToLower(raw), "no packages to remove") {
 		return nil // the package is not there, so there is nothing to weigh
 	}
-	names, planned := dnfDependents(raw)
-	if !planned {
+	names, whole, listed := dnfDependents(raw)
+	if !whole || listed && len(names) == 0 {
 		return UncheckedRemovalError{}
 	}
 	if len(names) == 0 {
@@ -212,19 +218,27 @@ func CheckRemoval(ctx context.Context, name string, tell func(string)) error {
 }
 
 // dnfDependents reads the names under "Removing dependent packages:" up to the
-// next line that does not start with a space. planned says the answer held a
-// transaction at all: without one the Store may not guess.
-func dnfDependents(raw string) (names []string, planned bool) {
+// next line that does not start with a space. whole says the answer reached its end:
+// dnf5 5.4.1 signs a finished one with a summary and the abort under it, so an answer
+// that stops at a row is a plan it never finished, and the Store may not guess from it.
+// listed says the dependent heading was there, which makes a list with no name read
+// under it a broken answer rather than an empty one.
+func dnfDependents(raw string) (names []string, whole, listed bool) {
 	lines := strings.Split(raw, "\n")
+	ends := 0 // 1: "Removing:", 2: its summary, 3: the abort after the summary
 	for i, line := range lines {
 		head := strings.TrimSpace(line)
-		if !planned {
-			planned = head == "Removing:"
-			continue
+		if ends == 0 && head == "Removing:" {
+			ends = 1
+		} else if ends >= 1 && ends < 3 && strings.HasPrefix(head, "Transaction Summary") {
+			ends = 2
+		} else if ends == 2 && strings.HasPrefix(head, "Operation aborted") {
+			ends = 3
 		}
 		if head != "Removing dependent packages:" {
 			continue
 		}
+		listed = true
 		for _, entry := range lines[i+1:] {
 			if !strings.HasPrefix(entry, " ") {
 				break
@@ -233,9 +247,8 @@ func dnfDependents(raw string) (names []string, planned bool) {
 				names = append(names, fields[0])
 			}
 		}
-		return names, true
 	}
-	return nil, planned
+	return names, ends == 3, listed
 }
 
 func localHelper(name string) (string, error) {

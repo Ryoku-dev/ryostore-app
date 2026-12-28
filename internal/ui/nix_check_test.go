@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -110,5 +111,68 @@ func TestAFailedQuestionKeepsWhatWasKnown(t *testing.T) {
 	_, blind := m.page(t, "ryoku:ryotunes")
 	if blind.live("Install") || !blind.live("Remove") {
 		t.Fatalf("a failed question undid what was known: %s", blind.labels())
+	}
+}
+
+// getGoesToThePage presses Get on the app's card: with Nix silent the card must not ask to
+// install, because only the page says that the store could not check.
+func getGoesToThePage(t *testing.T, m *ryokuMachine, id string) {
+	t.Helper()
+	w := cardOf(t, m)
+	w.pressLive(t, "Get")
+	w.frames()
+	if m.a.asking.Dialog.Open || len(m.a.jobs) != 0 || m.a.selectedID != id {
+		t.Fatalf("the card asks to install beside a Nix that did not answer: %s", w.labels())
+	}
+}
+
+func TestTheCardGoesToThePageWhenNixFailedInTheScan(t *testing.T) {
+	m, item := nixHeld(t)
+	m.nixStops(t, "fail")
+	m.scan(t)
+	getGoesToThePage(t, m, item.ID)
+}
+
+// A Nix that hangs uses up the scan's time, so most apps were never asked about.
+func TestTheCardGoesToThePageWhenTheScanRanOut(t *testing.T) {
+	m, item := nixHeld(t)
+	m.nixStops(t, "hang")
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	m.a.installed = m.a.service.ScanInstalled(ctx, m.a.host.Distro)
+	m.a.refreshVisibleInstalledIDs()
+	getGoesToThePage(t, m, item.ID)
+}
+
+// What was removed through the store is gone, also when Nix does not answer afterwards.
+func TestARemovedAppIsGoneWhenNixIsSilentAfterwards(t *testing.T) {
+	for _, held := range []string{"nix", "pacman"} {
+		t.Run(held, func(t *testing.T) {
+			m, item := nixHeld(t)
+			if held == "pacman" {
+				m.take(m.own, "ryotunes")
+				m.put(m.holds, "ryotunes")
+			}
+			_, w := m.page(t, item.ID)
+			m.nixStops(t, "fail")
+			m.agree(t, w, "Remove")
+			m.rest(t, item.ID)
+			w.frames()
+			if w.live("Remove") || w.live("Open") || !w.live("Install") || !strings.Contains(w.labels(), unasked) {
+				t.Errorf("removed a moment ago, and the page says: %s", w.labels())
+			}
+		})
+	}
+}
+
+// The line is about a second copy, so it has no place where Nix itself is chosen.
+func TestTheLineStaysOffTheNixSource(t *testing.T) {
+	m := ryokuHost(t, model.DistroArch, true)
+	m.nixStops(t, "fail")
+	item, w := m.pageAt(t, "ryoku:ryotunes", 3000)
+	w.pressLive(t, "Nixpkgs")
+	w.frames()
+	if m.shown(t, item) != m.at(t, item, model.ProviderNixProfile) || strings.Contains(w.labels(), unasked) {
+		t.Errorf("with Nix chosen the page says: %s", w.labels())
 	}
 }

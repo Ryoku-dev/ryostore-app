@@ -158,6 +158,12 @@ func (s *Service) Execute(ctx context.Context, plan provider.Plan) (string, erro
 	if err == nil && ctx.Err() == nil && couldTell && !there && plan.Operation == provider.Install {
 		err = provider.NotInstalled(plan.Variant.Package)
 	}
+	if err == nil && plan.Operation == provider.Remove {
+		// gone: only the check that follows says what is left
+		s.mu.Lock()
+		delete(s.cache, plan.AppID)
+		s.mu.Unlock()
+	}
 	if count && err == nil && there && ctx.Err() == nil {
 		installcounts.Record("apps", name)
 	}
@@ -228,12 +234,13 @@ func question(ctx context.Context, backend provider.Backend, v model.Variant) (b
 	return backend.Installed(ctx, v), nil
 }
 
-// NixUnknown says the last check of this application never heard from the Nix profile, so
-// what Nix holds of it is not known.
+// NixUnknown says the last check of this application never heard from the Nix profile, or
+// that there was no check yet, so what Nix holds of it is not known.
 func (s *Service) NixUnknown(appID string) bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.blind[appID]
+	blind, asked := s.blind[appID]
+	return blind || !asked
 }
 
 func (s *Service) ScanInstalled(ctx context.Context, distro model.Distro) []Installed {

@@ -90,11 +90,17 @@ func jobFailure(j *job) (sentence string, quiet, shown bool) {
 		return i18n.T("The download failed. Check your internet connection, then try again."), false, true
 	case strings.Contains(hay, "request dismissed") && windowStopped(pastWindow):
 		if changedBefore(upToWindow) {
+			if j.verb == "update" {
+				return i18n.Tf("You closed the password window, so %s was not updated. Parts it needs may already be on this computer.", j.name), true, true
+			}
 			return i18n.Tf("You closed the password window, so %s was not installed. Parts it needs may already be on this computer.", j.name), true, true
 		}
 		return i18n.T("You closed the password window. Nothing was changed."), true, true
 	case strings.Contains(hay, "not authorized") && strings.Contains(hay, "error executing command as another user") && windowStopped(pastWindow):
 		if changedBefore(upToWindow) {
+			if j.verb == "update" {
+				return i18n.Tf("The password was not accepted or the window was closed, so %s was not updated. Parts it needs may already be on this computer.", j.name), false, true
+			}
 			return i18n.Tf("The password was not accepted or the window was closed, so %s was not installed. Parts it needs may already be on this computer.", j.name), false, true
 		}
 		return i18n.T("The password was not accepted or the window was closed. Nothing was changed. Try again when you are ready."), false, true

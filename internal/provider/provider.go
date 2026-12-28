@@ -113,7 +113,8 @@ type ExecRunner struct{}
 // CommandEnv is the environment for a package manager: the person's own, minus the
 // variables that choose the manager's language, with English on. The Store reads the
 // answer to name a cause (internal/ui/failure.go), so a Spanish system hides every
-// one of them. UTF-8 keeps a name with accents whole.
+// one of them. UTF-8 keeps a name with accents whole. Flatpak keeps its own
+// language instead, see Run.
 //
 // The Store's own process is left alone on purpose: its words stay in the person's
 // language, so this is never paired with os.Setenv.
@@ -129,6 +130,10 @@ func CommandEnv() []string {
 }
 
 func (ExecRunner) Run(ctx context.Context, step Step) ([]byte, error) {
+	// Flatpak reads these same variables to choose the translations it downloads, so
+	// English on took every language for one app: 84 instead of 1, hundreds of MB.
+	// Nothing here reads the words of an install or an update answer.
+	ownLanguage := filepath.Base(step.Executable) == "flatpak"
 	name := step.Executable
 	args := append([]string(nil), step.Args...)
 	if name == "ryostore-portable" {
@@ -153,7 +158,9 @@ func (ExecRunner) Run(ctx context.Context, step Step) ([]byte, error) {
 		name = "pkexec"
 	}
 	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Env = CommandEnv()
+	if !ownLanguage {
+		cmd.Env = CommandEnv()
+	}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return out, fmt.Errorf("%s: %w", step.Title, err)

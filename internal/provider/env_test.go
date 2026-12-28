@@ -102,3 +102,62 @@ func TestCommandEnvKeepsTheRestOfTheEnvironment(t *testing.T) {
 		t.Fatalf("the rest of the environment must stand:\n%s", joined)
 	}
 }
+
+// envOf runs one step against a stand-in that writes down the variables deciding
+// the language it answers in, and returns what it wrote.
+func envOf(t *testing.T, step Step) string {
+	t.Helper()
+	dir := fakeBin(t, map[string]string{
+		step.Executable: envAsks,
+		"pkexec":        `exec "$@"`,
+	})
+	if _, err := (ExecRunner{}).Run(context.Background(), step); err != nil {
+		t.Fatalf("%s: %v", step.Title, err)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "env-calls"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
+// Flatpak reads the same variables to choose the translations it downloads, so
+// English on made one app take every language: 84 instead of 1, hundreds of MB.
+// Nothing reads the words of an install or an update, so it keeps its own.
+func TestExecRunnerLeavesFlatpakItsLanguage(t *testing.T) {
+	t.Setenv("LANG", "es_ES.UTF-8")
+	t.Setenv("LC_ALL", "es_ES.UTF-8")
+	t.Setenv("LANGUAGE", "es:en")
+	for _, elevated := range []bool{false, true} {
+		got := envOf(t, Step{
+			Title: "Install Mines", Executable: "flatpak",
+			Args: []string{"install", "--user", "-y", "org.gnome.Mines"}, Elevated: elevated,
+		})
+		for _, want := range []string{"LANG=es_ES.UTF-8\n", "LC_ALL=es_ES.UTF-8\n", "LANGUAGE=set\n"} {
+			if !strings.Contains(got, want) {
+				t.Fatalf("elevated=%v: flatpak must see %q, calls:\n%s", elevated, want, got)
+			}
+		}
+		if strings.Contains(got, "C.UTF-8") {
+			t.Fatalf("elevated=%v: flatpak must not be forced to English:\n%s", elevated, got)
+		}
+	}
+}
+
+// The others are read for their words, so they answer in English still.
+func TestExecRunnerRunsTheOthersInEnglish(t *testing.T) {
+	t.Setenv("LANG", "es_ES.UTF-8")
+	t.Setenv("LC_ALL", "es_ES.UTF-8")
+	t.Setenv("LANGUAGE", "es:en")
+	for _, name := range []string{"pacman", "dnf", "xbps-install"} {
+		got := envOf(t, Step{Title: "Install cowsay", Executable: name, Args: []string{"-S", "cowsay"}})
+		for _, want := range []string{"LANG=C.UTF-8\n", "LC_ALL=C.UTF-8\n", "LANGUAGE=\n"} {
+			if !strings.Contains(got, want) {
+				t.Fatalf("%s must see %q, calls:\n%s", name, want, got)
+			}
+		}
+		if strings.Contains(got, "LANGUAGE=set") {
+			t.Fatalf("%s must lose LANGUAGE:\n%s", name, got)
+		}
+	}
+}

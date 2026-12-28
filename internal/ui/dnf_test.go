@@ -85,6 +85,37 @@ func TestBrowseNotesFedoraWhenItFoundOtherThings(t *testing.T) {
 	}
 }
 
+// The search above every page says it too, alone or below what it did find.
+func TestTheMainSearchSaysWhenFedoraPackagesCannotBeRead(t *testing.T) {
+	for query, sources := range map[string]*state.SourceChoices{
+		"ripgrep": {Tools: true},
+		"blender": {Apps: true, Flatpak: true, Tools: true},
+	} {
+		a, w := unreadFixture(t, "dnf", 0)
+		a.state.Data.Sources = sources
+		a.query.SetText(query)
+		waitFor(t, w, "sudo dnf install "+query)
+		if said := w.labels(); strings.Contains(said, "Nothing found for") {
+			t.Errorf("%s: the search says it is not to be had: %s", query, said)
+		}
+	}
+	a, w := unreadFixture(t, "dnf", 170)
+	a.query.SetText("ripgrep")
+	waitFor(t, w, "Nothing found for")
+	if said := w.labels(); strings.Contains(said, "Fedora") {
+		t.Errorf("a dnf that can be read was called one that cannot: %s", said)
+	}
+}
+
+// A page that knows no package name still says it, with the tool's own name.
+func TestAToolPageWithoutPackageNamesDoesNotCrash(t *testing.T) {
+	a, w := unreadFixture(t, "dnf", 0)
+	a.navigate(viewBrowse)
+	a.tools.page = &toolPage{name: "ripgrep", dnfUnread: true}
+	a.selectedID = toolPrefix + "ripgrep"
+	waitFor(t, w, "sudo dnf install ripgrep")
+}
+
 // A tool's page says the same in place of its own untrue sentence, for its package.
 func TestToolPageSaysWhenFedoraPackagesCannotBeRead(t *testing.T) {
 	a, w := unreadFixture(t, "dnf", 0)

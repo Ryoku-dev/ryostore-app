@@ -411,7 +411,7 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 		act("install", i18n.T("Install"), true, false, nil)
 		why := i18n.T("None of the package managers on this computer has it. Its project says how to get it.")
 		if shown.dnfUnread {
-			why = dnfNote(choose(len(shown.names) > 0, shown.names[0], shown.name))
+			why = dnfNote(append(slices.Clone(shown.names), shown.name)[0]) // the package's name, else the tool's
 		}
 		say(choose(shown.err != "", shown.err, why), colors.subtle)
 	case job != nil:

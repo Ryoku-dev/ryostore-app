@@ -203,6 +203,9 @@ func (a *App) searchPage(gtx layout.Context) layout.Dimensions {
 		} else if !a.sourceChoices().Customisations {
 			hint += " " + i18n.T("Desktop items are turned off in Settings, so they were not searched.")
 		}
+		if found.dnfUnread {
+			return a.empty(gtx, "“"+text+"”", dnfNote(dnfWord(text)))
+		}
 		return a.empty(gtx, i18n.Tf("Nothing found for “%s”", text), hint)
 	}
 	wide := tileColumns(gtx)
@@ -256,6 +259,11 @@ func (a *App) searchPage(gtx layout.Context) layout.Dimensions {
 				return a.creatorLine(gtx, found.creators[i])
 			})
 		}
+	}
+	if found.dnfUnread && !waiting {
+		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Top: 14, Bottom: 14}.Layout(gtx, label(a.theme, 13, dnfNote(dnfWord(text)), colors.subtle).Layout)
+		})
 	}
 	a.searchList.Axis = layout.Vertical
 	return a.scrollList(gtx, &a.searchList, len(rows), func(gtx layout.Context, i int) layout.Dimensions {

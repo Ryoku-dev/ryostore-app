@@ -227,8 +227,7 @@ func (t *toolsState) settle(results []gpk.Result) {
 			results[i].Installed = here
 			continue
 		}
-		other, known := t.installed[r.Name]
-		if here || other || known && r.Source != nixSource {
+		if _, known := t.installed[r.Name]; here || known && r.Source != nixSource {
 			results[i].Installed = here
 		}
 	}

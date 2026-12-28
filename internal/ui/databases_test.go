@@ -198,3 +198,28 @@ func TestANpmPackageFollowsGpksOwnLists(t *testing.T) {
 		t.Errorf("removed outside: %+v", got)
 	}
 }
+
+// The system's package of a name says nothing about the one from Nixpkgs: the
+// Store's own record alone marks that row, whether the other was asked for by
+// hand or came in as a dependency.
+func TestASystemPackageLeavesNixpkgsMarkAlone(t *testing.T) {
+	for _, here := range []bool{true, false} {
+		tools := toolsState{
+			installed: map[string]bool{"ffmpeg": here, "pacman/ffmpeg": here},
+			whole:     map[string]bool{"pacman": true},
+		}
+		rows := []gpk.Result{
+			{Name: "ffmpeg", Source: nixSource, Installed: true},
+			{Name: "ffmpeg", Source: nixSource},
+			{Name: "ffmpeg", Source: "pacman", Installed: !here},
+			{Name: "ffmpeg", Source: "pip", Installed: true},
+		}
+		tools.settle(rows)
+		if !rows[0].Installed || rows[1].Installed {
+			t.Errorf("with the system's ffmpeg %v, Nixpkgs' marks became %v and %v", here, rows[0].Installed, rows[1].Installed)
+		}
+		if rows[2].Installed != here || rows[3].Installed {
+			t.Errorf("with the system's ffmpeg %v, pacman says %v and pip %v", here, rows[2].Installed, rows[3].Installed)
+		}
+	}
+}

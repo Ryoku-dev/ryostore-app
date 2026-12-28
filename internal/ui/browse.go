@@ -483,7 +483,10 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 			return button(press, i18n.T("Show everything"), true).Layout(gtx)
 		}))
 	default:
-		rows = append(rows, a.nothing(i18n.Tf("Nothing found for “%s”", strings.TrimSpace(a.tools.search.Text())), i18n.T("Try a shorter word, or a word for what it should do.")))
+		// with dnf unread, nothing found only says the Store could not look
+		if !found.dnfUnread {
+			rows = append(rows, a.nothing(i18n.Tf("Nothing found for “%s”", strings.TrimSpace(a.tools.search.Text())), i18n.T("Try a shorter word, or a word for what it should do.")))
+		}
 		a.browseNotes(q, found, quiet)
 	}
 	return rows, grid
@@ -497,6 +500,9 @@ func (a *App) browseNotes(q string, found programs, say func(text, action string
 	a.mu.RLock()
 	answer := a.tools.answer
 	a.mu.RUnlock()
+	if found.dnfUnread {
+		say(dnfNote(dnfWord(q)), "", nil)
+	}
 	switch {
 	case a.sourceChoices().Tools && !a.packagesOn():
 		say(i18n.T("Your system's own packages were not searched: GlazePKG is not installed."), "", nil)

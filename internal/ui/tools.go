@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 
@@ -111,6 +112,27 @@ func toolsColumn(gtx layout.Context, maxW unit.Dp, content layout.Widget) layout
 // silent says which managers gave no answer.
 func silent(managers []string) string {
 	return fmt.Sprintf(choose(len(managers) == 1, i18n.T("%s did not answer, so what it has is missing here."), i18n.T("%s did not answer, so what they have is missing here.")), strings.Join(managers, ", "))
+}
+
+// dnfNote is what to say where the Store would otherwise claim a package does not
+// exist: the search could not look through Fedora's own packages at all. name is
+// what to type after "sudo dnf install".
+func dnfNote(name string) string {
+	return i18n.Tf("The Store cannot look through Fedora's own packages yet. Apps from Flathub work. For the rest, use a terminal: sudo dnf install %s", name)
+}
+
+// dnfWord is the typed word when dnf could take it as it stands, else a stand-in:
+// one word of letters, digits and . _ + -, and not one that starts as an option.
+func dnfWord(q string) string {
+	if q == "" || strings.HasPrefix(q, "-") {
+		return i18n.T("NAME")
+	}
+	for _, r := range q {
+		if !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune("._+-", r) {
+			return i18n.T("NAME")
+		}
+	}
+	return q
 }
 
 // shelfRows is how many rows of a shelf are shown before "See all".

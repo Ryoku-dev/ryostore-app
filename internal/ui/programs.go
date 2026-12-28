@@ -30,7 +30,8 @@ type programs struct {
 	from  map[string][]gpk.Result // the packages that are one of the apps, by its ID
 	// how well the best of each answers the words
 	appScore, toolScore int
-	needNix             int // found in Nixpkgs, but Nix is not installed
+	needNix             int  // found in Nixpkgs, but Nix is not installed
+	dnfUnread           bool // dnf is here and could not be read, so nothing found is no answer
 }
 
 // scoreRank is how close a name comes to the words: 0 is the name itself, 3 is
@@ -211,7 +212,7 @@ func (a *App) programs(text string) programs {
 	if key == a.programsFor {
 		return a.programsFound
 	}
-	out := programs{q: q, from: map[string][]gpk.Result{}}
+	out := programs{q: q, from: map[string][]gpk.Result{}, dnfUnread: answer.query == q && answer.found.DnfUnread}
 	words := catalog.QueryWords(q)
 	groups := map[string]*toolGroup{}
 	var order []*toolGroup

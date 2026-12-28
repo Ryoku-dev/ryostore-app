@@ -39,10 +39,14 @@ type Result struct {
 }
 
 // Found is the answer to a search. Unreachable are the managers that gave none,
-// so a short list is not read as the whole truth.
+// so a short list is not read as the whole truth. DnfUnread is true when dnf is
+// here and answered with no packages at all, which a Fedora system never is: the
+// gpk behind it cannot read dnf5, so its silence says nothing about the distro's
+// own packages.
 type Found struct {
 	Results     []Result
 	Unreachable []string
+	DnfUnread   bool
 }
 
 type Detail struct {
@@ -229,13 +233,15 @@ func withTwins(results []Result, managers []string) []Result {
 }
 
 // managerNames are the managers to search: the system's, then the languages'.
-// Flatpak and Nix are left out, for the Store has those itself.
-func (c *Client) managerNames(ctx context.Context) (names [2][]string, err error) {
+// Flatpak and Nix are left out, for the Store has those itself. dnfUnread is
+// read off the count alone, never off the distribution or gpk's version.
+func (c *Client) managerNames(ctx context.Context) (names [2][]string, dnfUnread bool, err error) {
 	list, err := c.Managers(ctx)
 	if err != nil {
-		return names, err
+		return names, false, err
 	}
 	for _, m := range list {
+		dnfUnread = dnfUnread || m.Name == "dnf" && m.Count == 0
 		switch {
 		case m.Name == "flatpak" || m.Name == "nix":
 		case Registry(m.Name):
@@ -244,7 +250,7 @@ func (c *Client) managerNames(ctx context.Context) (names [2][]string, err error
 			names[0] = append(names[0], m.Name)
 		}
 	}
-	return names, nil
+	return names, dnfUnread, nil
 }
 
 // Search asks every manager at once. The languages are asked apart, for npm
@@ -255,7 +261,7 @@ func (c *Client) Search(ctx context.Context, query string, limit int) (Found, er
 	if query == "" {
 		return Found{}, nil
 	}
-	managers, err := c.managerNames(ctx)
+	managers, dnfUnread, err := c.managerNames(ctx)
 	if err != nil {
 		return Found{}, err
 	}
@@ -286,7 +292,7 @@ func (c *Client) Search(ctx context.Context, query string, limit int) (Found, er
 		}
 		parts[1].Unreachable = managers[1]
 	}
-	found := Found{Results: append(parts[0].Results, withTwins(parts[1].Results, managers[1])...), Unreachable: append(parts[0].Unreachable, parts[1].Unreachable...)}
+	found := Found{Results: append(parts[0].Results, withTwins(parts[1].Results, managers[1])...), Unreachable: append(parts[0].Unreachable, parts[1].Unreachable...), DnfUnread: dnfUnread}
 	c.mu.Lock()
 	if c.searches == nil || len(c.searches) > 64 {
 		c.searches = map[string]searchCache{}

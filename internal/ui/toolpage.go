@@ -41,7 +41,10 @@ type toolPage struct {
 	chosen  int
 	looking bool
 	err     string
-	details map[string]gpk.Detail
+	// dnfUnread is true when the managers were asked and dnf could not be read, so
+	// an empty answer does not say the package is nowhere to be had.
+	dnfUnread bool
+	details   map[string]gpk.Detail
 
 	repo    readme.Repo
 	known   bool // repo is one
@@ -127,11 +130,13 @@ func (a *App) findTool(page *toolPage) {
 	}
 	var found []gpk.Result
 	var failed error
+	var unread bool
 	for _, name := range page.names {
 		answer, err := a.tools.client.Search(context.Background(), name, 60)
 		if err != nil {
 			failed = err
 		}
+		unread = unread || answer.DnfUnread
 		for _, r := range answer.Results {
 			if r.Name == name {
 				found = append(found, r)
@@ -143,6 +148,7 @@ func (a *App) findTool(page *toolPage) {
 	a.mu.Lock()
 	a.tools.settle(found)
 	page.looking, page.found = false, found
+	page.dnfUnread = unread
 	if page.pick == nil {
 		page.pick = pickOf(found)
 	}
@@ -403,7 +409,11 @@ func (a *App) toolBuy(gtx layout.Context, page *toolPage, shown toolPage) layout
 		act("install", i18n.T("Looking for it…"), true, false, nil)
 	case !found:
 		act("install", i18n.T("Install"), true, false, nil)
-		say(choose(shown.err != "", shown.err, i18n.T("None of the package managers on this computer has it. Its project says how to get it.")), colors.subtle)
+		why := i18n.T("None of the package managers on this computer has it. Its project says how to get it.")
+		if shown.dnfUnread {
+			why = dnfNote(choose(len(shown.names) > 0, shown.names[0], shown.name))
+		}
+		say(choose(shown.err != "", shown.err, why), colors.subtle)
 	case job != nil:
 		add(func(gtx layout.Context) layout.Dimensions { return a.jobNote(gtx, job) })
 	case a.packageHere(r):

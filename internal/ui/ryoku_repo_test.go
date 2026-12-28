@@ -519,7 +519,7 @@ func TestTheRepositoryComesFirstAndNixStaysAChoice(t *testing.T) {
 		t.Errorf("the page opens on variant %d, want the repository at %d", got, repo)
 	}
 	said := w.labels()
-	for _, words := range []string{"Native repository", "Nixpkgs"} {
+	for _, words := range []string{"Ryoku's repository", "Nixpkgs"} {
 		if !strings.Contains(said, words) {
 			t.Errorf("the page does not name %q among its sources: %s", words, said)
 		}
@@ -534,9 +534,39 @@ func TestTheRepositoryComesFirstAndNixStaysAChoice(t *testing.T) {
 		t.Errorf("the Nix choice ran:\n%s", got)
 	}
 	// and back to the repository, which the page offers again
-	w.pressLive(t, "Native repository")
+	w.pressLive(t, "Ryoku's repository")
 	if got := m.shown(t, item); got != repo {
 		t.Errorf("choosing the repository left the page on variant %d", got)
+	}
+}
+
+// The card of Ryoku's own package keeps one translated title on every system, and no
+// page of a Ryoku app shows the package manager's own label.
+func TestTheRepositoryCardIsNamedForRyokuEverywhere(t *testing.T) {
+	m := ryokuHost(t, model.DistroArch, true)
+	for _, distro := range []model.Distro{model.DistroArch, model.DistroFedora, model.DistroVoid} {
+		t.Run(string(distro), func(t *testing.T) {
+			m.on(t, distro)
+			_, w := m.pageAt(t, "ryoku:ryotunes", 3000)
+			page := w.labels()
+			m.put(m.holds, "ryotunes")
+			m.scan(t)
+			m.a.navigate(viewInstalled)
+			installed := newStoreWindow(m.a, pageSize)
+			installed.frames()
+			library := installed.labels()
+			if !strings.Contains(page, "Ryoku's repository") {
+				t.Errorf("the page does not name Ryoku's repository: %s", page)
+			}
+			if !strings.Contains(library, "Ryoku's repository · Installed") {
+				t.Errorf("the installed row does not name Ryoku's repository: %s", library)
+			}
+			for _, own := range []string{"Native repository", "Fedora repository", "Void repository"} {
+				if strings.Contains(page, own) || strings.Contains(library, own) {
+					t.Errorf("the manager's own label %q is still shown\npage: %s\ninstalled: %s", own, page, library)
+				}
+			}
+		})
 	}
 }
 

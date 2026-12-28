@@ -9,6 +9,8 @@ import (
 
 	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 
+	"gioui.org/io/pointer"
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -229,4 +231,52 @@ func (a *App) footerStatus() (string, color.NRGBA) {
 		return a.status, colors.bad
 	}
 	return "", colors.dim
+}
+
+// quietStatus is the bottom line for a catalogue source that is not answering: the
+// sentence, or its whole reason once See why has opened it, always in the quiet ink.
+func (a *App) quietStatus() (string, color.NRGBA) {
+	if a.silent.source == "" {
+		return "", colors.dim
+	}
+	if a.silent.open {
+		return a.silent.reason, colors.subtle
+	}
+	return i18n.Tf("%s is not answering right now; it will be tried again when you open Apps & tools.", a.silent.source), colors.subtle
+}
+
+// silentLine draws that status with See why pressed on the same line; the reason sits in
+// the semantic label even when three lines clip it.
+func (a *App) silentLine(gtx layout.Context, inset unit.Dp) layout.Dimensions {
+	text, ink := a.quietStatus()
+	if text == "" {
+		return layout.Dimensions{}
+	}
+	click := a.desktopClickable("quiet:" + a.silent.source)
+	if click.Clicked(gtx) {
+		a.silent.open = !a.silent.open
+		gtx.Execute(op.InvalidateCmd{})
+	}
+	line := label(a.theme, 12, text, ink)
+	line.MaxLines = 3 // a reason nobody can read to its end is no reason
+	see := label(a.theme, 12, i18n.T("See why"), colors.subtle)
+	if lit(gtx, click) {
+		see.Color = colors.accent
+	}
+	see.MaxLines = 1
+	return layout.Inset{Left: inset, Right: inset, Bottom: 6}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		// See why keeps to the lower right corner, so it stays under the pointer that pressed it
+		return layout.Flex{Alignment: layout.End}.Layout(gtx,
+			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+				return layout.Inset{Right: 8}.Layout(gtx, line.Layout)
+			}),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					semantic.LabelOp(i18n.T("See why")).Add(gtx.Ops)
+					pointer.CursorPointer.Add(gtx.Ops)
+					return see.Layout(gtx)
+				})
+			}),
+		)
+	})
 }

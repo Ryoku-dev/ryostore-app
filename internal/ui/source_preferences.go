@@ -108,6 +108,9 @@ func (a *App) saveSourceChoices(next state.SourceChoices) bool {
 		return false
 	}
 	a.status, a.statusBad = i18n.T("Marketplace preferences saved."), false
+	if (a.silent.source == "Flathub" && !next.Flatpak) || (a.silent.source == "Nixpkgs" && !next.Nix) {
+		a.silent = silentSource{} // its source was switched off, so its line goes
+	}
 	a.invalidateDiscoverCache()
 	a.refreshVisibleInstalledIDs()
 	a.promoIndex, a.promoFrom = 0, 0

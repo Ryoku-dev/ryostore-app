@@ -68,6 +68,15 @@ type metadataResult struct {
 	err   error
 }
 
+// silentSource is the quiet line at the bottom of the window: which catalogue
+// source stopped answering, its whole reason, and whether the line is opened
+// on that reason.
+type silentSource struct {
+	source string
+	reason string
+	open   bool
+}
+
 type catalogResult struct {
 	source string
 	total  int
@@ -261,6 +270,7 @@ type App struct {
 	scanAgain            bool
 	status               string
 	statusBad            bool
+	silent               silentSource // quiet bottom line: a catalogue source that is not answering
 	catalogLoading       bool
 	catalogPending       int
 	catalogEpoch         uint64
@@ -553,10 +563,14 @@ catalogue:
 					delete(a.softwareStarted, model.ProviderNixProfile)
 				}
 				if !hidden {
-					a.status = i18n.Tf("%s is not answering right now; it will be tried again when you open Apps & tools. (%s)", result.source, shortError(result.err))
-					a.statusBad = true
+					// the person did nothing here, so this stays one quiet line and
+					// only the technical reason hides behind See why
+					a.silent = silentSource{source: result.source, reason: errorText(result.err)}
 				}
 				continue
+			}
+			if !result.more && a.silent.source == result.source {
+				a.silent = silentSource{} // the line's own source answered
 			}
 			a.catalogEpoch++
 			a.invalidateDiscoverCache()
@@ -681,11 +695,10 @@ func (a *App) framedSheet(gtx layout.Context) layout.Dimensions {
 				return layout.Inset{Left: inset, Right: inset}.Layout(gtx, a.jobStrip)
 			}),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				if !a.catalogLoading && !a.scanBusy && !(a.statusBad && a.status != "") {
-					return layout.Dimensions{}
+				if status, colour := a.footerStatus(); status != "" {
+					return layout.Inset{Left: inset, Right: inset, Bottom: 6}.Layout(gtx, label(a.theme, 12, status, colour).Layout)
 				}
-				status, colour := a.footerStatus()
-				return layout.Inset{Left: inset, Right: inset, Bottom: 6}.Layout(gtx, label(a.theme, 12, status, colour).Layout)
+				return a.silentLine(gtx, inset)
 			}),
 		)
 	})
@@ -1251,19 +1264,4 @@ func errorText(err error) string {
 		return ""
 	}
 	return err.Error()
-}
-
-// shortError keeps the cause of a failed request to one short phrase.
-func shortError(err error) string {
-	text := err.Error()
-	switch {
-	case strings.Contains(text, "deadline exceeded"), strings.Contains(text, "Timeout"):
-		return i18n.T("timed out")
-	case strings.Contains(text, "no such host"), strings.Contains(text, "network is unreachable"):
-		return i18n.T("offline")
-	}
-	if len(text) > 80 {
-		text = text[:80] + "…"
-	}
-	return text
 }

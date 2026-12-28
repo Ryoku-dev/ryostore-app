@@ -38,6 +38,15 @@ func methodName(kind model.ProviderKind) string {
 	}
 }
 
+// variantName names the source of a variant. Ryoku's own repository keeps one
+// translated title on every system, not the manager's untranslated label.
+func variantName(variant model.Variant) string {
+	if variant.Official && variant.Channel == "ryoku" {
+		return i18n.T("Ryoku's repository")
+	}
+	return methodName(variant.Kind)
+}
+
 func methodDescription(kind model.ProviderKind) string {
 	switch kind {
 	case model.ProviderNixFlake:
@@ -159,7 +168,7 @@ func (a *App) updateMethodSelection(gtx layout.Context, item model.Application) 
 
 func (a *App) methodOption(gtx layout.Context, item model.Application, index int, selected bool) layout.Dimensions {
 	variant := item.Variants[a.selected][index]
-	name, detail := methodName(variant.Kind), methodDescription(variant.Kind)
+	name, detail := variantName(variant), methodDescription(variant.Kind)
 	if catalog.CommunityVariant(variant) {
 		name = i18n.T("Upstream Nix flake")
 		detail = i18n.T("Install directly from the developer’s flake into your user Nix profile.")

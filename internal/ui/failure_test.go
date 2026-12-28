@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"gioui.org/io/input"
+
 	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
@@ -452,4 +454,202 @@ func TestFailureSentencesOnThePages(t *testing.T) {
 			}
 		}
 	})
+}
+
+// A source that does not answer wears one quiet line at the bottom of the window: once,
+// in the quiet ink, without its technical part, and with no notice over the page.
+func TestASourceThatDoesNotAnswerIsNotShouted(t *testing.T) {
+	m := ryokuHost(t, model.DistroArch, true)
+	a := m.a
+	a.catalogCh = make(chan catalogResult, 4) // the fixture is built by hand, not by New
+	before := len(a.settings.actions)
+	a.catalogCh <- catalogResult{source: "Nixpkgs", err: errors.New("query nixpkgs: exit status 1")}
+	a.consumeAsync()
+	want := "Nixpkgs is not answering right now; it will be tried again when you open Apps & tools."
+	if text, colour := a.quietStatus(); text != want || colour != colors.subtle {
+		t.Errorf("the line says %q in %v, want %q in the quiet ink", text, colour, want)
+	}
+	if len(a.settings.actions) != before {
+		t.Error("a source nobody asked about raised a notice")
+	}
+	w := newStoreWindow(a, pageSize)
+	said := w.labels()
+	if strings.Count(said, want) != 1 {
+		t.Errorf("the window wears the sentence %d times, want once: %s", strings.Count(said, want), said)
+	}
+	if strings.Contains(said, "exit status") {
+		t.Errorf("the technical part is on the line itself: %s", said)
+	}
+	if a.statusBad {
+		t.Error("a source nobody asked about turned the status red")
+	}
+}
+
+// Pressing See why opens the whole reason in place of the sentence, pressing again goes
+// back, and a new failure starts closed.
+func TestSeeWhyOpensTheWholeReason(t *testing.T) {
+	m := ryokuHost(t, model.DistroArch, true)
+	a := m.a
+	a.catalogCh = make(chan catalogResult, 4)
+	quiet := "Nixpkgs is not answering right now; it will be tried again when you open Apps & tools."
+	reason := "query nixpkgs: exit status 1"
+	a.catalogCh <- catalogResult{source: "Nixpkgs", err: errors.New(reason)}
+	a.consumeAsync()
+	w := newStoreWindow(a, pageSize)
+	if !strings.Contains(w.labels(), quiet) {
+		t.Fatalf("the line does not start as the sentence: %s", w.labels())
+	}
+	closed, _ := w.find("See why")
+	w.pressLive(t, "See why")
+	if said := w.labels(); !strings.Contains(said, reason) {
+		t.Fatalf("See why did not open the whole reason: %s", said)
+	} else if strings.Contains(said, quiet) {
+		t.Errorf("the reason came beside the sentence instead of in place of it: %s", said)
+	}
+	if opened, _ := w.find("See why"); opened != closed {
+		t.Errorf("See why moved from %v to %v under the pointer that pressed it", closed, opened)
+	}
+	if _, colour := a.quietStatus(); colour != colors.subtle {
+		t.Errorf("the opened reason stands in %v, want the quiet ink", colour)
+	}
+	w.pressLive(t, "See why")
+	if said := w.labels(); !strings.Contains(said, quiet) || strings.Contains(said, reason) {
+		t.Errorf("pressing again did not go back to the sentence: %s", said)
+	}
+	w.pressLive(t, "See why")
+	a.catalogCh <- catalogResult{source: "Nixpkgs", err: errors.New(reason)}
+	a.consumeAsync()
+	w.frames()
+	if said := w.labels(); !strings.Contains(said, quiet) {
+		t.Errorf("a new failure stayed open on its reason: %s", said)
+	}
+}
+
+// The line goes when its own source answers or is switched off in the choices; another
+// source answering leaves it.
+func TestTheQuietLineFollowsItsSource(t *testing.T) {
+	m := ryokuHost(t, model.DistroArch, true)
+	a := m.a
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	st, err := state.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.state = st // a store that can really save, so a switched-off source is not buried under a red save failure
+	a.state.Data.Sources = &state.SourceChoices{Apps: true, Nix: true, Flatpak: true}
+	a.state.Data.SourcesExplicit = true
+	a.catalogCh = make(chan catalogResult, 4)
+	a.scanCh = make(chan scanResult, 2) // an answering source starts a scan, which must land somewhere
+	quiet := "Flathub is not answering right now; it will be tried again when you open Apps & tools."
+	fail := func() {
+		a.catalogCh <- catalogResult{source: "Flathub", err: errors.New("flatpak: remote not reachable")}
+		a.consumeAsync()
+	}
+	answered := func() {
+		for range 200 {
+			a.consumeAsync()
+			if !a.scanBusy {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal("the scan started by a catalogue answer never ended")
+	}
+	fail()
+	w := newStoreWindow(a, pageSize)
+	if !strings.Contains(w.labels(), quiet) {
+		t.Fatalf("the Flathub line is not on the window: %s", w.labels())
+	}
+	a.catalogCh <- catalogResult{source: "Nixpkgs", total: 4}
+	a.consumeAsync()
+	answered()
+	w.frames()
+	if !strings.Contains(w.labels(), quiet) {
+		t.Errorf("another source answering took the line away: %s", w.labels())
+	}
+	a.catalogCh <- catalogResult{source: "Flathub", total: 2}
+	a.consumeAsync()
+	answered()
+	w.frames()
+	if strings.Contains(w.labels(), quiet) {
+		t.Errorf("Flathub answered and the line stayed: %s", w.labels())
+	}
+	fail()
+	w.frames()
+	if !strings.Contains(w.labels(), quiet) {
+		t.Fatalf("the line did not come back for a new failure: %s", w.labels())
+	}
+	next := a.sourceChoices()
+	next.Flatpak = false
+	a.saveSourceChoices(next)
+	w.frames()
+	if strings.Contains(w.labels(), quiet) {
+		t.Errorf("Flathub was switched off and the line stayed: %s", w.labels())
+	}
+}
+
+// A failure of something the person asked for keeps the red line, and it has no See why.
+func TestAnAskedForFailureStaysRed(t *testing.T) {
+	m := ryokuHost(t, model.DistroArch, true)
+	a := m.a
+	a.catalogCh = make(chan catalogResult, 4)
+	a.catalogCh <- catalogResult{source: "Nixpkgs", err: errors.New("query nixpkgs: exit status 1")}
+	a.consumeAsync()
+	a.launchApplication("Ryotunes", []string{"/nonexistent/ryotunes"})
+	text, colour := a.footerStatus()
+	if colour != colors.bad || !strings.Contains(text, "Could not open Ryotunes") {
+		t.Errorf("the asked-for failure says %q in %v, want it in red", text, colour)
+	}
+	w := newStoreWindow(a, pageSize)
+	said := w.labels()
+	if !strings.Contains(said, "Could not open Ryotunes") {
+		t.Errorf("the red line is not on the window: %s", said)
+	}
+	if strings.Contains(said, "See why") {
+		t.Errorf("the red line grew a See why: %s", said)
+	}
+	if strings.Contains(said, "not answering right now") {
+		t.Errorf("the silent source's line shows beside the red one: %s", said)
+	}
+}
+
+// At 600 wide a long reason wraps: See why keeps its room at the end of it and
+// lies inside the window, and the whole reason is still readable.
+func TestTheSilentReasonKeepsItsRoom(t *testing.T) {
+	m := ryokuHost(t, model.DistroArch, true)
+	a := m.a
+	a.catalogCh = make(chan catalogResult, 4)
+	reason := "query nixpkgs: " + strings.Repeat("x", 300)
+	a.catalogCh <- catalogResult{source: "Nixpkgs", err: errors.New(reason)}
+	a.consumeAsync()
+	w := newStoreWindow(a, image.Pt(600, 1400))
+	w.pressLive(t, "See why")
+	if !strings.Contains(w.labels(), reason) {
+		t.Fatalf("the opened line does not hold the whole reason: %s", w.labels())
+	}
+	link, ok := w.find("See why")
+	if !ok || link.Empty() {
+		t.Fatalf("See why is gone at 600 wide: %s", w.labels())
+	}
+	if link.Min.X < 0 || link.Max.X > 600 {
+		t.Errorf("See why sits at %v, outside the 600-wide window", link)
+	}
+	var text image.Rectangle
+	var walk func(input.SemanticNode, image.Rectangle)
+	walk = func(node input.SemanticNode, seen image.Rectangle) {
+		seen = seen.Intersect(node.Desc.Bounds)
+		if node.Desc.Label == reason {
+			text = seen
+		}
+		for _, child := range node.Children {
+			walk(child, seen)
+		}
+	}
+	walk(w.router.AppendSemantics(nil)[0], image.Rectangle{Max: image.Pt(600, 1400)})
+	if text.Empty() {
+		t.Fatal("the opened reason has no place on the window to be measured in")
+	}
+	if text.Max.X > link.Min.X {
+		t.Errorf("the reason runs under See why: text %v, link %v", text, link)
+	}
 }

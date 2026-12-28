@@ -171,7 +171,7 @@ func (a *App) managementRow(gtx layout.Context, entry service.Installed) layout.
 						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 								layout.Rigid(heading(a.theme, unit.Sp(16), item.Name, colors.bright).Layout),
-								layout.Rigid(label(a.theme, unit.Sp(12), methodName(variant.Kind)+" · "+choose(pendingUpdate != nil, i18n.T("Update available"), i18n.T("Installed")), colors.subtle).Layout),
+								layout.Rigid(label(a.theme, unit.Sp(12), variantName(variant)+" · "+choose(pendingUpdate != nil, i18n.T("Update available"), i18n.T("Installed")), colors.subtle).Layout),
 							)
 						}),
 					)

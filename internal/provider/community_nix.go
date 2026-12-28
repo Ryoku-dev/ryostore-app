@@ -64,6 +64,14 @@ func (b communityNixProfile) Installed(ctx context.Context, v model.Variant) boo
 	return err == nil && name != ""
 }
 
+func (b communityNixProfile) Queried(ctx context.Context, v model.Variant) (bool, error) {
+	if v.Channel != "community" {
+		return b.commandBackend.Queried(ctx, v)
+	}
+	name, _, err := readCommunityProfile(ctx, v)
+	return err == nil && name != "", err
+}
+
 func (b communityNixProfile) Plan(app model.Application, distro model.Distro, v model.Variant, op Operation) (Plan, error) {
 	plan, err := b.commandBackend.Plan(app, distro, v, op)
 	if err != nil || v.Channel != "community" {

@@ -16,13 +16,16 @@ import (
 )
 
 type commandBackend struct {
-	kind            model.ProviderKind
-	binary          string
-	available       func() bool
-	install         func(model.Variant) Step
-	remove          func(model.Variant) Step
-	update          func(model.Variant) Step
-	isInstalled     func(context.Context, model.Variant) bool
+	kind        model.ProviderKind
+	binary      string
+	available   func() bool
+	install     func(model.Variant) Step
+	remove      func(model.Variant) Step
+	update      func(model.Variant) Step
+	isInstalled func(context.Context, model.Variant) bool
+	// asked is the same question with its failure kept: "I could not tell" is not "not
+	// here", and the store offers a copy only when it knows there is none.
+	asked           func(context.Context, model.Variant) (bool, error)
 	updateAvailable func(context.Context, model.Variant) bool
 	warnings        func(Operation, model.Variant) []string
 }
@@ -42,10 +45,18 @@ func (b commandBackend) UpdateAvailable(ctx context.Context, v model.Variant) bo
 	return b.updateAvailable(ctx, v)
 }
 func (b commandBackend) Installed(ctx context.Context, v model.Variant) bool {
-	if b.isInstalled == nil {
-		return false
+	there, _ := b.Queried(ctx, v)
+	return there
+}
+
+func (b commandBackend) Queried(ctx context.Context, v model.Variant) (bool, error) {
+	switch {
+	case b.asked != nil:
+		return b.asked(ctx, v)
+	case b.isInstalled != nil:
+		return b.isInstalled(ctx, v), nil
 	}
-	return b.isInstalled(ctx, v)
+	return false, nil
 }
 func (b commandBackend) Plan(app model.Application, distro model.Distro, v model.Variant, op Operation) (Plan, error) {
 	var step Step
@@ -266,9 +277,12 @@ func NixProfile() Backend {
 			selector := nixProfileSelector(v)
 			return Step{"Update " + selector, "nix", nixArgs("profile", "upgrade", selector), false}
 		},
-		isInstalled: func(ctx context.Context, v model.Variant) bool {
+		asked: func(ctx context.Context, v model.Variant) (bool, error) {
 			out, err := exec.CommandContext(ctx, "nix", nixArgs("profile", "list", "--json")...).Output()
-			return err == nil && nixProfileContains(out, nixProfileSelector(v))
+			if err != nil {
+				return false, err
+			}
+			return nixProfileContains(out, nixProfileSelector(v)), nil
 		},
 	}}
 }

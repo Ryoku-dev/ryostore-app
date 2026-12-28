@@ -235,6 +235,11 @@ func (a *App) appBuy(gtx layout.Context, item model.Application, selected int) l
 		say(choose(variants[selected].Kind == model.ProviderNixProfile, i18n.T("This needs Nix. Install it from the store's Settings, then come back here."), i18n.T("Your computer cannot use this source yet. Choose another one below.")))
 	default:
 		act(&a.actionButton, i18n.T("Install"), true, true, func() { a.changeApp(item, selected, provider.Install) })
+		// a source that never answered is not a source that said "not here", so the page
+		// says so beside the button instead of blocking it
+		if a.service.NixUnknown(item.ID) && variants[selected].Kind != model.ProviderNixProfile {
+			say(i18n.T("The Store could not check whether you already have this from Nix."))
+		}
 	}
 	site(false)
 	if j := a.jobFor(job); j != nil && j.state == jobFailed {

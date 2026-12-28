@@ -41,12 +41,14 @@ type Service struct {
 	mu           sync.RWMutex
 	cache        map[string]map[int]bool
 	availability map[string]availabilityState
+	blind        map[string]bool // apps whose Nix question came back without an answer
 }
 
 func New(c *catalog.Catalog) *Service {
 	return &Service{
 		Catalog: c, Backends: provider.Registry(), Runner: provider.ExecRunner{},
 		cache: map[string]map[int]bool{}, availability: map[string]availabilityState{},
+		blind: map[string]bool{},
 	}
 }
 
@@ -164,7 +166,15 @@ func (s *Service) Execute(ctx context.Context, plan provider.Plan) (string, erro
 
 func (s *Service) DetectInstalled(ctx context.Context, app model.Application, distro model.Distro) (Installed, bool) {
 	variants := app.Variants[distro]
+	nix := -1
+	for i, variant := range variants {
+		if variant.Kind == model.ProviderNixProfile {
+			nix = i
+			break
+		}
+	}
 	installed := make(map[int]bool)
+	answered := make(map[int]bool)
 	first := -1
 	for i, variant := range variants {
 		if ctx.Err() != nil {
@@ -174,14 +184,29 @@ func (s *Service) DetectInstalled(ctx context.Context, app model.Application, di
 		if !ok || !s.VariantAvailable(distro, variant) {
 			continue
 		}
-		if backend.Installed(ctx, variant) {
+		there, err := question(ctx, backend, variant)
+		if err != nil {
+			continue
+		}
+		answered[i] = true
+		if there {
 			installed[i] = true
 			if first == -1 {
 				first = i
 			}
 		}
 	}
+	// a Nix worth asking that never answered leaves the store unable to say, and what an
+	// earlier answer found stays found: silence about a source is not news about it
+	blind := nix >= 0 && !answered[nix] && s.VariantAvailable(distro, variants[nix])
 	s.mu.Lock()
+	s.blind[app.ID] = blind
+	if blind && installed[nix] == false && s.cache[app.ID][nix] {
+		installed[nix] = true
+		if first == -1 || nix < first {
+			first = nix
+		}
+	}
 	if len(installed) == 0 {
 		delete(s.cache, app.ID)
 	} else {
@@ -192,6 +217,23 @@ func (s *Service) DetectInstalled(ctx context.Context, app model.Application, di
 		return Installed{}, false
 	}
 	return Installed{App: app, VariantIndex: first}, true
+}
+
+// question asks a backend what it holds, and keeps the failure of the ones that can say
+// they could not tell.
+func question(ctx context.Context, backend provider.Backend, v model.Variant) (bool, error) {
+	if q, ok := backend.(provider.Querier); ok {
+		return q.Queried(ctx, v)
+	}
+	return backend.Installed(ctx, v), nil
+}
+
+// NixUnknown says the last check of this application never heard from the Nix profile, so
+// what Nix holds of it is not known.
+func (s *Service) NixUnknown(appID string) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.blind[appID]
 }
 
 func (s *Service) ScanInstalled(ctx context.Context, distro model.Distro) []Installed {

@@ -942,6 +942,9 @@ func (a *App) isChecking(appID string) bool {
 	return a.checking[appID]
 }
 
+// checkWait is how long a page waits for its own look at the machine. Tests shorten it.
+var checkWait = 8 * time.Second
+
 func (a *App) inspect(item model.Application) {
 	if a.isChecking(item.ID) || a.host.Distro == model.DistroUnknown {
 		return
@@ -950,7 +953,7 @@ func (a *App) inspect(item model.Application) {
 	a.checking[item.ID] = true
 	a.mu.Unlock()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), checkWait)
 		defer cancel()
 		a.service.DetectInstalled(ctx, item, a.host.Distro)
 		a.mu.Lock()

@@ -92,6 +92,12 @@ type Backend interface {
 	Plan(model.Application, model.Distro, model.Variant, Operation) (Plan, error)
 }
 
+// Querier is a backend that can tell its question apart from its answer: a command that
+// fails says "I do not know", which is not the same as "not installed".
+type Querier interface {
+	Queried(context.Context, model.Variant) (bool, error)
+}
+
 type UpdateChecker interface {
 	UpdateAvailable(context.Context, model.Variant) bool
 }

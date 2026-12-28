@@ -623,7 +623,7 @@ func TestAnAppHeldByNixStaysHeldByNix(t *testing.T) {
 	if got := m.ran(); !strings.Contains(got, "profile remove ryotunes") {
 		t.Errorf("the removal ran:\n%s", got)
 	}
-	if slices.Contains(m.held(), "ryotunes") {
+	if slices.Contains(m.names(m.own), "ryotunes") {
 		t.Error("the profile still lists it after Remove")
 	}
 }

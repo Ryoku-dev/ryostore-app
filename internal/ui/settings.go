@@ -398,7 +398,7 @@ func (a *App) settingsSources(gtx layout.Context, th *theme.Theme, index, total 
 			switchSpec{title: i18n.T("Customisation"), detail: i18n.T("Subshells, bars, Fastfetch and desktop components")},
 			i18n.T("Customisation"), func(c *state.SourceChoices, on bool) { c.Customisations = on }, choices.Customisations, false),
 		source(rowApps, &s.apps,
-			switchSpec{title: i18n.T("Ryoku apps"), detail: i18n.T("Official Hyperion applications, which need Nix to install")},
+			switchSpec{title: i18n.T("Ryoku apps"), detail: i18n.T("Ryoku's own applications, from Ryoku's repository or from Nix")},
 			i18n.T("Ryoku apps"), func(c *state.SourceChoices, on bool) { c.Apps = on }, choices.Apps, false),
 		source(rowNix, &s.nix,
 			switchSpec{title: "Nixpkgs", detail: i18n.T("Browse and install packages from Nixpkgs")},

@@ -123,6 +123,16 @@ func (s *Service) Execute(ctx context.Context, plan provider.Plan) (string, erro
 		}
 		plan = fresh
 	}
+	// a dnf removal here runs with -y and would take the others along unseen, so it is
+	// weighed first, before any step can ask for a password.
+	if plan.Variant.Kind == model.ProviderDNF && plan.Operation == provider.Remove {
+		var log strings.Builder
+		if err := provider.CheckRemoval(ctx, plan.Variant.Package, func(line string) {
+			fmt.Fprintln(&log, line) // the line comes with a refusal, never before one
+		}); err != nil {
+			return log.String(), err
+		}
+	}
 	// Only verify the selected Ryoku product. Never scan an installed app list.
 	name, official := strings.CutPrefix(plan.AppID, "ryoku:")
 	mayCount := official && plan.Operation == provider.Install && plan.Variant.Official && plan.Variant.Package == name &&

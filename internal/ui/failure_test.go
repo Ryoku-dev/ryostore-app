@@ -10,6 +10,7 @@ import (
 
 	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
+	"github.com/Ryoku-dev/ryostore-app/internal/model"
 	"github.com/Ryoku-dev/ryostore-app/internal/provider"
 	"github.com/Ryoku-dev/ryostore-app/internal/state"
 )
@@ -264,6 +265,30 @@ func TestRefusalReadsWholeInDownloads(t *testing.T) {
 	four := transactionError(provider.NeedsOthers([]string{"a", "b", "c", "d"}), "Needed by: a, b, c, d\n")
 	if !strings.HasPrefix(four, "Other programs need this one, so it was not removed.") || !strings.HasSuffix(four, "Needed by: a, b, c, d") {
 		t.Fatalf("got %q", four)
+	}
+}
+
+// The same refusal from an app's page, where the service asked dnf and got its answer
+// before any step ran. The row shows the refusal: there is no manager line to quote.
+func TestAPageRefusalShowsTheRefusal(t *testing.T) {
+	plan := provider.Plan{
+		AppID:     "store:gnupg2",
+		AppName:   "GnuPG",
+		Variant:   model.Variant{Kind: model.ProviderDNF, Package: "gnupg2"},
+		Operation: provider.Remove,
+	}
+	names := []string{"dnf5-plugins", "koji", "python3-gpg", "python3-dnf"}
+	j := &job{key: plan.AppID, name: "GnuPG", verb: "remove", lane: laneOf(plan), plan: &plan, state: jobFailed,
+		err: provider.NeedsOthers(names), output: "Needed by: dnf5-plugins, koji, python3-gpg, python3-dnf\n"}
+	if _, _, shown := jobFailure(j); shown {
+		t.Fatal("a refusal written before any step ran must not be read as the manager's own stop")
+	}
+	detail := transactionError(j.err, j.output)
+	if !strings.HasPrefix(detail, "Other programs need this one, so it was not removed.") || !strings.Contains(detail, "Needed by: dnf5-plugins, koji, python3-gpg, python3-dnf") {
+		t.Fatalf("got %q", detail)
+	}
+	if strings.Contains(detail, "The package manager stopped") {
+		t.Fatalf("got %q", detail)
 	}
 }
 

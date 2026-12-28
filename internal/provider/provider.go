@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
@@ -173,6 +174,68 @@ func Execute(ctx context.Context, runner Runner, plan Plan) (string, error) {
 		}
 	}
 	return output.String(), nil
+}
+
+// CheckRemoval asks dnf what removing name would take along, before anything can ask
+// for a password: dnf5 answers this with no password and changes nothing, and ends 1
+// saying "Operation aborted by the user". pacman and xbps refuse such a removal
+// themselves, so only dnf is asked. What it says under "Removing dependent packages:"
+// is a refusal; "Removing unused dependencies" is this package's own leftovers, which
+// is fine. tell gets one line naming every program when there are too many to show.
+func CheckRemoval(ctx context.Context, name string, tell func(string)) error {
+	if strings.HasPrefix(name, "-") {
+		return UncheckedRemovalError{} // dnf5 knows no "--", so it would read the name as an option
+	}
+	check, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	// a plan and a failure look the same here: only the answer counts, and it must be
+	// in English for the words below to be found
+	out, _ := ExecRunner{}.Run(check, Step{Title: "Check removal of " + name, Executable: "dnf", Args: []string{"remove", "--assumeno", name}})
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	raw := string(out)
+	if strings.Contains(strings.ToLower(raw), "no packages to remove") {
+		return nil // the package is not there, so there is nothing to weigh
+	}
+	names, planned := dnfDependents(raw)
+	if !planned {
+		return UncheckedRemovalError{}
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	if len(names) > 3 && tell != nil {
+		tell(i18n.Tf("Needed by: %s", strings.Join(names, ", ")))
+	}
+	return NeedsOthers(names)
+}
+
+// dnfDependents reads the names under "Removing dependent packages:" up to the
+// next line that does not start with a space. planned says the answer held a
+// transaction at all: without one the Store may not guess.
+func dnfDependents(raw string) (names []string, planned bool) {
+	lines := strings.Split(raw, "\n")
+	for i, line := range lines {
+		head := strings.TrimSpace(line)
+		if !planned {
+			planned = head == "Removing:"
+			continue
+		}
+		if head != "Removing dependent packages:" {
+			continue
+		}
+		for _, entry := range lines[i+1:] {
+			if !strings.HasPrefix(entry, " ") {
+				break
+			}
+			if fields := strings.Fields(entry); len(fields) > 0 {
+				names = append(names, fields[0])
+			}
+		}
+		return names, true
+	}
+	return nil, planned
 }
 
 func localHelper(name string) (string, error) {

@@ -13,10 +13,17 @@ import (
 // failure.go says a failed system job in plain words. The raw error stays in
 // j.err and in the state file; it is only no longer shown.
 
-// systemJob is a change the store asked a package manager to make. Desktop
-// items and bundles write their own messages and keep them.
+// managerJob is a change the store asked a package manager to make, whatever the
+// outcome. startJobs marks its own timeout on these alone, and a desktop item is
+// not one, so an item over the limit keeps its own error text.
+func managerJob(j *job) bool {
+	return j != nil && j.entry == nil && (j.plan != nil || strings.HasPrefix(j.key, "gpk:"))
+}
+
+// systemJob is a manager change that ended in an error. Desktop items and bundles
+// write their own messages and keep them.
 func systemJob(j *job) bool {
-	return j != nil && j.err != nil && j.entry == nil && (j.plan != nil || strings.HasPrefix(j.key, "gpk:"))
+	return j != nil && j.err != nil && managerJob(j)
 }
 
 // exitTail is the shell noise an exec error ends with.
@@ -64,28 +71,40 @@ func jobFailure(j *job) (sentence string, quiet, shown bool) {
 	}
 	errText, output := errorText(j.err), j.output
 	hay := strings.ToLower(errText + "\n" + output)
+	lines := append(lowerLines(output), lowerLines(errText)...)
+	downloading := downloadRow(lines)
+	upToWindow, pastWindow := windowCut(output, errText)
 	switch {
+	case errors.Is(j.err, errJobLimit):
+		// the Store walked away while the manager was still working, so no line of
+		// that log explains the failure, and nothing was named stopped but the wait
+		if j.verb == "remove" {
+			return i18n.T("This took longer than 30 minutes, so the Store stopped waiting."), false, true
+		}
+		return i18n.T("This took longer than 30 minutes, so the Store stopped waiting. Parts of it may already be on this computer."), false, true
 	case strings.Contains(hay, "error creating textual authentication agent"):
 		return i18n.T("Ryoku's password window is not running, so nobody could be asked. Log out and in again, then try once more."), false, true
-	case strings.Contains(hay, "request dismissed"):
-		if changedBefore(output + "\n" + errText) {
+	case strings.Contains(hay, "couldn't reach ") && strings.Contains(hay, "dial tcp"):
+		// gpk's own words for an AUR lookup that never opened a socket. It is not
+		// "couldn't reach pacman: exit status 1", which also means no such package.
+		return i18n.T("The download failed. Check your internet connection, then try again."), false, true
+	case strings.Contains(hay, "request dismissed") && windowStopped(pastWindow):
+		if changedBefore(upToWindow) {
 			return i18n.Tf("You closed the password window, so %s was not installed. Parts it needs may already be on this computer.", j.name), true, true
 		}
 		return i18n.T("You closed the password window. Nothing was changed."), true, true
-	case strings.Contains(hay, "not authorized") && strings.Contains(hay, "error executing command as another user"):
-		if changedBefore(output + "\n" + errText) {
+	case strings.Contains(hay, "not authorized") && strings.Contains(hay, "error executing command as another user") && windowStopped(pastWindow):
+		if changedBefore(upToWindow) {
 			return i18n.Tf("The password was not accepted or the window was closed, so %s was not installed. Parts it needs may already be on this computer.", j.name), false, true
 		}
 		return i18n.T("The password was not accepted or the window was closed. Nothing was changed. Try again when you are ready."), false, true
 	case strings.Contains(hay, "db.lck") || strings.Contains(hay, "unable to lock database"):
 		// never the line saying to delete the lock file: it shows the sentence alone
 		return i18n.T("Another install or update is running. Let it finish, then try again."), false, true
-	case (strings.Contains(hay, "failed retrieving file") || strings.Contains(hay, "failed to retrieve some files")) && strings.Contains(hay, "error: 404"):
-		return i18n.T("This computer's package list is out of date. Update your computer first, then try again."), false, true
-	case strings.Contains(hay, "download library error") || strings.Contains(hay, "could not resolve host"):
-		return i18n.T("The download failed. Check your internet connection, then try again."), false, true
+	case downloading != "":
+		return downloading, false, true
 	case strings.Contains(hay, "exists in filesystem"):
-		return i18n.Tf("%s brings a file that is already on this computer, so nothing was installed.", j.name) + "\n" + namingLine(errText, output, "exists in filesystem"), false, true
+		return fileRow(j.name, j.verb, lines) + "\n" + namingLine(errText, output, "exists in filesystem"), false, true
 	case strings.Contains(hay, "are in conflict") || strings.Contains(hay, "conflicting dependencies"):
 		return i18n.Tf("%s cannot be installed beside another package you have.", j.name) + "\n" + namingLine(errText, output, "are in conflict", "conflicting dependencies", "conflicts with"), false, true
 	case strings.Contains(hay, "breaks dependency"):
@@ -106,13 +125,158 @@ func jobFailure(j *job) (sentence string, quiet, shown bool) {
 	return i18n.T("The package manager stopped with an error. Its last line was:") + "\n" + line, false, true
 }
 
-// changedBefore says the output moved the system ahead of the cancel; the
-// dismissal lines may then not promise that nothing was changed.
-func changedBefore(hay string) bool {
-	for _, line := range strings.Split(strings.ToLower(hay), "\n") {
-		if strings.Contains(line, "request dismissed") || strings.Contains(line, "not authorized") {
+// lowerLines is a manager's log ready to read: trimmed, empty lines gone, lowercase.
+func lowerLines(s string) []string {
+	lines := trimmedLines(s)
+	for i, line := range lines {
+		lines[i] = strings.ToLower(line)
+	}
+	return lines
+}
+
+// windowCut cuts the log at the last line saying a password window closed. gpk
+// repeats those words in the error text, so the printed log decides first: a window
+// named only in the error text came after everything printed.
+func windowCut(output, errText string) (before, after []string) {
+	lines := lowerLines(output)
+	cut := lastWindow(lines)
+	if cut < 0 {
+		lines = append(lines, lowerLines(errText)...)
+		cut = lastWindow(lines)
+	}
+	if cut < 0 {
+		return lines, nil
+	}
+	return lines[:cut], lines[cut+1:]
+}
+
+// lastWindow is the last line naming a closed password window, -1 for none.
+func lastWindow(lines []string) int {
+	for i := len(lines) - 1; i >= 0; i-- {
+		if strings.Contains(lines[i], "request dismissed") || strings.Contains(lines[i], "not authorized") {
+			return i
+		}
+	}
+	return -1
+}
+
+// windowStopped says the closed window is what stopped the job. yay also asks for a
+// password just to mark a part as a dependency, and goes on when it is closed, so a
+// makepkg step, a transaction step or a closing line after the window means the
+// window was not the trouble.
+func windowStopped(after []string) bool {
+	for _, line := range after {
+		if strings.HasPrefix(line, "==> making package") || strings.HasPrefix(line, "==> starting ") ||
+			changedStep.MatchString(line) || isClosing(line) {
 			return false
 		}
+	}
+	return true
+}
+
+// closingHeads open pacman's own summary of why the transaction stopped; its bracket
+// holds the reason. A per-server line only says it asked the next server.
+var closingHeads = []string{
+	"error: failed to commit transaction (",
+	"error: failed to prepare transaction (",
+	"error: failed to init transaction (",
+	"error: failed to synchronize all databases (",
+}
+
+func isClosing(line string) bool {
+	for _, head := range closingHeads {
+		if strings.HasPrefix(line, head) {
+			return true
+		}
+	}
+	return false
+}
+
+// closingReason is the bracket of the LAST such line, "" when there is none.
+func closingReason(lines []string) string {
+	for i := len(lines) - 1; i >= 0; i-- {
+		for _, head := range closingHeads {
+			if rest, ok := strings.CutPrefix(lines[i], head); ok {
+				reason, _, _ := strings.Cut(rest, ")")
+				return strings.TrimSpace(reason)
+			}
+		}
+	}
+	return ""
+}
+
+// downloadRow is what the download lines prove, "" when they prove nothing. Only
+// pacman's closing line says the download is where the job stopped.
+func downloadRow(lines []string) string {
+	switch closingReason(lines) {
+	case "failed to retrieve some files", "download library error", "invalid url for server":
+		if onlyMissingFiles(lines) {
+			return i18n.T("This computer's package list is out of date. Update your computer first, then try again.")
+		}
+		return i18n.T("The download failed. Check your internet connection, then try again.")
+	}
+	// without a closing line a name nothing resolved is still the connection, unless
+	// a build started after it and went on without that file
+	for i, line := range lines {
+		if !strings.Contains(line, "could not resolve host") {
+			continue
+		}
+		for _, later := range lines[i+1:] {
+			if strings.HasPrefix(later, "==> starting ") {
+				return ""
+			}
+		}
+		return i18n.T("The download failed. Check your internet connection, then try again.")
+	}
+	return ""
+}
+
+// onlyMissingFiles says every server that refused the file had already dropped it,
+// so the list on this computer is what is old rather than the connection.
+func onlyMissingFiles(lines []string) bool {
+	seen := false
+	for _, line := range lines {
+		if !strings.Contains(line, "failed retrieving file") {
+			continue
+		}
+		seen = true
+		if !strings.Contains(line, "returned error: 404") {
+			return false
+		}
+	}
+	return seen
+}
+
+// fileRow is a package that brings a file already on this computer. When a step of
+// the same transaction went in ahead of that line, parts may already be there.
+func fileRow(name, verb string, lines []string) string {
+	ahead := changedBefore(linesUpTo(lines, "exists in filesystem"))
+	if verb == "update" {
+		if ahead {
+			return i18n.Tf("%s brings a file that is already on this computer, so it was not updated. Parts it needs may already be on this computer.", name)
+		}
+		return i18n.Tf("%s brings a file that is already on this computer, so it was not updated.", name)
+	}
+	if ahead {
+		return i18n.Tf("%s brings a file that is already on this computer, so it was not installed. Parts it needs may already be on this computer.", name)
+	}
+	return i18n.Tf("%s brings a file that is already on this computer, so it was not installed.", name)
+}
+
+// linesUpTo cuts the log at the first line carrying sub.
+func linesUpTo(lines []string, sub string) []string {
+	for i, line := range lines {
+		if strings.Contains(line, sub) {
+			return lines[:i]
+		}
+	}
+	return lines
+}
+
+// changedBefore says these lines moved the system; a password window may then not
+// promise that nothing was changed.
+func changedBefore(lines []string) bool {
+	for _, line := range lines {
 		if changedStep.MatchString(line) {
 			return true
 		}

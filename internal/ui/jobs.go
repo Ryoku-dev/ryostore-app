@@ -28,6 +28,15 @@ import (
 
 const viewDownloads = "downloads"
 
+// jobLimit is how long the Store waits for one change. A package variable so a
+// test can shorten it; the sentence about it in failure.go says 30 minutes.
+var jobLimit = 30 * time.Minute
+
+// errJobLimit marks a job the Store stopped waiting for. Only the job's own context
+// knows this limit, so a deadline from deeper down is not the same trouble, and only
+// a change asked of a package manager is marked: a desktop item keeps its own words.
+var errJobLimit = errors.New("the Store stopped waiting for this change")
+
 type jobState int
 
 const (
@@ -160,7 +169,7 @@ func (a *App) startJobs() {
 		j.state = jobRunning
 		results := a.jobCh
 		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+			ctx, cancel := context.WithTimeout(context.Background(), jobLimit)
 			defer cancel()
 			output, err := j.run(desktopcatalog.WithProgress(ctx, func(p desktopcatalog.Progress) {
 				a.mu.Lock()
@@ -168,6 +177,11 @@ func (a *App) startJobs() {
 				a.mu.Unlock()
 				a.redraw()
 			}))
+			// the Store's own limit, read here where it is known, and the manager's
+			// error stays under it for the state file
+			if err != nil && managerJob(j) && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				err = fmt.Errorf("%w: %w", errJobLimit, err)
+			}
 			results <- jobResult{j, output, err}
 			a.redraw()
 		}()

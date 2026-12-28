@@ -498,7 +498,77 @@ func (c *Client) Remove(ctx context.Context, name, source string, tell func(Even
 	if source == xbps {
 		return c.command(ctx, provider.Step{Title: "Remove " + name, Executable: "xbps-remove", Args: []string{"-y", "--", name}, Elevated: true}, tell)
 	}
+	if source == "dnf" {
+		if err := c.wouldTakeOthers(ctx, name, tell); err != nil {
+			return err
+		}
+	}
 	return c.action(ctx, "remove", name, source, tell)
+}
+
+// wouldTakeOthers asks dnf what removing name would take along, before anything
+// can ask for a password: dnf5 answers this with no password and changes nothing,
+// and ends 1 saying "Operation aborted by the user". pacman and xbps refuse such a
+// removal themselves, so only dnf is asked. What it says under "Removing dependent
+// packages:" is a refusal; "Removing unused dependencies" is this package's own
+// leftovers, which is fine.
+func (c *Client) wouldTakeOthers(ctx context.Context, name string, tell func(Event)) error {
+	if strings.HasPrefix(name, "-") {
+		return provider.UncheckedRemovalError{} // dnf5 knows no "--", so it would read the name as an option
+	}
+	check, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(check, "dnf", "remove", "--assumeno", name)
+	// the words below are read off the answer, so dnf must not speak the session's language
+	cmd.Env = append(os.Environ(), "LANG=C.UTF-8", "LC_ALL=C.UTF-8")
+	var said strings.Builder
+	cmd.Stdout, cmd.Stderr = &said, &said
+	_ = cmd.Run() // a plan and a failure look the same here: only the answer counts
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	raw := said.String()
+	if strings.Contains(strings.ToLower(raw), "no packages to remove") {
+		return nil // the package is not there, so there is nothing to weigh
+	}
+	names, planned := dnfDependents(raw)
+	if !planned {
+		return provider.UncheckedRemovalError{}
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	if len(names) > 3 && tell != nil {
+		tell(Event{Event: "log", Line: i18n.Tf("Needed by: %s", strings.Join(names, ", "))})
+	}
+	return provider.NeedsOthers(names)
+}
+
+// dnfDependents reads the names under "Removing dependent packages:" up to the
+// next line that does not start with a space. planned says the answer held a
+// transaction at all: without one the Store may not guess.
+func dnfDependents(raw string) (names []string, planned bool) {
+	lines := strings.Split(raw, "\n")
+	for i, line := range lines {
+		head := strings.TrimSpace(line)
+		if !planned {
+			planned = head == "Removing:"
+			continue
+		}
+		if head != "Removing dependent packages:" {
+			continue
+		}
+		for _, entry := range lines[i+1:] {
+			if !strings.HasPrefix(entry, " ") {
+				break
+			}
+			if fields := strings.Fields(entry); len(fields) > 0 {
+				names = append(names, fields[0])
+			}
+		}
+		return names, true
+	}
+	return nil, planned
 }
 
 // xbps is the one manager gpk cannot be trusted with, for it never answers the

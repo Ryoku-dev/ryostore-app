@@ -58,6 +58,32 @@ func NotInstalled(name string) error {
 	return NotInstalledError{name}
 }
 
+// NeedsOthersError is the answer when a removal would take other programs along.
+// The names are shown while there are few; past three the sentence stays short
+// and the whole list goes to the job's log.
+type NeedsOthersError struct{ names []string }
+
+func (e NeedsOthersError) Error() string {
+	if len(e.names) > 3 {
+		return i18n.T("Other programs need this one, so it was not removed.")
+	}
+	return i18n.Tf("Other programs need this one (%s), so it was not removed.", strings.Join(e.names, ", "))
+}
+
+// NeedsOthers makes that error for the packages that would go with this one.
+func NeedsOthers(names []string) error {
+	return NeedsOthersError{names}
+}
+
+// UncheckedRemovalError is the answer when the Store could not ask what a removal
+// would take along. It is written while nothing has changed yet, so it may promise
+// that nothing was removed.
+type UncheckedRemovalError struct{}
+
+func (UncheckedRemovalError) Error() string {
+	return i18n.T("The Store could not check what else this would remove, so nothing was removed. Try again.")
+}
+
 type Backend interface {
 	Kind() model.ProviderKind
 	Available() bool

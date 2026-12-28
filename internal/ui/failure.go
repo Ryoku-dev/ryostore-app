@@ -291,7 +291,9 @@ func beforeManager(err error, errText, output string) bool {
 		return true
 	}
 	var notThere provider.NotInstalledError
-	if errors.As(err, &notThere) {
+	var needs provider.NeedsOthersError
+	var unchecked provider.UncheckedRemovalError
+	if errors.As(err, &notThere) || errors.As(err, &needs) || errors.As(err, &unchecked) {
 		return true
 	}
 	if strings.TrimSpace(output) != "" {

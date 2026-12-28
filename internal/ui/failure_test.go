@@ -192,6 +192,15 @@ func TestFailureSentences(t *testing.T) {
 		{"not-there sentence stays",
 			gpkJob("htop", provider.NotInstalled("htop"), "(1/1) installing htop (1.0-1)\n"),
 			"", false, false},
+		{"a refused removal stands alone",
+			&job{key: "gpk:dnf/gnupg2", name: "gnupg2", verb: "remove", lane: laneSystem, state: jobFailed, err: provider.NeedsOthers([]string{"dnf5-plugins"})},
+			"", false, false},
+		{"a refused removal stands alone beside its log",
+			&job{key: "gpk:dnf/dnf", name: "dnf", verb: "remove", lane: laneSystem, state: jobFailed, err: provider.NeedsOthers([]string{"a", "b", "c", "d"}), output: "Needed by: a, b, c, d\n"},
+			"", false, false},
+		{"a refused check stands alone",
+			&job{key: "gpk:dnf/dnf", name: "dnf", verb: "remove", lane: laneSystem, state: jobFailed, err: provider.UncheckedRemovalError{}},
+			"", false, false},
 		{"desktop item keeps its own",
 			&job{key: "desk:foo", name: "foo", verb: "install", entry: &desktopcatalog.Entry{Name: "foo"}, state: jobFailed, err: errors.New("(pacman): exit status 7")},
 			"", false, false},
@@ -222,6 +231,39 @@ func TestFailureNotThereStaysInAnyLanguage(t *testing.T) {
 	}
 	if _, _, shown := jobFailure(j); shown {
 		t.Fatal("the plain not-there sentence was rewritten in another language")
+	}
+}
+
+// The check passed and gpk broke partway, so something did change: none of the
+// STO-28 sentences belong here, nor any promise that nothing was touched.
+func TestRemovalThatBrokeHalfwayPromisesNothing(t *testing.T) {
+	j := &job{key: "gpk:dnf/gnupg2", name: "gnupg2", verb: "remove", lane: laneSystem, state: jobFailed,
+		err:    errors.New("(gpk): exit status 1"),
+		output: "Removing gnupg2-2.4.9-5.fc44.x86_64\nerror: cannot write the rpm database\n"}
+	sentence, quiet, shown := jobFailure(j)
+	if !shown || quiet {
+		t.Fatalf("shown=%v quiet=%v sentence=%q", shown, quiet, sentence)
+	}
+	for _, claim := range []string{"nothing was removed", "was not removed", "could not check", "Nothing was changed"} {
+		if strings.Contains(sentence, claim) {
+			t.Fatalf("the page claims %q: %q", claim, sentence)
+		}
+	}
+	want := "The package manager stopped with an error. Its last line was:\nerror: cannot write the rpm database"
+	if sentence != want {
+		t.Fatalf("got %q, want %q", sentence, want)
+	}
+}
+
+// The refusal is what the Downloads page says, with every name when there are many.
+func TestRefusalReadsWholeInDownloads(t *testing.T) {
+	one := transactionError(provider.NeedsOthers([]string{"dnf5-plugins"}), "")
+	if one != "Other programs need this one (dnf5-plugins), so it was not removed." {
+		t.Fatalf("got %q", one)
+	}
+	four := transactionError(provider.NeedsOthers([]string{"a", "b", "c", "d"}), "Needed by: a, b, c, d\n")
+	if !strings.HasPrefix(four, "Other programs need this one, so it was not removed.") || !strings.HasSuffix(four, "Needed by: a, b, c, d") {
+		t.Fatalf("got %q", four)
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/op/paint"
 	"gioui.org/unit"
+	"github.com/Ryoku-dev/ryostore-app/internal/catalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/desktopcatalog"
 	"github.com/Ryoku-dev/ryostore-app/internal/metadata"
 	"github.com/Ryoku-dev/ryostore-app/internal/model"
@@ -30,6 +31,10 @@ func TestSetupBranches(t *testing.T) {
 		t.Run(string(tc.d)+choose(tc.custom, "-custom", "")+choose(tc.apps, "-apps", ""), func(t *testing.T) {
 			t.Setenv("XDG_STATE_HOME", t.TempDir())
 			t.Setenv("PATH", t.TempDir())
+			// a plain computer: Ryoku's repository is not here, so Nix decides its apps
+			was := catalog.RepositoryPresent
+			catalog.RepositoryPresent = func() bool { return false }
+			t.Cleanup(func() { catalog.RepositoryPresent = was })
 			st, err := state.Open()
 			if err != nil {
 				t.Fatal(err)

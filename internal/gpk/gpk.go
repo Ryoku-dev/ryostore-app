@@ -353,9 +353,10 @@ func (c *Client) Info(ctx context.Context, name, source string) (Detail, error) 
 }
 
 // Installed lists what every manager has installed, asking the managers and
-// renewing gpk's kept scan. Only gpk's own installs keep that scan true, so on Void
-// the Store's own xbps runs left it wrong for ten days. A fresh scan costs 0.47 s
-// with 684 packages, which is why the page shows InstalledKept first.
+// renewing gpk's kept scan. Only gpk's own installs keep that scan true, and its
+// list names no dependency, so the page reads the managers' own databases
+// (Databases) beside it. A fresh scan costs 0.47 s with 684 packages, which is
+// why the page shows InstalledKept first.
 //
 // Apps that came from no manager are left out. The Store did not install them,
 // and gpk up to 0.7 removes one along with every app that shares its folder.
@@ -386,6 +387,71 @@ func (c *Client) listInstalled(ctx context.Context, fresh bool) ([]Result, error
 
 // local is gpk's name for what no package manager installed.
 const local = "local"
+
+// Databases reads each manager's own database of installed packages: gpk's list
+// names only what was asked for by hand, so a package that came in as a
+// dependency is missing there. A source whose command is missing or fails is
+// absent from the map; a present empty list means the database is here and holds
+// none of that kind.
+func (c *Client) Databases(ctx context.Context) map[string][]string {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	out := map[string][]string{}
+	if native, err := shell(ctx, "pacman", "-Qqn"); err == nil {
+		out["pacman"] = packageNames(native)
+		if foreign, err := shell(ctx, "pacman", "-Qqm"); err == nil {
+			out["aur"] = packageNames(foreign)
+		} else if foreign == "" && exits(err, 1) {
+			out["aur"] = nil // no foreign packages: pacman ends 1 and prints nothing
+		}
+	}
+	if raw, err := shell(ctx, "rpm", "-qa", "--qf", "%{NAME}\n"); err == nil {
+		out["dnf"] = packageNames(raw)
+	}
+	if raw, err := shell(ctx, "xbps-query", "-l"); err == nil {
+		out[xbps] = xbpsNames(raw)
+	}
+	return out
+}
+
+func shell(ctx context.Context, name string, args ...string) (string, error) {
+	cmd := exec.CommandContext(ctx, name, args...)
+	var out strings.Builder
+	cmd.Stdout = &out
+	err := cmd.Run()
+	return out.String(), err
+}
+
+func exits(err error, code int) bool {
+	var exit *exec.ExitError
+	return errors.As(err, &exit) && exit.ExitCode() == code
+}
+
+func packageNames(raw string) []string {
+	var out []string
+	for _, line := range strings.Split(raw, "\n") {
+		if name := strings.TrimSpace(line); name != "" {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// xbpsNames keeps only packages installed whole (state ii). Each name is what
+// stands before the last dash of the version: the names hold dashes too.
+func xbpsNames(raw string) []string {
+	var out []string
+	for _, line := range strings.Split(raw, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 2 || fields[0] != "ii" {
+			continue
+		}
+		if at := strings.LastIndex(fields[1], "-"); at >= 0 {
+			out = append(out, fields[1][:at])
+		}
+	}
+	return out
+}
 
 // Install runs one install, forwarding gpk's progress events. gpk leaves its sudo
 // default only when told, and sudo cannot ask without a terminal: each failed try

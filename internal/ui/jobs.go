@@ -215,6 +215,9 @@ func (a *App) finishJob(r jobResult, now time.Time) {
 		// the tools list must show the new installed state, not the cached one
 		a.tools.asked = ""
 	}
+	if j.plan != nil || strings.HasPrefix(j.key, "gpk:") {
+		a.tools.stale = true // also when it failed: its parts may be here
+	}
 	if r.err != nil {
 		a.notice(now, jobFailed_(j), i18n.T("See why"), func() { a.navigate(viewDownloads) })
 		return

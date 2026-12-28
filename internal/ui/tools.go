@@ -48,8 +48,10 @@ type toolsState struct {
 	parts        string   // the search whose parts for programmers are shown too
 	page         *toolPage
 	installed    map[string]bool // by source/name, and by name alone; false: it was, and is gone
+	whole        map[string]bool // sources read whole from their own database, not from gpk
 	installedFor uint64          // the catalogue it was compared with
 	listing      bool
+	stale        bool // the Store changed a package, and others may have come or gone with it
 	changes      int
 	packs        map[string][]gpk.Result // packages that are an app, by its ID
 	said         map[string]string       // what installed packages say they are
@@ -214,14 +216,17 @@ func (t *toolsState) has(pick toolPick) bool {
 	return slices.ContainsFunc(pick.packages(), func(name string) bool { return t.installed[name] })
 }
 
-// settle takes back "installed" from a package when the list says that another
-// manager's package of that name is the one here. gpk 0.7 marks both. It marks
-// from its kept list too, so what is gone since loses its mark, save for Nixpkgs,
-// where the Store's own record counts. A name the list never had keeps the mark:
-// it came in with another package, and gpk lists only what was asked for by hand.
+// settle marks each row from the installed map. A source read whole from its own
+// database (t.whole) is decided by its own key alone, both ways. The others keep
+// gpk's marks, taken back when another manager's package of that name is the one
+// here or the name is gone, save for Nixpkgs, where the Store's own record counts.
 func (t *toolsState) settle(results []gpk.Result) {
 	for i, r := range results {
 		here := t.installed[toolKey(r)]
+		if t.whole[r.Source] {
+			results[i].Installed = here
+			continue
+		}
 		other, known := t.installed[r.Name]
 		if here || other || known && r.Source != nixSource {
 			results[i].Installed = here

@@ -347,6 +347,7 @@ func keptFreshFixture(t *testing.T, marks ...string) (*App, string) {
 			t.Fatal(err)
 		}
 	}
+	fakePacman(t, dir)
 	a.tools.client = &gpk.Client{Bin: filepath.Join(dir, "gpk")}
 	return a, dir
 }

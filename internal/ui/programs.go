@@ -439,10 +439,11 @@ func (a *App) loadInstalled() {
 	epoch := a.catalogEpoch
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.tools.listing || a.tools.installed != nil && a.tools.installedFor == epoch {
+	again := a.tools.installed != nil && a.tools.installedFor == epoch
+	if a.tools.listing || again && !a.tools.stale {
 		return
 	}
-	a.tools.listing, a.tools.installedFor = true, epoch
+	a.tools.listing, a.tools.installedFor, a.tools.stale = true, epoch, false
 	client := a.tools.client
 	go func() {
 		if sources, err := client.Sources(context.Background()); err == nil {
@@ -452,15 +453,25 @@ func (a *App) loadInstalled() {
 			a.redraw()
 		}
 		mark := func(list []gpk.Result) {
-			here := make(map[string]bool, 2*len(list))
+			dbs := client.Databases(context.Background())
+			here, whole := make(map[string]bool, 2*len(list)), make(map[string]bool, len(dbs))
 			for _, r := range list {
+				if _, whole := dbs[r.Source]; whole {
+					continue // the database says all there is to say about this source
+				}
 				here[r.Name], here[toolKey(r)] = true, true
+			}
+			for source, names := range dbs {
+				whole[source] = true
+				for _, name := range names {
+					here[name], here[source+"/"+name] = true, true
+				}
 			}
 			a.mu.Lock()
 			for name := range a.tools.installed {
 				here[name] = here[name] // named before and not now: gone, which settle must know
 			}
-			a.tools.installed = here
+			a.tools.installed, a.tools.whole = here, whole
 			// what is on the page already was marked from the list before
 			answer := &a.tools.answer
 			answer.found.Results, answer.n = slices.Clone(answer.found.Results), answer.n+1
@@ -482,7 +493,9 @@ func (a *App) loadInstalled() {
 		} else {
 			mark(list)
 		}
-		a.findPacked(client, list)
+		if !again {
+			a.findPacked(client, list)
+		}
 		a.mu.Lock()
 		a.tools.listing = false
 		a.mu.Unlock()

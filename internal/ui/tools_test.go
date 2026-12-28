@@ -26,7 +26,8 @@ search)
   if [ -f "$dir/installed" ]; then inst=true; else inst=false; fi
   echo '{"gpk_version":"v0.7.0","schema":1,"data":[{"name":"ripgrep","version":"16.0.0-1","source":"pacman","description":"fast grep","installed":'$inst'},{"name":"ripgrep","version":"0.1","source":"pip","description":"a wrapper","installed":false},{"name":"ripgrep-all","version":"2","source":"pacman","description":"greps more","installed":false}],"unreachable":["aur"]}' ;;
 list)
-  echo '{"schema":1,"data":[{"name":"btop","source":"pacman","version":"1"}]}' ;;
+  more=; [ -f "$dir/installed" ] && more=',{"name":"ripgrep","source":"pacman","version":"16.0.0-1"}'
+  echo '{"schema":1,"data":[{"name":"btop","source":"pacman","version":"1"}'"$more"']}' ;;
 info)
   echo '{"schema":1,"data":{"name":"'$2'","source":"'$5'","size":"5 MiB","depends_on":["gcc-libs","pcre2"]}}' ;;
 install)
@@ -51,11 +52,26 @@ func fakeGpk(t *testing.T) *gpk.Client {
 }
 
 // fakePacman stands beside a gpk stand-in and shares its marker: the Store asks
-// pacman itself whether a package came in, and must not ask this machine's.
+// the managers' own databases too, and must not ask this machine's. Without a
+// db file each command fails, which leaves its source out of the answer.
 func fakePacman(t *testing.T, dir string) {
 	t.Helper()
-	if err := os.WriteFile(filepath.Join(dir, "pacman"), []byte("#!/bin/sh\n[ -f \"$(dirname \"$0\")/installed\" ]\n"), 0o755); err != nil {
-		t.Fatal(err)
+	scripts := map[string]string{
+		"pacman": `#!/bin/sh
+dir=$(dirname "$0")
+case "$1" in
+-Qqn) [ -f "$dir/db-native" ] || exit 1; cat "$dir/db-native" ;;
+-Qqm) [ -f "$dir/db-foreign" ] || exit 1; cat "$dir/db-foreign" ;;
+*) [ -f "$dir/installed" ]
+esac
+`,
+		"rpm":        "#!/bin/sh\ndir=$(dirname \"$0\")\n[ -f \"$dir/db-rpm\" ] || exit 1\ncat \"$dir/db-rpm\"\n",
+		"xbps-query": "#!/bin/sh\ndir=$(dirname \"$0\")\n[ -f \"$dir/db-xbps\" ] || exit 1\ncat \"$dir/db-xbps\"\n",
+	}
+	for name, body := range scripts {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
 }

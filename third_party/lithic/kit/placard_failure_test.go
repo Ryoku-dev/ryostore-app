@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -239,5 +240,31 @@ func TestShortFailureLooksLikeAPlainNotice(t *testing.T) {
 		if !bytes.Equal(saidBytes, standsBytes) {
 			t.Errorf("%v: a short failure does not draw as today's notice does at the same share of its life", style)
 		}
+	}
+}
+
+// Good news must not take a failure away: when the stack is full, a plain notice makes room first.
+func TestAFailureIsNotPushedOutByPlainNotices(t *testing.T) {
+	now := time.Unix(100, 0)
+	stack := func(p *Placard) (out []string) {
+		for _, entry := range p.entries {
+			out = append(out, entry.text)
+		}
+		return out
+	}
+	var p Placard
+	p.PushFailure(now, "failed", "See why")
+	for _, text := range []string{"one", "two", "three", "four"} {
+		p.Push(now, text, "")
+	}
+	if got := stack(&p); !slices.Equal(got, []string{"failed", "three", "four"}) {
+		t.Errorf("a failure and four plain notices left %q", got)
+	}
+	p = Placard{}
+	for _, text := range []string{"a", "b", "c", "d"} {
+		p.PushFailure(now, text, "See why")
+	}
+	if got := stack(&p); !slices.Equal(got, []string{"b", "c", "d"}) {
+		t.Errorf("four failures left %q, want the newest three", got)
 	}
 }

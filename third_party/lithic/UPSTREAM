@@ -3,4 +3,5 @@ Copy of the Go library from Ryoku-dev/ryoku (docs/lithic/library/go), taken uned
 Changes on top, to be dropped when the desktop has them: kit/placard.go draws no leaving
 placard in its last frame, with its test in kit/motion_test.go; and Placard grows a new
 PushFailure, a notice that stands ten seconds in every style, may take two lines of
-words, and grows one line of its text style upwards, tested in kit/placard_failure_test.go.
+words, grows one line of its text style upwards, and is the last to go when a fourth
+notice needs room, tested in kit/placard_failure_test.go.

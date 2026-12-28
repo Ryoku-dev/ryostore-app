@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 	"sort"
 	"time"
 
@@ -81,7 +82,9 @@ func (p *Placard) push(now time.Time, text, action string, fail bool) int {
 		id: p.next, text: text, action: action, left: tokens.MotionPlacardLife, last: now, fail: fail,
 	})
 	if len(p.entries) > tokens.SizePlacardStackCount {
-		p.entries = p.entries[len(p.entries)-tokens.SizePlacardStackCount:]
+		// a plain notice makes room first, so that good news never takes a failure away
+		out := max(0, slices.IndexFunc(p.entries, func(e *placardEntry) bool { return !e.fail }))
+		p.entries = slices.Delete(p.entries, out, out+1)
 	}
 	return p.next
 }

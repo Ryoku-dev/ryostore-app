@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 // migrateLegacyShellProducts moves verified legacy barstyles receipts into
@@ -69,7 +71,7 @@ func migrateRequestedLegacyShell(ctx context.Context, cache *Cache, entry Produc
 		return err
 	}
 	if !matches {
-		return fmt.Errorf("installed files differ from their receipt; left in place")
+		return errors.New(i18n.T("installed files differ from their receipt; left in place"))
 	}
 	// Preserve the old bar when a specific component is requested. Use the
 	// normal gated transaction rather than the startup migration's pause bypass.
@@ -122,7 +124,7 @@ func loadShellRegistries(ctx context.Context, cache *Cache) (map[string][]Produc
 			return nil, err
 		}
 		if state.Offline {
-			return nil, fmt.Errorf("%s registry is unreachable", category)
+			return nil, fmt.Errorf(i18n.T("%s registry is unreachable"), category)
 		}
 		registries[category] = entries
 	}
@@ -158,7 +160,7 @@ func migrateLegacyShellReceipt(ctx context.Context, cache *Cache, registries map
 		return err
 	}
 	if !matches {
-		return fmt.Errorf("installed files differ from their receipt; left in place")
+		return errors.New(i18n.T("installed files differ from their receipt; left in place"))
 	}
 	if err := migrateProduct(ctx, cache, category, entry); err != nil {
 		return err
@@ -192,7 +194,7 @@ func removeLegacyShellInstall(legacy Receipt, destination string) error {
 		return err
 	}
 	if !matches {
-		return fmt.Errorf("installed files changed during migration; left in place")
+		return errors.New(i18n.T("installed files changed during migration; left in place"))
 	}
 	files := receiptPhysicalFiles(current)
 	for _, file := range files {

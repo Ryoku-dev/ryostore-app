@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 const (
@@ -601,7 +603,7 @@ func (p flatpakProvider) Install(ctx context.Context, id string) error {
 		return fmt.Errorf("invalid flatpak id %q", id)
 	}
 	if !p.present() {
-		return errors.New("flatpak is not installed")
+		return errors.New(i18n.T("flatpak is not installed"))
 	}
 	ctx, cancel := context.WithTimeout(ctx, flatpakTimeout)
 	defer cancel()
@@ -634,7 +636,7 @@ func (p flatpakProvider) Remove(ctx context.Context, id string) error {
 		return fmt.Errorf("invalid flatpak id %q", id)
 	}
 	if !p.present() {
-		return errors.New("flatpak is not installed")
+		return errors.New(i18n.T("flatpak is not installed"))
 	}
 	ctx, cancel := context.WithTimeout(ctx, flatpakTimeout)
 	defer cancel()
@@ -658,9 +660,9 @@ func (p flatpakProvider) Remove(ctx context.Context, id string) error {
 func flatpakError(action string, out []byte, err error) error {
 	detail := lastLine(out)
 	if detail == "" {
-		return fmt.Errorf("could not %s: %w", action, err)
+		return fmt.Errorf(i18n.T("could not %s: %w"), action, err)
 	}
-	return fmt.Errorf("could not %s: %s", action, detail)
+	return fmt.Errorf(i18n.T("could not %s: %s"), action, detail)
 }
 
 func lastLine(out []byte) string {

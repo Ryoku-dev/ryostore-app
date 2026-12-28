@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 // presetKind is the data kind whose contributions are presets.
@@ -90,7 +92,7 @@ func applySubshellPreset(id string) error {
 	for _, item := range items {
 		if item.ID == id && item.Category == "subshells" {
 			if item.Shell.ComponentsOnly {
-				return fmt.Errorf("%s supplies independent components, not a full subshell preset", id)
+				return fmt.Errorf(i18n.T("%s supplies independent components, not a full subshell preset"), id)
 			}
 			if !item.desktopInstalled() {
 				if err := installShellDesktop(item); err != nil {
@@ -102,7 +104,7 @@ func applySubshellPreset(id string) error {
 				return err
 			}
 			if !partWindowManagerGate(item.Shell.BarWindowManager) {
-				return fmt.Errorf("subshells/%s: written for %s, not %s",
+				return fmt.Errorf(i18n.T("subshells/%s: written for %s, not %s"),
 					id, item.Shell.BarWindowManager, runningWindowManager())
 			}
 			preset, err := defaultSubshellPreset(item.ID, item.Shell)
@@ -112,7 +114,7 @@ func applySubshellPreset(id string) error {
 			return applyPresetToItem(item, id+"-default", preset, true, false, os.Stdout)
 		}
 	}
-	return fmt.Errorf("subshell %q is not installed", id)
+	return fmt.Errorf(i18n.T("subshell %q is not installed"), id)
 }
 
 // installedPresetItem is the installed item whose presets an apply reads; a
@@ -132,7 +134,7 @@ func installedPresetItem(itemID string) (shellInventoryItem, error) {
 		}
 	}
 	if item == nil {
-		return shellInventoryItem{}, fmt.Errorf("%q is not installed", itemID)
+		return shellInventoryItem{}, fmt.Errorf(i18n.T("%q is not installed"), itemID)
 	}
 	return *item, nil
 }
@@ -144,7 +146,7 @@ func itemPreset(item shellInventoryItem, presetID string) (subshellPreset, error
 			return decodeSubshellPreset(row)
 		}
 	}
-	return subshellPreset{}, fmt.Errorf("%s has no preset %q", item.ID, presetID)
+	return subshellPreset{}, fmt.Errorf(i18n.T("%s has no preset %q"), item.ID, presetID)
 }
 
 // applyItemPreset is `shells-apply <item> <preset>`: one preset of an
@@ -169,7 +171,7 @@ func applyItemPreset(itemID, presetID string, out io.Writer) error {
 		return err
 	}
 	if !partWindowManagerGate(item.Shell.BarWindowManager) {
-		return fmt.Errorf("%s/%s: written for %s, not %s",
+		return fmt.Errorf(i18n.T("%s/%s: written for %s, not %s"),
 			item.Category, item.ID, item.Shell.BarWindowManager, runningWindowManager())
 	}
 	missing, err := presetMissesParts(preset)
@@ -298,7 +300,7 @@ func writeSubshellSelections(item shellInventoryItem, preset subshellPreset, who
 			continue
 		}
 		if !selectable {
-			return fmt.Errorf("%s: preset component %q cannot be selected", item.ID, kindID)
+			return fmt.Errorf(i18n.T("%s: preset component %q cannot be selected"), item.ID, kindID)
 		}
 		// a part of the item written for another window manager keeps the
 		// current selection, as if the preset did not name it

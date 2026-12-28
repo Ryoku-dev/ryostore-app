@@ -182,7 +182,7 @@ func Apply(ctx context.Context, e Entry, receipts []Receipt) error {
 	}
 	r, ok := matchingReceipt(e, receipts)
 	if !ok {
-		return fmt.Errorf("%s is not installed", e.Name)
+		return fmt.Errorf(i18n.T("%s is not installed"), e.Name)
 	}
 	if e.ProductCategory() == "lockscreens" {
 		if r.Source != "" {
@@ -225,7 +225,7 @@ func Apply(ctx context.Context, e Entry, receipts []Receipt) error {
 		return runContentHelper(ctx, "apply-fastfetch", root, e.Release.ID)
 	default:
 		if !CanApply(e) {
-			return fmt.Errorf("%s cannot be applied directly", e.Name)
+			return fmt.Errorf(i18n.T("%s cannot be applied directly"), e.Name)
 		}
 		compID := strings.TrimPrefix(e.Part, e.Category+"/")
 		if compID == "" || compID == e.Part {
@@ -249,10 +249,10 @@ func Remove(ctx context.Context, e Entry, receipts []Receipt) error {
 	}
 	r, ok := matchingReceipt(e, receipts)
 	if !ok {
-		return fmt.Errorf("%s is not installed", e.Name)
+		return fmt.Errorf(i18n.T("%s is not installed"), e.Name)
 	}
 	if !CanRemove(e, receipts) {
-		return fmt.Errorf("remove the full %s subshell instead of a single component", e.Release.Name)
+		return fmt.Errorf(i18n.T("remove the full %s subshell instead of a single component"), e.Release.Name)
 	}
 	if e.Category == "bundle" && r.Source == "" {
 		return runContentHelper(ctx, "remove-bundle", e.Release.ID)

@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"os"
 	"path"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 // loadProductRegistry reads one canonical category registry from the shared
@@ -156,21 +158,21 @@ func assertProductInstallable(ctx context.Context, cache *Cache, category, id st
 	}
 	if ok, running := productWindowManagerGate(entry.WindowManager); !ok {
 		if entry.WindowManagerReason != "" {
-			return fmt.Errorf("%s/%s: written for %s, not %s: %s",
+			return fmt.Errorf(i18n.T("%s/%s: written for %s, not %s: %s"),
 				category, id, entry.WindowManager, running, entry.WindowManagerReason)
 		}
-		return fmt.Errorf("%s/%s: written for %s, not %s",
+		return fmt.Errorf(i18n.T("%s/%s: written for %s, not %s"),
 			category, id, entry.WindowManager, running)
 	}
 	if ok, _ := productPackageManagerGate(entry.PackageManagers); !ok {
-		return fmt.Errorf("%s/%s: not available on this system: %s",
+		return fmt.Errorf(i18n.T("%s/%s: not available on this system: %s"),
 			category, id, packageManagerReason(entry.PackageManagersReason))
 	}
 	if !entry.DownloadPaused || allowPaused {
 		return nil
 	}
 	if entry.DownloadPauseReason != "" {
-		return fmt.Errorf("%s/%s: downloads are paused: %s", category, id, entry.DownloadPauseReason)
+		return fmt.Errorf(i18n.T("%s/%s: downloads are paused: %s"), category, id, entry.DownloadPauseReason)
 	}
-	return fmt.Errorf("%s/%s: downloads are paused", category, id)
+	return fmt.Errorf(i18n.T("%s/%s: downloads are paused"), category, id)
 }

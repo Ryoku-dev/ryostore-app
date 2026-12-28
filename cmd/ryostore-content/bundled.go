@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
@@ -9,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 // Standalone installs must verify existing files and never substitute an old
@@ -127,7 +130,7 @@ func runBundledContent(args []string) error {
 			return err
 		}
 		if strings.TrimSpace(string(active)) == args[2] || strings.HasPrefix(strings.TrimSpace(string(active)), args[2]+"/") {
-			return fmt.Errorf("Switch to another lockscreen in Ryoku Settings before removing this one")
+			return errors.New(i18n.T("Switch to another lockscreen in Ryoku Settings before removing this one"))
 		}
 		return newLockProvider(cache).Remove(ctx, args[2])
 	case "remove-fastfetch":
@@ -167,7 +170,7 @@ func installRequestedProduct(ctx context.Context, cache *Cache, category string,
 		return err
 	}
 	if entry.Version != version || entry.ManifestSHA256 != hash {
-		return fmt.Errorf("the catalogue changed during installation. Refresh Ryostore and try again")
+		return errors.New(i18n.T("the catalogue changed during installation. Refresh Ryostore and try again"))
 	}
 	if category != "subshells" {
 		if len(request) != 3 {

@@ -13,6 +13,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 type shellQMLProduct struct {
@@ -217,7 +219,7 @@ func (s shellQMLProduct) metadata(row shellQMLIndexRow) map[string]any {
 
 func (p shellQMLProvider) Install(ctx context.Context, id string) error {
 	if p.product.builtins[id] {
-		return fmt.Errorf("the %s %s ships with the shell", id, p.product.noun)
+		return fmt.Errorf(i18n.T("the %s %s ships with the shell"), id, p.product.noun)
 	}
 	entries, _, err := loadProductRegistry(ctx, p.cache, p.product.category.ID, false)
 	if err != nil {
@@ -232,7 +234,7 @@ func (p shellQMLProvider) Install(ctx context.Context, id string) error {
 
 func (p shellQMLProvider) Remove(ctx context.Context, id string) error {
 	if p.product.builtins[id] {
-		return fmt.Errorf("the %s %s ships with the shell and is not removable", id, p.product.noun)
+		return fmt.Errorf(i18n.T("the %s %s ships with the shell and is not removable"), id, p.product.noun)
 	}
 	return removeProduct(ctx, p.product.category.ID, id)
 }

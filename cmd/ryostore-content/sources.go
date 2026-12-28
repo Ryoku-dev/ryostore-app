@@ -13,6 +13,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/url"
@@ -27,6 +28,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 	"github.com/Ryoku-dev/ryostore-app/internal/storeorigin"
 )
 
@@ -83,7 +85,7 @@ func validateProductIdentity(source, category, id string) error {
 		return fmt.Errorf("invalid store source %q", source)
 	}
 	if !userSourceReceiptCategory(category) {
-		return fmt.Errorf("%s cannot come from a store you added", category)
+		return fmt.Errorf(i18n.T("%s cannot come from a store you added"), category)
 	}
 	return nil
 }
@@ -138,45 +140,45 @@ func newUserSourceCache(source storeSource) *Cache {
 func normalizeSourceURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return "", fmt.Errorf("a store address is needed")
+		return "", errors.New(i18n.T("a store address is needed"))
 	}
 	if len(raw) > maxSourceURL || strings.ContainsAny(raw, "\x00\r\n\t ") {
-		return "", fmt.Errorf("the store address is not valid")
+		return "", errors.New(i18n.T("the store address is not valid"))
 	}
 	if strings.HasPrefix(raw, "/") {
 		raw = "file://" + raw
 	}
 	parsed, err := url.Parse(raw)
 	if err != nil {
-		return "", fmt.Errorf("the store address is not valid: %v", err)
+		return "", fmt.Errorf(i18n.T("the store address is not valid: %v"), err)
 	}
 	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" || parsed.Opaque != "" {
-		return "", fmt.Errorf("the store address may not carry a user name, query or fragment")
+		return "", errors.New(i18n.T("the store address may not carry a user name, query or fragment"))
 	}
 	switch parsed.Scheme {
 	case "https":
 		if parsed.Hostname() == "" {
-			return "", fmt.Errorf("the store address has no host")
+			return "", errors.New(i18n.T("the store address has no host"))
 		}
 	case "http":
 		host := parsed.Hostname()
 		if host != "localhost" {
 			ip := net.ParseIP(host)
 			if ip == nil || !ip.IsLoopback() {
-				return "", fmt.Errorf("plain http is allowed only on this computer (127.0.0.1); use https")
+				return "", errors.New(i18n.T("plain http is allowed only on this computer (127.0.0.1); use https"))
 			}
 		}
 	case "file":
 		if parsed.Host != "" && parsed.Host != "localhost" {
-			return "", fmt.Errorf("a file address must be file:///absolute/path")
+			return "", errors.New(i18n.T("a file address must be file:///absolute/path"))
 		}
 		clean := path.Clean(parsed.Path)
 		if !strings.HasPrefix(clean, "/") || clean == "/" {
-			return "", fmt.Errorf("a file address must name an absolute folder")
+			return "", errors.New(i18n.T("a file address must name an absolute folder"))
 		}
 		return "file://" + clean, nil
 	default:
-		return "", fmt.Errorf("the store address must start with https://")
+		return "", errors.New(i18n.T("the store address must start with https://"))
 	}
 	parsed.Path = strings.TrimRight(path.Clean("/"+parsed.Path), "/")
 	parsed.RawPath = ""
@@ -200,7 +202,7 @@ func validSourceText(value string, maxRunes int, allowEmpty bool) bool {
 
 func validSourceName(name string) error {
 	if !validSourceText(name, maxSourceNameRunes, false) {
-		return fmt.Errorf("a store name is 1 to %d characters with no control characters or edge spaces", maxSourceNameRunes)
+		return fmt.Errorf(i18n.T("a store name is 1 to %d characters with no control characters or edge spaces"), maxSourceNameRunes)
 	}
 	return nil
 }
@@ -791,10 +793,10 @@ func userSourceInstallProvider(ctx context.Context, sourceID, category string) (
 		return nil, fmt.Errorf("this source is the official Ryostore catalogue")
 	}
 	if !source.Enabled {
-		return nil, fmt.Errorf("the %s store is turned off", source.Name)
+		return nil, fmt.Errorf(i18n.T("the %s store is turned off"), source.Name)
 	}
 	if !userSourceCategory(category) {
-		return nil, fmt.Errorf("%s cannot come from a store you added", category)
+		return nil, fmt.Errorf(i18n.T("%s cannot come from a store you added"), category)
 	}
 	loaded := loadUserSource(ctx, source, true)
 	if loaded.err != nil {
@@ -805,7 +807,7 @@ func userSourceInstallProvider(ctx context.Context, sourceID, category string) (
 		listed = listed || served == category
 	}
 	if !listed {
-		return nil, fmt.Errorf("the %s store does not serve %s", source.Name, category)
+		return nil, fmt.Errorf(i18n.T("the %s store does not serve %s"), source.Name, category)
 	}
 	provider, _ := userCategoryProvider(category, loaded.cache)
 	return provider, nil

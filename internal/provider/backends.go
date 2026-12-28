@@ -398,7 +398,7 @@ func (b portableBackend) UpdateAvailable(ctx context.Context, v model.Variant) b
 }
 func (b portableBackend) Plan(app model.Application, distro model.Distro, v model.Variant, op Operation) (Plan, error) {
 	if !b.AvailableVariant(v) {
-		return Plan{}, fmt.Errorf("%s is not available on this host", b.kind.DisplayName())
+		return Plan{}, fmt.Errorf(i18n.T("%s is not available on this host"), b.kind.DisplayName())
 	}
 	if v.Package == "" {
 		return Plan{}, fmt.Errorf("%s recipe is missing a managed package id", b.kind.DisplayName())

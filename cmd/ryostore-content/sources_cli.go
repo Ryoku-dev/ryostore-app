@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 	"github.com/Ryoku-dev/ryostore-app/internal/storeorigin"
 )
 
@@ -233,7 +235,7 @@ func addSource(ctx context.Context, rawURL, name string, now time.Time) (sourceE
 		return sourceEntry{}, err
 	}
 	if address == extrasBase() || address == catalogBase() || storeorigin.IsOfficialURL(address) {
-		return sourceEntry{}, fmt.Errorf("that is an official store; it is always on")
+		return sourceEntry{}, errors.New(i18n.T("that is an official store; it is always on"))
 	}
 	if name != "" {
 		if err := validSourceName(name); err != nil {
@@ -275,7 +277,7 @@ func addSource(ctx context.Context, rawURL, name string, now time.Time) (sourceE
 	taken := map[string]bool{}
 	for _, existing := range config.Sources {
 		if existing.URL == address {
-			return sourceEntry{}, fmt.Errorf("%s is already added as %s", address, existing.Name)
+			return sourceEntry{}, fmt.Errorf(i18n.T("%s is already added as %s"), address, existing.Name)
 		}
 		taken[existing.ID] = true
 	}
@@ -298,7 +300,7 @@ func addSource(ctx context.Context, rawURL, name string, now time.Time) (sourceE
 
 func removeSource(id string) (int, error) {
 	if reservedSourceIDs[id] {
-		return 0, fmt.Errorf("the %s source is official and cannot be removed", id)
+		return 0, fmt.Errorf(i18n.T("the %s source is official and cannot be removed"), id)
 	}
 	unlock, err := lockConfigFile(sourcesConfigPath())
 	if err != nil {
@@ -327,7 +329,7 @@ func removeSource(id string) (int, error) {
 
 func setSourceEnabled(id string, enabled bool) (storeSource, error) {
 	if reservedSourceIDs[id] {
-		return storeSource{}, fmt.Errorf("the %s source is official and always on", id)
+		return storeSource{}, fmt.Errorf(i18n.T("the %s source is official and always on"), id)
 	}
 	unlock, err := lockConfigFile(sourcesConfigPath())
 	if err != nil {

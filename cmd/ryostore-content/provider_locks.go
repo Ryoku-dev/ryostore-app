@@ -5,11 +5,14 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 type lockProvider struct {
@@ -81,7 +84,7 @@ func (p lockProvider) Install(ctx context.Context, id string) error {
 
 func (lockProvider) Remove(ctx context.Context, id string) error {
 	if id == "clockwork-orbital" {
-		return fmt.Errorf("the core lockscreen fallback is not removable")
+		return errors.New(i18n.T("the core lockscreen fallback is not removable"))
 	}
 	return removeProduct(ctx, "lockscreens", id)
 }

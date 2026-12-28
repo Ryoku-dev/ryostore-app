@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 const (
@@ -133,7 +135,7 @@ func (p *omarchyPluginProvider) Load(ctx context.Context, refresh bool) ([]Item,
 
 func (p *omarchyPluginProvider) Install(ctx context.Context, id string) error {
 	if !p.omarchyAvailable() {
-		return fmt.Errorf("Omarchy plugins are available only while Nomarchy is active")
+		return errors.New(i18n.T("Omarchy plugins are available only while Nomarchy is active"))
 	}
 	entry, err := p.catalogueEntry(ctx, id)
 	if err != nil {
@@ -155,7 +157,7 @@ func (p *omarchyPluginProvider) Remove(ctx context.Context, id string) error {
 		return fmt.Errorf("invalid plugin id %q", id)
 	}
 	if !p.omarchyAvailable() {
-		return fmt.Errorf("Omarchy plugins are available only while Nomarchy is active")
+		return errors.New(i18n.T("Omarchy plugins are available only while Nomarchy is active"))
 	}
 	return p.runChecked(ctx, "omarchy", "plugin", "remove", id, "--yes")
 }

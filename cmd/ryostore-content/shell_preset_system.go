@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 // A preset's optional `system` block is the rest of an upstream theme: window
@@ -763,7 +765,7 @@ func restoreLook() error {
 		return err
 	}
 	if !exists {
-		return fmt.Errorf("there is no previous look to restore")
+		return errors.New(i18n.T("there is no previous look to restore"))
 	}
 	decode := func(raw json.RawMessage) (any, error) {
 		var value any

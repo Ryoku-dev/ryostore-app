@@ -41,7 +41,7 @@ func communityProfileMatch(data []byte, v model.Variant) (string, communityProfi
 			continue
 		}
 		if name != "" {
-			return "", communityProfileEntry{}, fmt.Errorf("multiple active installations of %s; manage duplicate entries with nix profile", v.ProfileName)
+			return "", communityProfileEntry{}, fmt.Errorf(i18n.T("multiple active installations of %s; manage duplicate entries with nix profile"), v.ProfileName)
 		}
 		name, found = key, entry
 	}
@@ -85,13 +85,13 @@ func (b communityNixProfile) Plan(app model.Application, distro model.Distro, v 
 	}
 	if op == Install {
 		if name != "" {
-			return Plan{}, fmt.Errorf("%s is already installed in your Nix profile", app.Name)
+			return Plan{}, fmt.Errorf(i18n.T("%s is already installed in your Nix profile"), app.Name)
 		}
 		plan.Warnings = append(plan.Warnings, i18n.T("This independent application is built from its upstream GitHub flake, not a Ryoku-maintained package."))
 		return plan, nil
 	}
 	if name == "" {
-		return Plan{}, fmt.Errorf("no matching upstream Nix profile entry for %s", app.Name)
+		return Plan{}, fmt.Errorf(i18n.T("no matching upstream Nix profile entry for %s"), app.Name)
 	}
 	plan.Steps[0].Args[len(plan.Steps[0].Args)-1] = name
 	return plan, nil

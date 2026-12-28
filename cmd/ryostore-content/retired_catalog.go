@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 func retiredCategory(category string) bool {
@@ -37,7 +39,7 @@ func removeRetiredProduct(ctx context.Context, category, id, source string) erro
 	case "launcher-images":
 		return newLauncherImageProvider(nil).Remove(ctx, id)
 	case "flatpak", "omarchy-plugins":
-		return fmt.Errorf("%s is no longer managed by RyoStore; use its package manager to remove %s", category, id)
+		return fmt.Errorf(i18n.T("%s is no longer managed by RyoStore; use its package manager to remove %s"), category, id)
 	}
 	return removeProduct(ctx, category, id)
 }

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 // Part keys of a subshell. core comes with every part and is never installed
@@ -135,7 +137,7 @@ func resolveInstallParts(label string, manifest ProductManifest, prior *Receipt,
 	set := map[string]bool{}
 	for _, key := range requested {
 		if key == partCore {
-			return nil, fmt.Errorf("%s: the core part comes with every part and is not installed alone", label)
+			return nil, fmt.Errorf(i18n.T("%s: the core part comes with every part and is not installed alone"), label)
 		}
 		if _, ok := manifest.Parts[key]; !ok {
 			return nil, fmt.Errorf("%s has no part %q", label, key)
@@ -158,7 +160,7 @@ func resolveInstallParts(label string, manifest ProductManifest, prior *Receipt,
 		return nil, nil
 	}
 	if len(set) == 0 {
-		return nil, fmt.Errorf("%s no longer offers any of its installed parts; install a part or the whole item", label)
+		return nil, fmt.Errorf(i18n.T("%s no longer offers any of its installed parts; install a part or the whole item"), label)
 	}
 	return sortedPartKeys(set), nil
 }
@@ -182,7 +184,7 @@ func receiptInstalledParts(receipt Receipt) []string {
 // cannot be dropped from under it.
 func resolveRemainingParts(label string, receipt Receipt, remove []string) ([]string, error) {
 	if receipt.PartFiles == nil {
-		return nil, fmt.Errorf("%s is not split into parts; remove the whole item", label)
+		return nil, fmt.Errorf(i18n.T("%s is not split into parts; remove the whole item"), label)
 	}
 	installed := map[string]bool{}
 	for _, key := range receiptInstalledParts(receipt) {
@@ -191,15 +193,15 @@ func resolveRemainingParts(label string, receipt Receipt, remove []string) ([]st
 	removing := map[string]bool{}
 	for _, key := range remove {
 		if key == partCore {
-			return nil, fmt.Errorf("%s: the core part goes only with the whole item", label)
+			return nil, fmt.Errorf(i18n.T("%s: the core part goes only with the whole item"), label)
 		}
 		if !installed[key] {
-			return nil, fmt.Errorf("%s: part %q is not installed", label, key)
+			return nil, fmt.Errorf(i18n.T("%s: part %q is not installed"), label, key)
 		}
 		removing[key] = true
 	}
 	if installed[partDesktop] && !removing[partDesktop] {
-		return nil, fmt.Errorf("%s: the full desktop uses every part; remove the desktop part first", label)
+		return nil, fmt.Errorf(i18n.T("%s: the full desktop uses every part; remove the desktop part first"), label)
 	}
 	for key := range removing {
 		delete(installed, key)

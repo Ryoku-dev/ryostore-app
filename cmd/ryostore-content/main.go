@@ -23,6 +23,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 func main() {
@@ -434,7 +436,7 @@ func runInstall(provs []Provider, args []string) error {
 	}
 	category, id := rest[0], rest[1]
 	if retiredOffering(category, id) {
-		return fmt.Errorf("%s/%s has been retired from RyoStore", category, id)
+		return fmt.Errorf(i18n.T("%s/%s has been retired from RyoStore"), category, id)
 	}
 	p, ok := providerFor(provs, category)
 	if !ok {
@@ -621,7 +623,7 @@ func runInternal(args []string) error {
 		}
 		return nil
 	case "installer", "bundle":
-		return fmt.Errorf("%s offerings have been retired from RyoStore", args[0])
+		return fmt.Errorf(i18n.T("%s offerings have been retired from RyoStore"), args[0])
 	case "install-guest":
 		if len(args) < 3 {
 			return fmt.Errorf("internal install-guest needs <kind> <id>")

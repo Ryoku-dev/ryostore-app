@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 type riceProvider struct {
@@ -76,10 +78,10 @@ func keepOwnRice(id string) error {
 	}
 	receipt, err := readReceipt("rices", id)
 	if os.IsNotExist(err) {
-		return fmt.Errorf("you already have a rice called %s: rename or delete yours first", id)
+		return fmt.Errorf(i18n.T("you already have a rice called %s: rename or delete yours first"), id)
 	}
 	if err == nil && verifyInstalledReceipt(dst, receipt) != nil {
-		return fmt.Errorf("you changed %s after installing it: save yours under another name, remove this one, then install it again", id)
+		return fmt.Errorf(i18n.T("you changed %s after installing it: save yours under another name, remove this one, then install it again"), id)
 	}
 	return nil
 }

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 )
 
 // shellItemProvider lists subshells and their independent components.
@@ -247,10 +249,10 @@ func (p shellItemProvider) Install(ctx context.Context, id string) error {
 // installs whole.
 func (p shellItemProvider) InstallParts(ctx context.Context, id string, parts []string) error {
 	if retiredOffering(p.category, id) {
-		return fmt.Errorf("%s/%s has been retired from RyoStore", p.category, id)
+		return fmt.Errorf(i18n.T("%s/%s has been retired from RyoStore"), p.category, id)
 	}
 	if p.category == "subshells" && shippedShellIDs()[id] {
-		return fmt.Errorf("the %s subshell ships with Ryoku", id)
+		return fmt.Errorf(i18n.T("the %s subshell ships with Ryoku"), id)
 	}
 	entries, _, err := loadProductRegistry(ctx, p.cache, p.category, false)
 	if err != nil {
@@ -262,19 +264,19 @@ func (p shellItemProvider) InstallParts(ctx context.Context, id string, parts []
 	}
 	if p.category == "subshells" && len(productOwners("barstyles", id)) != 0 {
 		if p.cache.source != "" || !receiptExists("", "barstyles", id) || len(productOwners("barstyles", id)) != 1 {
-			return fmt.Errorf("%s still has a legacy installation from another source; migrate or remove it first", id)
+			return fmt.Errorf(i18n.T("%s still has a legacy installation from another source; migrate or remove it first"), id)
 		}
 		if entry.DownloadPaused {
-			return fmt.Errorf("%s downloads are paused: %s", id, entry.DownloadPauseReason)
+			return fmt.Errorf(i18n.T("%s downloads are paused: %s"), id, entry.DownloadPauseReason)
 		}
 		if err := migrateRequestedLegacyShell(ctx, p.cache, entry, parts); err != nil {
-			return fmt.Errorf("%s: legacy migration failed; original installation retained: %w", id, err)
+			return fmt.Errorf(i18n.T("%s: legacy migration failed; original installation retained: %w"), id, err)
 		}
 		if len(productOwners("barstyles", id)) != 0 {
-			return fmt.Errorf("%s still has a legacy installation; migrate or remove it before installing another copy", id)
+			return fmt.Errorf(i18n.T("%s still has a legacy installation; migrate or remove it before installing another copy"), id)
 		}
 		if _, err := runShellsSync(false); err != nil {
-			return fmt.Errorf("%s is migrated, but the shells index was not rebuilt: %w", id, err)
+			return fmt.Errorf(i18n.T("%s is migrated, but the shells index was not rebuilt: %w"), id, err)
 		}
 		return nil
 	}
@@ -282,7 +284,7 @@ func (p shellItemProvider) InstallParts(ctx context.Context, id string, parts []
 		return err
 	}
 	if _, err := runShellsSync(false); err != nil {
-		return fmt.Errorf("%s/%s is installed, but the shells index was not rebuilt: %w", p.category, id, err)
+		return fmt.Errorf(i18n.T("%s/%s is installed, but the shells index was not rebuilt: %w"), p.category, id, err)
 	}
 	return nil
 }
@@ -296,7 +298,7 @@ func (p shellItemProvider) Remove(ctx context.Context, id string) error {
 // removes the whole item.
 func (p shellItemProvider) RemoveParts(ctx context.Context, id string, parts []string) error {
 	if p.category == "subshells" && shippedShellIDs()[id] {
-		return fmt.Errorf("the %s subshell ships with Ryoku and cannot be removed", id)
+		return fmt.Errorf(i18n.T("the %s subshell ships with Ryoku and cannot be removed"), id)
 	}
 	if len(parts) > 0 {
 		whole, err := removeShellParts(ctx, p.cache.source, p.category, id, parts)

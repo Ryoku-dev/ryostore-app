@@ -103,7 +103,7 @@ func (s *Service) Plan(app model.Application, distro model.Distro, variantIndex 
 	variant := variants[variantIndex]
 	backend, ok := s.Backend(variant.Kind)
 	if !ok || !s.VariantAvailable(distro, variant) {
-		return provider.Plan{}, fmt.Errorf("%s is not available on this system", variant.Kind.DisplayName())
+		return provider.Plan{}, fmt.Errorf(i18n.T("%s is not available on this system"), variant.Kind.DisplayName())
 	}
 	return backend.Plan(app, distro, variant, op)
 }
@@ -116,7 +116,7 @@ func (s *Service) Execute(ctx context.Context, plan provider.Plan) (string, erro
 		}
 		app, ok := s.Catalog.App(plan.AppID)
 		if !ok {
-			return "", fmt.Errorf("community listing is no longer available")
+			return "", errors.New(i18n.T("community listing is no longer available"))
 		}
 		// Revalidate the source and selector before changing the profile.
 		fresh, err := backend.Plan(app, plan.Distro, plan.Variant, plan.Operation)

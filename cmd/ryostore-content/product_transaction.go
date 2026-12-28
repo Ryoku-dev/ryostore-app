@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/Ryoku-dev/ryostore-app/internal/contentfs"
+	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 	"github.com/Ryoku-dev/ryostore-app/internal/storeorigin"
 	"io"
 	"math"
@@ -100,7 +101,7 @@ func installProductTransaction(ctx context.Context, cache *Cache, category strin
 		return fmt.Errorf("%s/%s has no parts", category, entry.ID)
 	}
 	if shellCategory(category) && retiredOffering(category, entry.ID) && !removingParts {
-		return fmt.Errorf("%s/%s has been retired from RyoStore", category, entry.ID)
+		return fmt.Errorf(i18n.T("%s/%s has been retired from RyoStore"), category, entry.ID)
 	}
 	source := ""
 	if local == nil && cache != nil {
@@ -163,7 +164,7 @@ func installProductTransaction(ctx context.Context, cache *Cache, category strin
 	// user's selections know a product by id alone. Another store's install is
 	// never replaced or adopted; the user removes it first.
 	if owner, taken := otherProductOwner(source, category, entry.ID); taken {
-		return fmt.Errorf("%s/%s is already installed from %s; remove it first", category, entry.ID, sourceDisplayName(owner))
+		return fmt.Errorf(i18n.T("%s/%s is already installed from %s; remove it first"), category, entry.ID, sourceDisplayName(owner))
 	}
 	if err := rejectSymlinkPath(productDestinationRoot(category), filepath.FromSlash(expectedDestination)); err != nil {
 		return err
@@ -215,14 +216,14 @@ func installProductTransaction(ctx context.Context, cache *Cache, category strin
 			return fmt.Errorf("installed version %s is newer than %s", prior.Version, entry.Version)
 		}
 		if !hadReceipt {
-			return fmt.Errorf("untracked existing installation %s; left in place", dst)
+			return fmt.Errorf(i18n.T("untracked existing installation %s; left in place"), dst)
 		}
 		matches, err := shellMigrationMatchesReceipt(dst, prior)
 		if err != nil {
 			return fmt.Errorf("existing installation could not be verified: %w", err)
 		}
 		if !matches {
-			return fmt.Errorf("existing installation differs from its receipt; left in place")
+			return errors.New(i18n.T("existing installation differs from its receipt; left in place"))
 		}
 	}
 	backup := productInstallBackupPath(dst)
@@ -239,7 +240,7 @@ func installProductTransaction(ctx context.Context, cache *Cache, category strin
 	var partKeys []string
 	if removingParts {
 		if !hadReceipt || prior.Shell == nil {
-			return fmt.Errorf("%s is not installed", label)
+			return fmt.Errorf(i18n.T("%s is not installed"), label)
 		}
 		manifest = receiptManifest(prior)
 		entry.Version, entry.Name, entry.Summary = prior.Version, prior.Name, prior.Summary

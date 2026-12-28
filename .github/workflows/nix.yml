@@ -26,6 +26,8 @@ jobs:
         run: nix develop -c bash scripts/test-nix-vendor.sh
       - name: Test Go code
         run: nix develop -c go test ./...
+      - name: Test the shared parts the Store draws with
+        run: nix develop -c go -C third_party/lithic test ./kit
       - name: Test update publication
         run: bash scripts/test-publish-update.sh
       - name: Vet Go code

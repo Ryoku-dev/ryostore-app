@@ -123,6 +123,9 @@ func TestTurningOnFromTheSearchChangesOnlyThatSource(t *testing.T) {
 			if !strings.Contains(page.labels(), "Ryoku's own packages") {
 				t.Fatal("its page does not speak of the repository")
 			}
+			if !page.live("Install") {
+				t.Fatalf("no Install after the press: %s", page.labels())
+			}
 		})
 	}
 }
@@ -174,6 +177,7 @@ func TestTheSearchKeepsQuietWhenTheSettingIsNotTheReason(t *testing.T) {
 		{"no repository here", model.DistroArch, false, off, "ryotunes", "All"},
 		{"the source is on", model.DistroArch, true, on, "ryotunes", "All"},
 		{"another word", model.DistroArch, true, off, "firefox", "All"},
+		{"a word of the long description alone", model.DistroArch, true, off, "player", "All"},
 		{"narrowed to tools", model.DistroArch, true, off, "ryotunes", "tools"},
 		{"narrowed to apps", model.DistroArch, true, off, "ryotunes", "apps"},
 	} {

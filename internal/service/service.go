@@ -201,7 +201,7 @@ func (s *Service) DetectInstalled(ctx context.Context, app model.Application, di
 	blind := nix >= 0 && !answered[nix] && s.VariantAvailable(distro, variants[nix])
 	s.mu.Lock()
 	s.blind[app.ID] = blind
-	if blind && installed[nix] == false && s.cache[app.ID][nix] {
+	if blind && !installed[nix] && s.cache[app.ID][nix] {
 		installed[nix] = true
 		if first == -1 || nix < first {
 			first = nix

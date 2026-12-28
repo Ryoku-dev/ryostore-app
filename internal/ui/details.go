@@ -199,6 +199,7 @@ func (a *App) appBuy(gtx layout.Context, item model.Application, selected int) l
 	}
 
 	fits := selected >= 0 && selected < len(variants)
+	blocked := item.Blocked(a.selected)
 	switch {
 	case packed && a.packageHere(pack):
 		if command, ok := launchCommand(item, model.Variant{Kind: model.ProviderPacman, Package: pack.Name}); ok {
@@ -230,6 +231,8 @@ func (a *App) appBuy(gtx layout.Context, item model.Application, selected int) l
 			act(control("update"), i18n.T("Update"), true, true, func() { a.changeApp(item, selected, provider.Update) })
 		}
 		act(control("remove"), i18n.T("Remove"), false, true, func() { a.changeApp(item, selected, provider.Remove) })
+	case blocked != "":
+		act(&a.actionButton, i18n.T("Install"), true, false, nil)
 	case !a.methodAvailable(variants[selected]):
 		act(&a.actionButton, i18n.T("Install"), true, false, nil)
 		say(choose(variants[selected].Kind == model.ProviderNixProfile, i18n.T("This needs Nix. Install it from the store's Settings, then come back here."), i18n.T("Your computer cannot use this source yet. Choose another one below.")))
@@ -241,6 +244,7 @@ func (a *App) appBuy(gtx layout.Context, item model.Application, selected int) l
 			say(i18n.T("The Store could not check whether you already have this from Nix."))
 		}
 	}
+	say(blocked)
 	site(false)
 	if j := a.jobFor(job); j != nil && j.state == jobFailed {
 		text, ink := a.jobText(j)+". "+transactionError(j.err, j.output), colors.bad

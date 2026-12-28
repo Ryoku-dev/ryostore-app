@@ -101,6 +101,9 @@ func (s *Service) Plan(app model.Application, distro model.Distro, variantIndex 
 		return provider.Plan{}, fmt.Errorf("invalid provider selection")
 	}
 	variant := variants[variantIndex]
+	if variant.Blocked != "" && op != provider.Remove {
+		return provider.Plan{}, errors.New(variant.Blocked)
+	}
 	backend, ok := s.Backend(variant.Kind)
 	if !ok || !s.VariantAvailable(distro, variant) {
 		return provider.Plan{}, fmt.Errorf(i18n.T("%s is not available on this system"), variant.Kind.DisplayName())
@@ -403,7 +406,7 @@ func (s *Service) ScanUpdates(ctx context.Context, distro model.Distro, installe
 		}
 		variant := variants[item.VariantIndex]
 		backend, ok := s.Backend(variant.Kind)
-		if !ok {
+		if !ok || variant.Blocked != "" {
 			continue
 		}
 		checker, ok := backend.(provider.UpdateChecker)

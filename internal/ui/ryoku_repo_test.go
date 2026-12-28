@@ -700,7 +700,7 @@ func TestAnAppFromTheRepositoryStaysInstalled(t *testing.T) {
 }
 
 // A repository that holds no such package must not offer it, so that no Install can be
-// pressed and then fail: ryoni is built for Arch alone.
+// pressed and then fail: ryoni is built for Arch alone, and its Nix way opens no window.
 func TestAPackageTheRepositoryLacksIsNotOffered(t *testing.T) {
 	for _, want := range []struct {
 		distro model.Distro
@@ -719,12 +719,14 @@ func TestAPackageTheRepositoryLacksIsNotOffered(t *testing.T) {
 			if want.here != (at >= 0) {
 				t.Fatalf("%s: the store claims a ryoni package %v, the folders hold one: %v", want.distro, at, want.here)
 			}
-			// the page opens on the package the folders hold, and on Nix where they do not
-			nix := m.at(t, item, model.ProviderNixProfile)
-			holds, kind := nix, model.ProviderNixProfile
-			if at >= 0 {
-				holds, kind = at, want.kind
+			if !want.here {
+				if w.live("Install") {
+					t.Errorf("%s: ryoni is offered: %s", want.distro, w.labels())
+				}
+				return
 			}
+			// the page opens on the package the folders hold
+			holds, kind := at, want.kind
 			if got := m.shown(t, item); got != holds {
 				t.Errorf("%s: ryoni opens on variant %d, not on %d", want.distro, got, holds)
 			}

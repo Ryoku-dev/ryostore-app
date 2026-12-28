@@ -113,7 +113,7 @@ func (a *App) repositoryHasVariant(item model.Application) bool {
 }
 
 func (a *App) methodAvailable(variant model.Variant) bool {
-	if !a.variantEnabled(variant) {
+	if variant.Blocked != "" || !a.variantEnabled(variant) {
 		return false
 	}
 	if variant.Kind == model.ProviderNixConfig {

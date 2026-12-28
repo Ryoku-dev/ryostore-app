@@ -96,6 +96,8 @@ type Variant struct {
 	RequiresRoot  bool         `json:"requires_root,omitempty"`
 	Verified      bool         `json:"verified,omitempty"`
 	Notes         string       `json:"notes,omitempty"`
+	// Blocked is why the Store offers no install or update this way; removal stays.
+	Blocked string `json:"blocked,omitempty"`
 }
 
 type EcosystemInfo struct {
@@ -122,6 +124,18 @@ type Application struct {
 
 func (a Application) Supports(d Distro) bool {
 	return len(a.Variants[d]) > 0
+}
+
+// Blocked is the reason when no way to this app on d is offered, else "".
+func (a Application) Blocked(d Distro) string {
+	why := ""
+	for _, v := range a.Variants[d] {
+		if v.Blocked == "" {
+			return ""
+		}
+		why = v.Blocked
+	}
+	return why
 }
 
 func (a Application) SearchText() string {

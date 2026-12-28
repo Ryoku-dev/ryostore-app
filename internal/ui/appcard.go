@@ -96,6 +96,9 @@ func (a *App) appCardButton(gtx layout.Context, item model.Application, get *kit
 		l := label(a.theme, 12, item.Ecosystem.Status, colors.subtle)
 		return l.Layout(gtx)
 	}
+	if action == cardGet && item.Blocked(a.selected) != "" {
+		gtx = gtx.Disabled()
+	}
 	if get.Clicked(gtx) {
 		switch action {
 		case cardUpdate:

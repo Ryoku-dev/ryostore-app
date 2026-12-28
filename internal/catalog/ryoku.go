@@ -3,6 +3,7 @@ package catalog
 import (
 	"os"
 	"runtime"
+	"slices"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/i18n"
 
@@ -20,6 +21,10 @@ var RepositoryPresent = func() bool {
 	return err == nil
 }
 
+// ryoniRepository lists the managers whose Ryoku repository folder holds ryoni.
+// Adding one here is all it takes to offer Ryoni on that system again.
+var ryoniRepository = []model.ProviderKind{model.ProviderPacman}
+
 // ryokuRepoVariant is the app's own package from Ryoku's repository. It updates
 // with the desktop and needs no Nix.
 func ryokuRepoVariant(id string, distro model.Distro) (model.Variant, bool) {
@@ -35,10 +40,10 @@ func ryokuRepoVariant(id string, distro model.Distro) (model.Variant, bool) {
 		return model.Variant{}, false
 	}
 	// only these packages are in the repository folders, and ryoni is built for
-	// Arch alone, so Fedora and Void keep Nix
+	// Arch alone, so Fedora and Void are not offered it
 	switch {
 	case id == "ryotunes" || id == "ryoport" || id == "ryomanager":
-	case id == "ryoni" && v.Kind == model.ProviderPacman:
+	case id == "ryoni" && slices.Contains(ryoniRepository, v.Kind):
 	default:
 		return model.Variant{}, false
 	}
@@ -70,7 +75,12 @@ func RyokuApplications() []model.Application {
 					item.Variants[distro] = append(item.Variants[distro], repo)
 					item.Ecosystem.Reason = i18n.T("Install it from Ryoku's repository, and it updates with your desktop. On NixOS it comes from the official flake.")
 				}
-				item.Variants[distro] = append(item.Variants[distro], model.Variant{Kind: model.ProviderNixProfile, Package: e.id, FlakeRef: ref, ProfileName: e.id, Label: "Hyperion v2", Channel: "hyperion", Official: true, Recommended: len(item.Variants[distro]) == 0})
+				nix := model.Variant{Kind: model.ProviderNixProfile, Package: e.id, FlakeRef: ref, ProfileName: e.id, Label: "Hyperion v2", Channel: "hyperion", Official: true, Recommended: len(item.Variants[distro]) == 0}
+				// Nix's graphics find no driver outside NixOS: Ryoni installs and opens no window
+				if e.id == "ryoni" && (distro == model.DistroFedora || distro == model.DistroVoid) {
+					nix.Blocked = i18n.T("Ryoni does not open on this system yet, so the Store does not offer it here.")
+				}
+				item.Variants[distro] = append(item.Variants[distro], nix)
 			}
 		}
 		switch e.id {

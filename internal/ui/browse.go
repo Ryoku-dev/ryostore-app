@@ -354,6 +354,29 @@ func (a *App) browseSources(kind string) (ids, names []string) {
 	return ids, names
 }
 
+// quietLine is a small grey sentence over the results, with an action beside it when there is one.
+func (a *App) quietLine(page, text, action string, do func()) layout.Widget {
+	return func(gtx layout.Context) layout.Dimensions {
+		return layout.Inset{Top: 4, Bottom: 12}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			words := label(a.theme, 13, text, colors.subtle)
+			if action == "" {
+				return words.Layout(gtx)
+			}
+			press := a.managementControl(page, action)
+			if press.Clicked(gtx) {
+				do()
+				gtx.Execute(op.InvalidateCmd{})
+			}
+			return layout.Flex{Alignment: layout.Middle}.Layout(gtx, layout.Rigid(words.Layout), layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(press, action, false)))
+		})
+	}
+}
+
+// ryokuOffLine is that sentence over a search, with the choice to turn the source on.
+func (a *App) ryokuOffLine(page string) layout.Widget {
+	return a.quietLine(page, i18n.T("Ryoku apps are turned off in the Store's settings."), i18n.T("Turn on"), a.turnOnRyokuApps)
+}
+
 // foundRows are the results of a search: what was typed most likely first.
 func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, found programs) ([]layout.Widget, []model.Application) {
 	apps, tools := a.narrowed(found, a.browseKind)
@@ -361,20 +384,7 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 	filtered := a.browseKind != kindAny || a.category != "All" || a.source != sourceAll
 	cols := tileColumns(gtx)
 	quiet := func(text string, action string, do func()) {
-		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Top: 4, Bottom: 12}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				words := label(a.theme, 13, text, colors.subtle)
-				if action == "" {
-					return words.Layout(gtx)
-				}
-				press := a.managementControl("browse", action)
-				if press.Clicked(gtx) {
-					do()
-					gtx.Execute(op.InvalidateCmd{})
-				}
-				return layout.Flex{Alignment: layout.Middle}.Layout(gtx, layout.Rigid(words.Layout), layout.Rigid(layout.Spacer{Width: 12}.Layout), layout.Rigid(small(press, action, false)))
-			})
-		})
+		rows = append(rows, a.quietLine("browse", text, action, do))
 	}
 	head := func(title string, n int) {
 		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
@@ -406,7 +416,7 @@ func (a *App) foundRows(gtx layout.Context, rows []layout.Widget, q string, foun
 	// what the words ask for may sit in Ryoku's own repository, kept out by one setting
 	hidden := !filtered && a.hiddenRyokuApp(q)
 	if hidden {
-		quiet(i18n.T("Ryoku apps are turned off in the Store's settings."), i18n.T("Turn on"), a.turnOnRyokuApps)
+		rows = append(rows, a.ryokuOffLine("browse"))
 	}
 
 	near := false

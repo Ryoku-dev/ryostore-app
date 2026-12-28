@@ -196,7 +196,9 @@ func (a *App) searchPage(gtx layout.Context) layout.Dimensions {
 	found := a.search(text)
 	waiting := a.waiting(strings.ToLower(text))
 	tools := toolsShown(found.tools, sourceAll, false)
-	if len(found.items)+len(found.apps)+len(tools)+len(found.creators) == 0 && !waiting {
+	// what the words ask for may sit in Ryoku's own repository, kept out by one setting
+	hidden := a.hiddenRyokuApp(strings.ToLower(text))
+	if len(found.items)+len(found.apps)+len(tools)+len(found.creators) == 0 && !waiting && !hidden {
 		hint := i18n.T("Try a shorter word.")
 		if !a.softwareEnabled() {
 			hint += " " + i18n.T("Apps are turned off in Settings, so they were not searched.")
@@ -210,6 +212,9 @@ func (a *App) searchPage(gtx layout.Context) layout.Dimensions {
 	}
 	wide := tileColumns(gtx)
 	var rows []layout.Widget
+	if hidden {
+		rows = append(rows, a.ryokuOffLine("search"))
+	}
 	group := func(at, n, cols int, cell func(gtx layout.Context, i int) layout.Dimensions) {
 		if n == 0 {
 			return

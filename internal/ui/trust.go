@@ -174,7 +174,7 @@ func (a *App) getDesktop(e desktopcatalog.Entry) {
 func (a *App) changeApp(item model.Application, variant int, op provider.Operation) {
 	plan, err := a.service.Plan(item, a.selected, variant, op)
 	if err != nil {
-		a.notice(time.Now(), err.Error(), "", nil)
+		a.noticeFailure(time.Now(), err.Error(), "", nil)
 		return
 	}
 	a.ask(question{

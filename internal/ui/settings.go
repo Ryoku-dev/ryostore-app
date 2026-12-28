@@ -91,8 +91,23 @@ func (a *App) notify(now time.Time, text string, undo func()) {
 
 // notice raises a placard with a button of its own, or none.
 func (a *App) notice(now time.Time, text, action string, do func()) {
+	a.pushNotice(now, text, action, do, false)
+}
+
+// noticeFailure raises a placard about something that broke: it stands
+// ten seconds and its words may take two lines.
+func (a *App) noticeFailure(now time.Time, text, action string, do func()) {
+	a.pushNotice(now, text, action, do, true)
+}
+
+func (a *App) pushNotice(now time.Time, text, action string, do func(), fail bool) {
 	s := &a.settings
-	id := s.notices.Push(now, text, action)
+	var id int
+	if fail {
+		id = s.notices.PushFailure(now, text, action)
+	} else {
+		id = s.notices.Push(now, text, action)
+	}
 	if do != nil {
 		if s.actions == nil || len(s.actions) > 32 {
 			s.actions = map[int]func(){}

@@ -17,6 +17,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/design"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/spatial"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/theme"
@@ -43,6 +44,11 @@ type placardEntry struct {
 	leaving bool
 	// styled says its life was set by the style it is drawn in
 	styled bool
+	// fail marks a notice about something that broke: it stands ten seconds
+	// and its words may take a second line
+	fail bool
+	// lines is how many lines its words take at the drawn width, one or two
+	lines int
 }
 
 // Placard owns a bottom-edge stack of transient notices. A notice swells in
@@ -59,14 +65,36 @@ type Placard struct {
 
 // Push adds a notice and returns its action identity.
 func (p *Placard) Push(now time.Time, text, action string) int {
+	return p.push(now, text, action, false)
+}
+
+// PushFailure adds a notice about something that failed. It stands ten
+// seconds and its words may take two lines before the ellipsis;
+// the life blade drains over that whole span.
+func (p *Placard) PushFailure(now time.Time, text, action string) int {
+	return p.push(now, text, action, true)
+}
+
+func (p *Placard) push(now time.Time, text, action string, fail bool) int {
 	p.next++
 	p.entries = append(p.entries, &placardEntry{
-		id: p.next, text: text, action: action, left: tokens.MotionPlacardLife, last: now,
+		id: p.next, text: text, action: action, left: tokens.MotionPlacardLife, last: now, fail: fail,
 	})
 	if len(p.entries) > tokens.SizePlacardStackCount {
 		p.entries = p.entries[len(p.entries)-tokens.SizePlacardStackCount:]
 	}
 	return p.next
+}
+
+// failureLife is how long a failure stands, in every style that would show it shorter.
+const failureLife = 10 * time.Second
+
+// life is how long the notice stands in this style.
+func (entry *placardEntry) life(spec *design.Spec) time.Duration {
+	if entry.fail {
+		return max(failureLife, spec.Motion.PlacardLife)
+	}
+	return spec.Motion.PlacardLife
 }
 
 // Dismiss removes a notice by identity; it curls out of its place.
@@ -116,7 +144,7 @@ func (p *Placard) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions 
 	spec := th.Spec()
 	for _, entry := range p.entries {
 		if !entry.styled {
-			entry.left += spec.Motion.PlacardLife - tokens.MotionPlacardLife
+			entry.left = entry.life(spec)
 			entry.styled = true
 		}
 	}
@@ -217,12 +245,50 @@ func (p *Placard) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions 
 	return layout.Dimensions{Size: window}
 }
 
+// growForLines weighs a failure notice's words at the drawn width: if they
+// need two lines its box gains one line height of its text style, and since
+// the foot is pinned at placement the notice grows upwards. A plain notice
+// is never measured and never moves.
+func (p *Placard) growForLines(gtx layout.Context, th *theme.Theme, entry *placardEntry, width int) int {
+	if !entry.fail {
+		return 0
+	}
+	entry.lines = p.measureLines(gtx, th, entry, image.Rect(0, 0, width, gtx.Constraints.Max.Y))
+	if entry.lines > 1 {
+		return gtx.Sp(th.T.Body.Line)
+	}
+	return 0
+}
+
+// measureLines lays the words down once kept to one line and once allowed
+// two, and keeps whichever height the text needed. The probe keeps this pass
+// away from the notice's own button; its ops are thrown away.
+func (p *Placard) measureLines(gtx layout.Context, th *theme.Theme, entry *placardEntry, bounds image.Rectangle) int {
+	probe := *entry
+	probe.button = Click{}
+	scratch := gtx
+	scratch.Constraints.Min = image.Point{}
+	scratch.Constraints.Max = bounds.Max
+	var operations op.Ops
+	scratch.Ops = &operations
+	probe.lines = 1
+	operations.Reset()
+	one := p.layoutWords(scratch, th, &probe, bounds)
+	probe.lines = 2
+	operations.Reset()
+	two := p.layoutWords(scratch, th, &probe, bounds)
+	if two.Size.Y > one.Size.Y {
+		return 2
+	}
+	return 1
+}
+
 // layoutEntry draws one placard at swell time t: while it moves its top edge
 // swells up from the foot (or curls back down) and its words are clipped to
 // the face.
 func (p *Placard) layoutEntry(gtx layout.Context, th *theme.Theme, entry *placardEntry, t float64, moving bool) layout.Dimensions {
-	height := dp(gtx, th.Spec().Size.PlacardHeight)
 	width := gtx.Constraints.Max.X
+	height := dp(gtx, th.Spec().Size.PlacardHeight) + p.growForLines(gtx, th, entry, width)
 	gtx.Constraints.Min = image.Pt(width, height)
 	gtx.Constraints.Max = image.Pt(width, height)
 	bounds := image.Rect(0, 0, width, height)
@@ -267,7 +333,8 @@ func (p *Placard) layoutEntry(gtx layout.Context, th *theme.Theme, entry *placar
 // and fades out faster.
 func (p *Placard) layoutSoft(gtx layout.Context, th *theme.Theme, entry *placardEntry, t float32) layout.Dimensions {
 	spec := th.Spec()
-	bounds := image.Rect(0, 0, gtx.Constraints.Max.X, dp(gtx, spec.Size.PlacardHeight))
+	width := gtx.Constraints.Max.X
+	bounds := image.Rect(0, 0, width, dp(gtx, spec.Size.PlacardHeight)+p.growForLines(gtx, th, entry, width))
 	gtx.Constraints = layout.Exact(bounds.Max)
 	shown, scale := float32(1), float32(1)
 	if t < 1 {
@@ -291,13 +358,13 @@ func (p *Placard) layoutSoft(gtx layout.Context, th *theme.Theme, entry *placard
 }
 
 // layoutWords draws a placard's message, its action and its draining life blade
-func (p *Placard) layoutWords(gtx layout.Context, th *theme.Theme, entry *placardEntry, bounds image.Rectangle) {
+func (p *Placard) layoutWords(gtx layout.Context, th *theme.Theme, entry *placardEntry, bounds image.Rectangle) layout.Dimensions {
 	spec := th.Spec()
 	width, height := bounds.Dx(), bounds.Dy()
-	layout.Inset{Left: unit.Dp(th.Spec().Size.PlacardInset), Right: unit.Dp(th.Spec().Size.PlacardTrailingInset)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+	dims := layout.Inset{Left: unit.Dp(th.Spec().Size.PlacardInset), Right: unit.Dp(th.Spec().Size.PlacardTrailingInset)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return centerY(gtx, func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-				layout.Flexed(1, rawText(th, th.T.Body, th.R.Paint(spec.Paint.SnackbarInk), entry.text)),
+				layout.Flexed(1, rawTextLines(th, th.T.Body, th.R.Paint(spec.Paint.SnackbarInk), entry.text, max(1, entry.lines))),
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 					if entry.action == "" {
 						return layout.Dimensions{}
@@ -345,14 +412,15 @@ func (p *Placard) layoutWords(gtx layout.Context, th *theme.Theme, entry *placar
 		})
 	})
 	if !spec.Look.SnackbarLife {
-		return
+		return dims
 	}
-	remaining := float64(entry.left) / float64(spec.Motion.PlacardLife)
+	remaining := float64(entry.left) / float64(entry.life(spec))
 	remaining = max(0, min(1, remaining))
 	bladeWidth := int(float64(width) * remaining)
 	if bladeWidth > 0 {
 		Blade(gtx.Ops, image.Rect(0, height-max(1, dp(gtx, spec.Size.PlacardBlade)), bladeWidth, height), th.R.Sel)
 	}
+	return dims
 }
 
 // Action returns and removes one activated notice action.

@@ -237,7 +237,7 @@ func (a *App) finishJob(r jobResult, now time.Time) {
 			a.notice(now, sentence, "", nil)
 			return
 		}
-		a.notice(now, jobFailed_(j), i18n.T("See why"), func() { a.navigate(viewDownloads) })
+		a.noticeFailure(now, jobFailed_(j), i18n.T("See why"), func() { a.navigate(viewDownloads) })
 		return
 	}
 	if e := j.entry; e != nil && j.verb == "install" && desktopcatalog.CanApply(*e) {

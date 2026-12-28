@@ -58,12 +58,20 @@ func oneLineContext(gtx layout.Context, style theme.TextStyle) layout.Context {
 }
 
 func rawText(th *theme.Theme, style theme.TextStyle, ink color.NRGBA, value string) layout.Widget {
+	return rawTextLines(th, style, ink, value, 1)
+}
+
+// rawTextLines is rawText allowed up to lines lines of text; with one it is
+// the plain widget, byte for byte.
+func rawTextLines(th *theme.Theme, style theme.TextStyle, ink color.NRGBA, value string, lines int) layout.Widget {
 	return func(gtx layout.Context) layout.Dimensions {
 		child := gtx
 		child.Constraints.Min.Y = 0
-		child = oneLineContext(child, style)
+		if lines == 1 {
+			child = oneLineContext(child, style)
+		}
 		record := op.Record(gtx.Ops)
-		label := widget.Label{MaxLines: 1, Truncator: "…", LineHeight: style.Line, LineHeightScale: 1}
+		label := widget.Label{MaxLines: lines, Truncator: "…", LineHeight: style.Line, LineHeightScale: 1}
 		dimensions := label.Layout(child, th.Shaper, style.Face, style.Size, value, textMaterial(gtx.Ops, ink))
 		call := record.Stop()
 		lineHeight := max(dimensions.Size.Y, gtx.Sp(style.Line))

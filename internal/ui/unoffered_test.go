@@ -2,6 +2,9 @@ package ui
 
 import (
 	"context"
+	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -65,6 +68,12 @@ func TestRyoniFromNixCanOnlyBeRemoved(t *testing.T) {
 		t.Run(string(distro), func(t *testing.T) {
 			m := ryokuHost(t, distro, true)
 			m.put(m.own, "ryoni")
+			t.Setenv("XDG_DATA_DIRS", t.TempDir())
+			menu := filepath.Join(m.dir, "share/applications/ryoku-ryoni.desktop")
+			gio := os.WriteFile(filepath.Join(m.dir, "gio"), []byte("#!/bin/sh\n"), 0o700)
+			if err := errors.Join(gio, os.MkdirAll(filepath.Dir(menu), 0o700), os.WriteFile(menu, []byte("[Desktop Entry]\nType=Application\nExec=ryoni\n"), 0o600)); err != nil {
+				t.Fatal(err)
+			}
 			nixBackend := m.a.service.Backends[model.ProviderNixProfile]
 			m.a.service.Backends[model.ProviderNixProfile] = behind{nixBackend}
 			installed := m.scan(t)
@@ -79,6 +88,9 @@ func TestRyoniFromNixCanOnlyBeRemoved(t *testing.T) {
 			at := m.shown(t, item)
 			if _, err := m.a.service.Plan(item, distro, at, provider.Update); err == nil {
 				t.Error("an update can be planned")
+			}
+			if _, opens := launchCommand(item, item.Variants[distro][at]); opens || w.live("Open") {
+				t.Errorf("Open is offered for a window that never comes: %s", w.labels())
 			}
 			if w.live("Install") || w.live("Update") || !w.live("Remove") || !strings.Contains(w.labels(), noRyoni) {
 				t.Errorf("want Remove and the reason only: %s", w.labels())

@@ -221,6 +221,9 @@ func (a *App) manageApp(entry service.Installed, op provider.Operation) {
 var xdgDataDirs = "/usr/local/share:/usr/share"
 
 func launchCommand(item model.Application, variant model.Variant) ([]string, bool) {
+	if variant.Blocked != "" {
+		return nil, false
+	}
 	if variant.Kind == model.ProviderFlatpak {
 		if path, err := exec.LookPath("flatpak"); err == nil && variant.Package != "" {
 			return []string{path, "run", variant.Package}, true

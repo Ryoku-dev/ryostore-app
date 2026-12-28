@@ -1,2 +1,4 @@
 Copy of the Go library from Ryoku-dev/ryoku (docs/lithic/library/go), taken unedited on
 2026-12-23 from commit 9ef936c51 of the unstable-dev branch.
+One change on top, to be dropped when the desktop has it: kit/placard.go draws no leaving
+placard in its last frame, with its test in kit/motion_test.go.

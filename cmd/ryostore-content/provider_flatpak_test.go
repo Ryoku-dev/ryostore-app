@@ -745,3 +745,117 @@ func TestFlathubRejectsCrossOriginRedirect(t *testing.T) {
 		t.Fatal("cross-origin target received a request")
 	}
 }
+
+// recordFlatpakEnv installs a stand-in flatpak that writes down, per call, its
+// subcommand and the variables that choose the language it answers in.
+func recordFlatpakEnv(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	record := filepath.Join(dir, "env-calls")
+	script := "#!/bin/sh\nprintf '%s LANG=%s LC_ALL=%s LANGUAGE=%s\\n' \"$1\" \"${LANG-unset}\" \"${LC_ALL-unset}\" \"${LANGUAGE-unset}\" >> " + record + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "flatpak"), []byte(script), 0o755); err != nil {
+		t.Fatalf("write stand-in flatpak: %v", err)
+	}
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	t.Setenv("LANG", "es_ES.UTF-8")
+	t.Setenv("LC_ALL", "es_ES.UTF-8")
+	t.Setenv("LANGUAGE", "es:en")
+	return dir
+}
+
+func flatpakEnvCalls(t *testing.T, dir string) map[string][]string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(dir, "env-calls"))
+	if err != nil {
+		t.Fatalf("stand-in flatpak never ran: %v", err)
+	}
+	calls := map[string][]string{}
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		if line == "" {
+			continue
+		}
+		name, env, ok := strings.Cut(line, " ")
+		if !ok {
+			t.Fatalf("bad line %q", line)
+		}
+		calls[name] = append(calls[name], env)
+	}
+	return calls
+}
+
+// Flatpak takes the translations an install downloads from these variables, so an
+// English check measured org.gnome.Mines taking 84 languages instead of 1, and an app
+// with one language took them all at its next update. Nothing reads an install's or an
+// update's words, so they run in the person's language.
+func TestRunFlatpakKeepsThePersonsLanguageForInstalls(t *testing.T) {
+	dir := recordFlatpakEnv(t)
+	for _, args := range [][]string{
+		{"install", "--user", "--noninteractive", "--assumeyes", "flathub", "org.gnome.Mines"},
+		{"install", "--system", "--noninteractive", "--assumeyes", "flathub", "org.gnome.Mines"},
+		{"update", "--noninteractive", "--assumeyes", "--user", "org.gnome.Mines"},
+	} {
+		if _, err := runFlatpak(context.Background(), args...); err != nil {
+			t.Fatalf("runFlatpak(%v): %v", args, err)
+		}
+	}
+	calls := flatpakEnvCalls(t, dir)
+	if n := len(calls["install"]) + len(calls["update"]); n != 3 {
+		t.Fatalf("the stand-in recorded %d install or update calls, want 3: %v", n, calls)
+	}
+	for name, lines := range calls {
+		if name != "install" && name != "update" {
+			t.Fatalf("unexpected call %q", name)
+		}
+		for _, got := range lines {
+			want := "LANG=es_ES.UTF-8 LC_ALL=es_ES.UTF-8 LANGUAGE=es:en"
+			if got != want {
+				t.Fatalf("%s ran in %q, want the person's own %q", name, got, want)
+			}
+		}
+	}
+}
+
+// The calls whose words or columns the code reads answer in English still.
+func TestRunFlatpakRunsTheReadCallsInEnglish(t *testing.T) {
+	dir := recordFlatpakEnv(t)
+	for _, args := range [][]string{
+		{"list", "--app", "--columns=application:full"},
+		{"remotes", "--columns=name,url", "--user"},
+		{"uninstall", "--noninteractive", "--assumeyes", "--user", "org.gnome.Mines"},
+	} {
+		if _, err := runFlatpak(context.Background(), args...); err != nil {
+			t.Fatalf("runFlatpak(%v): %v", args, err)
+		}
+	}
+	calls := flatpakEnvCalls(t, dir)
+	for _, name := range []string{"list", "remotes", "uninstall"} {
+		if len(calls[name]) != 1 {
+			t.Fatalf("the stand-in recorded %d %s calls, want 1: %v", len(calls[name]), name, calls)
+		}
+	}
+	for name, lines := range calls {
+		for _, got := range lines {
+			if !strings.Contains(got, "LC_ALL=C") {
+				t.Fatalf("%s ran in %q, want English", name, got)
+			}
+		}
+	}
+}
+
+// A failed install is the person's own last line, read without looking for English.
+func TestFlatpakInstallFailureKeepsAVerseLanguageWhole(t *testing.T) {
+	fx := newFlatpakFixture(t, nil)
+	run := fx.provider.run
+	fx.provider.run = func(ctx context.Context, args ...string) ([]byte, error) {
+		if args[0] == "install" {
+			return []byte("Instalando tiempo de ejecución org.gnome.Platform//48\n" +
+				"error: No hay espacio suficiente en el disco\n"), errors.New("exit status 1")
+		}
+		return run(ctx, args...)
+	}
+	err := fx.provider.Install(context.Background(), "org.gnome.Mines")
+	if err == nil || !strings.Contains(err.Error(), "could not install org.gnome.Mines") ||
+		!strings.Contains(err.Error(), "error: No hay espacio suficiente en el disco") {
+		t.Fatalf("error = %v", err)
+	}
+}

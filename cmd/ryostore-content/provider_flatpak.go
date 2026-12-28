@@ -137,7 +137,12 @@ func (flatpakProvider) Category() Category {
 
 func runFlatpak(ctx context.Context, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "flatpak", args...)
-	cmd.Env = append(os.Environ(), "LC_ALL=C")
+	// Flatpak takes the translations an install pulls from these variables, so English on
+	// measured org.gnome.Mines at 84 languages instead of 1, and an app with one language
+	// took them all at its next update. Only these answers are read for their words.
+	if len(args) == 0 || (args[0] != "install" && args[0] != "update") {
+		cmd.Env = append(os.Environ(), "LC_ALL=C")
+	}
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &out

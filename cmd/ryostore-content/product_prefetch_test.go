@@ -146,6 +146,26 @@ func TestInstallSlowsDownWhenTheServerAsks(t *testing.T) {
 	}
 }
 
+// A server that takes one file at a time still gives the whole item: the workers
+// that are too many leave instead of coming back together.
+func TestInstallFromAServerThatTakesOneFileAtATime(t *testing.T) {
+	quickBackoff(t)
+	f := newShellFixture(t)
+	entry := f.addCatalogueItem("subshells", "example", testShellManifest(), manyFiles(120), nil)
+	var s *slowStore
+	s = serveSlowly(t, f, func(w http.ResponseWriter, r *http.Request) bool {
+		refused := s.open.Load() > 1
+		time.Sleep(3 * time.Millisecond)
+		if refused {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+		return refused
+	})
+	if err := installExample(context.Background(), entry); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // Retry-After is kept to, and a server that asks for longer than anyone waits
 // ends the install.
 func TestInstallKeepsToRetryAfter(t *testing.T) {

@@ -60,7 +60,7 @@ func prefetchProductFiles(ctx context.Context, cache *Cache, entry ProductEntry,
 					if !more {
 						return
 					}
-					if err := p.fetch(ctx, path.Join(entry.Path, file.Source), file); err != nil {
+					if err := p.fetch(ctx, int64(i), path.Join(entry.Path, file.Source), file); err != nil {
 						cancel(fmt.Errorf("%s: %w", file.Source, err))
 						return
 					}
@@ -93,6 +93,7 @@ func prefetchClient(client *http.Client) *http.Client {
 	}
 	transport := base.Clone()
 	transport.MaxIdleConnsPerHost = prefetchWorkers
+	transport.ResponseHeaderTimeout = time.Minute // each failed try is made again
 	own := *client
 	own.Transport = transport
 	return &own
@@ -113,7 +114,7 @@ func (p *prefetch) add(ctx context.Context, n int64) {
 	reportProgress(ctx, "download", p.done.Add(n), p.total)
 }
 
-func (p *prefetch) fetch(ctx context.Context, rel string, file ProductFile) error {
+func (p *prefetch) fetch(ctx context.Context, worker int64, rel string, file ProductFile) error {
 	if !validProductPath(rel) || file.Size < 0 || file.Size > maxProductFileSize || !productHashPattern.MatchString(file.SHA256) {
 		return fmt.Errorf("invalid product fetch %q", rel)
 	}
@@ -155,6 +156,10 @@ func (p *prefetch) fetch(ctx context.Context, rel string, file ProductFile) erro
 			return err
 		}
 		p.slowDown(max(retryAfter, prefetchBackoff<<(try-1)), status != nil)
+		if worker >= p.workers.Load() {
+			// one too many for this server: the install fetches this file by itself later
+			return nil
+		}
 	}
 }
 

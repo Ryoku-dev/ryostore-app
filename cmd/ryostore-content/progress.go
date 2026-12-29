@@ -71,6 +71,10 @@ func (p *progressReporter) report(stage string, done, total int64, force bool) {
 	if stage == p.stage && done == p.done && total == p.total {
 		return
 	}
+	// the files of an item are first fetched, then read again from the cache
+	if stage == p.stage && total == p.total && total > 0 && done < p.done {
+		return
+	}
 	now := p.now()
 	stageChanged := stage != p.stage
 	if !force && !stageChanged && !p.lastAt.IsZero() && now.Sub(p.lastAt) < p.interval {

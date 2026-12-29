@@ -284,6 +284,7 @@ func installProductTransaction(ctx context.Context, cache *Cache, category strin
 
 	installFileCount := 0
 	downloadTotal := int64(0)
+	var missing []ProductFile
 	for _, file := range installManifest.Files {
 		if !file.Install {
 			continue
@@ -291,6 +292,7 @@ func installProductTransaction(ctx context.Context, cache *Cache, category strin
 		installFileCount++
 		if _, reused := reuse[shellReuseKey(file)]; !reused {
 			downloadTotal += file.Size
+			missing = append(missing, file)
 		}
 	}
 	if installFileCount == 0 {
@@ -298,6 +300,11 @@ func installProductTransaction(ctx context.Context, cache *Cache, category strin
 	}
 	if local == nil {
 		reportProgressNow(ctx, "download", 0, downloadTotal)
+		if !removingParts {
+			if err := prefetchProductFiles(ctx, cache, entry, missing, downloadTotal); err != nil {
+				return fmt.Errorf("%s: %w", label, err)
+			}
+		}
 	}
 
 	var receiptFiles []ReceiptFile

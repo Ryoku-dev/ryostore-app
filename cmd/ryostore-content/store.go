@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/Ryoku-dev/ryostore-app/internal/storeorigin"
 )
@@ -74,6 +75,9 @@ func runStoreContent(ctx context.Context, out io.Writer, args []string) error {
 	}{cache.base, data, rices, bundles, pins, supportPages(ctx, cache)})
 }
 
+// supportWait is short: the catalogue is already here and waits for this file.
+var supportWait = 3 * time.Second
+
 // supportPages is where authors take support. It is a file of its own because a
 // released Store refuses a registry with a field it does not know. Only the
 // official catalogue has a say, and without an answer nobody has a page.
@@ -81,6 +85,8 @@ func supportPages(ctx context.Context, cache *Cache) json.RawMessage {
 	if !storeorigin.IsOfficialURL(cache.base) {
 		return nil
 	}
+	ctx, cancel := context.WithTimeout(ctx, supportWait)
+	defer cancel()
 	raw, err := getFrom(ctx, cache.client, cache.base, "support.json")
 	if err != nil || !json.Valid(raw) {
 		return nil

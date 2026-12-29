@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"net/http"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // support.json is asked of the official catalogue only, and a missing or broken
@@ -52,5 +54,27 @@ func TestSupportPagesComeFromTheOfficialCatalogue(t *testing.T) {
 		if strings.Contains(url, "support.json") {
 			t.Errorf("asked %s", url)
 		}
+	}
+}
+
+// A server that never answers for support.json does not hold the catalogue back.
+func TestASilentSupportFileDoesNotHoldTheCatalogue(t *testing.T) {
+	defer func(wait time.Duration) { supportWait = wait }(supportWait)
+	supportWait = 50 * time.Millisecond
+	f := newShellFixture(t)
+	f.addCatalogueItem("subshells", "example", testShellManifest(), defaultShellFiles(), nil)
+	files := http.FileServer(http.Dir(f.catalogue))
+	serveRawGitHub(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/support.json") {
+			<-r.Context().Done()
+			return
+		}
+		r.URL.Path = strings.TrimPrefix(r.URL.Path, "/Ryoku-dev/ryostore/main")
+		files.ServeHTTP(w, r)
+	}))
+	start := time.Now()
+	reply, _ := storeRegistry(t)
+	if len(reply.Registry.Subshells) != 1 || time.Since(start) > 5*time.Second {
+		t.Errorf("%d subshells after %v", len(reply.Registry.Subshells), time.Since(start))
 	}
 }

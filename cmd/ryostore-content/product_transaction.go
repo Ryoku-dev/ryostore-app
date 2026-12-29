@@ -301,7 +301,7 @@ func installProductTransaction(ctx context.Context, cache *Cache, category strin
 	if local == nil {
 		reportProgressNow(ctx, "download", 0, downloadTotal)
 		if !removingParts {
-			if err := prefetchProductFiles(ctx, cache, entry, missing, downloadTotal); err != nil {
+			if err := prefetchProductFiles(ctx, cache, entry, manifest.Files, missing, downloadTotal); err != nil {
 				return fmt.Errorf("%s: %w", label, err)
 			}
 		}

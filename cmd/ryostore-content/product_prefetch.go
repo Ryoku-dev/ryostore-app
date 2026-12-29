@@ -32,9 +32,11 @@ var prefetchBackoff = time.Second
 
 // prefetchProductFiles fills the cache with the files an install still needs,
 // many at a time: an item can be thousands of small files, and one request after
-// another is minutes of waiting. Every file passes the size and hash check of its
-// manifest row before it is kept. The install then reads the cache as it always did.
-func prefetchProductFiles(ctx context.Context, cache *Cache, entry ProductEntry, files []ProductFile, total int64) error {
+// another is minutes of waiting. An item that has an archive comes from there
+// first; all is the whole item, for that. Every file passes the size and hash
+// check of its manifest row before it is kept. The install then reads the cache
+// as it always did.
+func prefetchProductFiles(ctx context.Context, cache *Cache, entry ProductEntry, all, files []ProductFile, total int64) error {
 	if cache == nil || !cache.hasDownload() || cache.dir == "" || len(files) < 2 {
 		return nil
 	}
@@ -45,6 +47,7 @@ func prefetchProductFiles(ctx context.Context, cache *Cache, entry ProductEntry,
 	defer cancel(nil)
 	p := &prefetch{cache: cache, client: prefetchClient(cache.downloadClient()), total: total}
 	p.workers.Store(prefetchWorkers)
+	files = p.unpack(ctx, entry, all, files)
 	jobs := make(chan ProductFile)
 	var wg sync.WaitGroup
 	for i := range min(prefetchWorkers, len(files)) {

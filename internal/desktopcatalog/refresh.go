@@ -32,6 +32,7 @@ func Refresh(ctx context.Context) ([]Entry, error) {
 		Rices    []Release
 		Bundles  []Release
 		Pins     map[string]Pin
+		Support  json.RawMessage
 	}
 	if err := json.Unmarshal(raw, &result); err != nil {
 		return nil, err
@@ -55,7 +56,7 @@ func Refresh(ctx context.Context) ([]Entry, error) {
 		e.Release.StoreBase = result.Base
 		entries = append(entries, e)
 	}
-	return applyPins(entries, result.Base, result.Pins), nil
+	return applyPins(applySupport(entries, result.Base, result.Support), result.Base, result.Pins), nil
 }
 
 // Pin is where tracks.json put one item: the commit its files and artwork

@@ -40,7 +40,9 @@ type Release struct {
 	StoreBase string `json:"-"`
 	// Unstable is a release only the unstable track has, offered to a stable
 	// machine. The Store marks it and asks before installing it.
-	Unstable      bool                `json:"-"`
+	Unstable bool `json:"-"`
+	// Support is the author's own page to support them on, built by applySupport.
+	Support       string              `json:"-"`
 	ID            string              `json:"id"`
 	Name          string              `json:"name"`
 	Version       string              `json:"version"`

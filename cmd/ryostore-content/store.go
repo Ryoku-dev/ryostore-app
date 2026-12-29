@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/Ryoku-dev/ryostore-app/internal/storeorigin"
 )
 
 // Subshells, rices and bundles come from the Store. Fastfetch and standalone
@@ -68,5 +70,20 @@ func runStoreContent(ctx context.Context, out io.Writer, args []string) error {
 		Rices    []ProductEntry
 		Bundles  []ProductEntry      `json:",omitempty"`
 		Pins     map[string]storePin `json:",omitempty"`
-	}{cache.base, data, rices, bundles, pins})
+		Support  json.RawMessage     `json:",omitempty"`
+	}{cache.base, data, rices, bundles, pins, supportPages(ctx, cache)})
+}
+
+// supportPages is where authors take support. It is a file of its own because a
+// released Store refuses a registry with a field it does not know. Only the
+// official catalogue has a say, and without an answer nobody has a page.
+func supportPages(ctx context.Context, cache *Cache) json.RawMessage {
+	if !storeorigin.IsOfficialURL(cache.base) {
+		return nil
+	}
+	raw, err := getFrom(ctx, cache.client, cache.base, "support.json")
+	if err != nil || !json.Valid(raw) {
+		return nil
+	}
+	return raw
 }

@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"net/url"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -41,10 +42,12 @@ type product struct {
 	body []layout.Widget
 	// credits name the work an item is built on; an app's source says it.
 	credits layout.Widget
-	more    []discoverSection
-	back    *kit.Plaque
-	list    *layout.List
-	start   time.Time
+	// thanks asks for support for the people an item comes from.
+	thanks layout.Widget
+	more   []discoverSection
+	back   *kit.Plaque
+	list   *layout.List
+	start  time.Time
 }
 
 const (
@@ -104,15 +107,14 @@ func (a *App) productPage(gtx layout.Context, p product) layout.Dimensions {
 			)
 		})
 	}
-	side := buy
-	if p.credits != nil {
-		side = func(gtx layout.Context) layout.Dimensions {
-			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(buy),
-				layout.Rigid(gap(16)),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return panel(gtx, p.credits) }),
-			)
+	side := func(gtx layout.Context) layout.Dimensions {
+		children := []layout.FlexChild{layout.Rigid(buy)}
+		for _, card := range []layout.Widget{p.thanks, p.credits} {
+			if card != nil {
+				children = append(children, layout.Rigid(gap(16)), layout.Rigid(func(gtx layout.Context) layout.Dimensions { return panel(gtx, card) }))
+			}
 		}
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 	}
 	rows := []layout.Widget{
 		func(gtx layout.Context) layout.Dimensions { return a.productHead(gtx, p) },
@@ -383,6 +385,7 @@ func (a *App) desktopDetail(gtx layout.Context, e desktopcatalog.Entry) layout.D
 		buy:      func(gtx layout.Context) layout.Dimensions { return a.desktopBuy(gtx, e) },
 		facts:    a.desktopFacts(e),
 		credits:  func(gtx layout.Context) layout.Dimensions { return a.desktopCredits(gtx, e) },
+		thanks:   a.thanksCard(e),
 		more:     a.desktopMore(gtx, e),
 		back:     &a.desktopBack, list: &a.desktopDetailList, start: a.detailMotionStart,
 	}
@@ -408,6 +411,64 @@ func basedOn(e desktopcatalog.Entry) string {
 		return ""
 	}
 	return i18n.Tf("%s by %s", parts[1], parts[0])
+}
+
+// thanksTo says whether an item's page thanks the project it was ported from.
+func thanksTo(e desktopcatalog.Entry) bool {
+	r := e.Release
+	return e.Category == "subshells" && r.Origin == "upstream" && r.Upstream != "" && r.Author != ""
+}
+
+// projectName is the ported project's own name. A repository that is only
+// called "shell" goes by the item's name.
+func projectName(e desktopcatalog.Entry) string {
+	u, err := url.Parse(e.Release.Upstream)
+	if err != nil {
+		return e.Release.Name
+	}
+	switch name := path.Base(u.Path); strings.ToLower(name) {
+	case "", ".", "/", "shell", "dots", "dotfiles":
+		return e.Release.Name
+	default:
+		return name
+	}
+}
+
+// thanksCard thanks the makers a port is built on. On an original it is the
+// author's own support page, if they gave one. The address is written out, and
+// only a press opens it.
+func (a *App) thanksCard(e desktopcatalog.Entry) layout.Widget {
+	title, text, address, action, to := "", "", "", "", ""
+	switch r := e.Release; {
+	case thanksTo(e):
+		title = i18n.T("Thank the makers")
+		text = i18n.Tf("This shell is built on %s by %s. If you like it, please support and thank them.", projectName(e), r.Author)
+		action, to = i18n.T("See the original  ↗"), r.Upstream
+	case e.Category == "subshells" && r.Origin == "ryoku-original" && r.Support != "":
+		title = i18n.Tf("Support %s", r.Author)
+		text = i18n.T("If you like this shell, you can support its author. This page opens in your browser:")
+		address, action, to = r.Support, i18n.T("Open their page  ↗"), r.Support
+	default:
+		return nil
+	}
+	return func(gtx layout.Context) layout.Dimensions {
+		click := a.desktopPlaque("thanks:" + e.ID())
+		if click.Clicked(gtx) {
+			openLink(to)
+		}
+		children := []layout.FlexChild{
+			layout.Rigid(heading(a.theme, 16, title, colors.bright).Layout),
+			layout.Rigid(layout.Spacer{Height: 8}.Layout),
+			layout.Rigid(label(a.theme, 13, text, colors.subtle).Layout),
+		}
+		if address != "" {
+			children = append(children, layout.Rigid(layout.Spacer{Height: 8}.Layout), layout.Rigid(label(a.theme, 13, address, colors.bright).Layout))
+		}
+		children = append(children, layout.Rigid(layout.Spacer{Height: 12}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return a.wideButton(gtx, click, action, false, true)
+		}))
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+	}
 }
 
 // desktopCredits is who made an item, what it is based on and its licence.
@@ -442,7 +503,7 @@ func (a *App) desktopCredits(gtx layout.Context, e desktopcatalog.Entry) layout.
 	if r.License != "" {
 		say(i18n.Tf("Licence: %s", r.License), colors.subtle)
 	}
-	if r.Upstream != "" {
+	if r.Upstream != "" && !thanksTo(e) {
 		link("original", choose(basedOn(e) == "", i18n.T("See the project  ↗"), i18n.T("See the original  ↗")), r.Upstream)
 	}
 	if to := e.LicenseURL(); to != "" {

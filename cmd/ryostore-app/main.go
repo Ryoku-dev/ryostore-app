@@ -18,6 +18,7 @@ var updateMode = "native"
 var updateBranch = "main"
 
 func main() {
+	composeLocale()
 	showVersion := flag.Bool("version", false, "print the Ryostore version")
 	showRevision := flag.Bool("revision", false, "print the source revision")
 	verifyUpdate := flag.Bool("verify-update", false, "verify the packaged update and print its revision")

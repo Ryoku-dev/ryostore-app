@@ -215,7 +215,8 @@ func (a *App) promoControls(gtx layout.Context, size image.Point, count int) {
 						rem := a.promoDeadline.Sub(gtx.Now)
 						frac := max(0, min(1, 1-float32(rem)/float32(promoInterval)))
 						fillW = max(gtx.Dp(4), int(float32(pillW)*frac+0.5))
-						gtx.Execute(op.InvalidateCmd{})
+						// the fill grows one pixel at a time
+						gtx.Execute(op.InvalidateCmd{At: gtx.Now.Add(promoInterval / time.Duration(pillW))})
 					}
 					kit.FillPart(gtx, sharedTheme, image.Rect(x0, y0, x0+fillW, y0+pillH), dotCorner, colors.accent)
 				}
@@ -284,7 +285,7 @@ func (a *App) renderPromotionalBanner(gtx layout.Context, items []promotion, gro
 	for i := range items {
 		hovered = hovered || a.promoDots[i].Hovered()
 	}
-	deadline := a.advancePromotion(gtx.Now, len(items), !hovered && active && a.selectedID == "")
+	deadline := a.advancePromotion(gtx.Now, len(items), !hovered && active && a.selectedID == "" && kit.Ambient(gtx))
 	if !deadline.IsZero() {
 		gtx.Execute(op.InvalidateCmd{At: deadline})
 	}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -174,6 +175,12 @@ func (s *Service) Execute(ctx context.Context, plan provider.Plan) (string, erro
 }
 
 func (s *Service) DetectInstalled(ctx context.Context, app model.Application, distro model.Distro) (Installed, bool) {
+	return s.detect(ctx, app, distro, nil)
+}
+
+// detect does not ask about a Flatpak that is neither in the list nor known from before.
+// The list may be older than an install or a removal, so anything else is asked about.
+func (s *Service) detect(ctx context.Context, app model.Application, distro model.Distro, flatpaks []string) (Installed, bool) {
 	variants := app.Variants[distro]
 	nix := -1
 	for i, variant := range variants {
@@ -193,9 +200,13 @@ func (s *Service) DetectInstalled(ctx context.Context, app model.Application, di
 		if !ok || !s.VariantAvailable(distro, variant) {
 			continue
 		}
-		there, err := question(ctx, backend, variant)
-		if err != nil {
-			continue
+		there := false
+		if variant.Kind != model.ProviderFlatpak || flatpaks == nil ||
+			slices.Contains(flatpaks, variant.Package) || s.VariantInstalled(app.ID, i) {
+			var err error
+			if there, err = question(ctx, backend, variant); err != nil {
+				continue
+			}
 		}
 		answered[i] = true
 		if there {
@@ -246,15 +257,22 @@ func (s *Service) NixUnknown(appID string) bool {
 	return blind || !asked
 }
 
+// listWait is how long a scan waits for its first list of Flatpaks before it asks about
+// each app instead. Tests shorten it.
+var listWait = 5 * time.Second
+
 func (s *Service) ScanInstalled(ctx context.Context, distro model.Distro) []Installed {
 	apps := s.Catalog.CuratedSearch(distro, "", "")
 	out := make([]Installed, 0)
 	seen := map[string]bool{}
+	listCtx, cancel := context.WithTimeout(ctx, listWait)
+	flatpaks := listFlatpaks(listCtx)
+	cancel()
 	for _, app := range apps {
 		if ctx.Err() != nil {
 			break
 		}
-		s.DetectInstalled(ctx, app, distro)
+		s.detect(ctx, app, distro, flatpaks)
 		for _, index := range s.InstalledVariants(app.ID) {
 			key := fmt.Sprintf("%s:%d", app.ID, index)
 			seen[key] = true
@@ -269,7 +287,7 @@ func (s *Service) ScanInstalled(ctx context.Context, distro model.Distro) []Inst
 		seen[key] = true
 		out = append(out, item)
 	}
-	for _, item := range s.scanFlatpakInstalled(ctx, distro) {
+	for _, item := range s.scanFlatpakInstalled(listFlatpaks(ctx), distro) {
 		key := fmt.Sprintf("%s:%d", item.App.ID, item.VariantIndex)
 		if seen[key] {
 			continue
@@ -366,16 +384,21 @@ func normalizeNixAttr(value string) string {
 	return value
 }
 
-func (s *Service) scanFlatpakInstalled(ctx context.Context, distro model.Distro) []Installed {
+// listFlatpaks names every Flatpak here, the person's own and the system's, or is
+// nil when Flatpak gave no answer.
+func listFlatpaks(ctx context.Context) []string {
 	out, err := exec.CommandContext(ctx, "flatpak", "list", "--app", "--columns=application").Output()
 	if err != nil {
 		return nil
 	}
+	return strings.Fields(string(out)) // an id has no spaces
+}
+
+func (s *Service) scanFlatpakInstalled(flatpaks []string, distro model.Distro) []Installed {
 	seen := map[string]bool{}
 	installed := make([]Installed, 0)
-	for _, line := range strings.Split(string(out), "\n") {
-		packageID := strings.TrimSpace(line)
-		if packageID == "" || seen[packageID] {
+	for _, packageID := range flatpaks {
+		if seen[packageID] {
 			continue
 		}
 		seen[packageID] = true

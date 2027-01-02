@@ -203,7 +203,7 @@ type App struct {
 	launchErrors       chan error
 	navigationExpanded bool
 	navigationList     layout.List
-	win                *app.Window
+	win                *window
 	theme              *material.Theme
 	catalog            *catalog.Catalog
 	service            *service.Service
@@ -350,7 +350,7 @@ func open(st *state.Store) (*App, error) {
 		return nil, err
 	}
 
-	win := new(app.Window)
+	win := new(window)
 	win.Option(
 		app.Title("Ryostore"),
 		app.Size(unit.Dp(1280), unit.Dp(820)),
@@ -427,6 +427,16 @@ func open(st *state.Store) (*App, error) {
 	return a, nil
 }
 
+// window asks for a frame twice. Gio on Wayland forgets a request that comes while
+// it draws the frame of another, and what came with it would not be seen until
+// something else moved.
+type window struct{ app.Window }
+
+func (w *window) Invalidate() {
+	w.Window.Invalidate()
+	time.AfterFunc(250*time.Millisecond, w.Window.Invalidate)
+}
+
 func (a *App) loop() error {
 	defer a.counts.stop()
 	var ops op.Ops
@@ -436,6 +446,7 @@ func (a *App) loop() error {
 			return e.Err
 		case app.ConfigEvent:
 			kit.SetFocused(e.Config.Focused)
+			a.win.Invalidate() // the banner rests without focus and goes on with it
 		case app.FrameEvent:
 			a.consumeAsync()
 			gtx := app.NewContext(&ops, e)

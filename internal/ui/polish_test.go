@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"gioui.org/io/input"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/paint"
@@ -140,6 +141,54 @@ func TestPromotionAutoCycleAndManualReset(t *testing.T) {
 	a.reducedMotion.Value = true
 	if !a.advancePromotion(now.Add(time.Minute), 3, true).IsZero() {
 		t.Fatal("reduced motion scheduled autoplay")
+	}
+}
+
+// The banner asks for a frame per pixel of its progress, and for none without focus.
+func TestPromotionRestsWithoutFocus(t *testing.T) {
+	a := storefrontFixture(t)
+	old := desktopLook.ReduceMotion
+	desktopLook.ReduceMotion = false
+	defer func() { desktopLook.ReduceMotion = old }()
+	defer kit.SetFocused(false)
+	items := []promotion{{id: "one"}, {id: "two"}}
+	var router input.Router
+	now := time.Unix(100, 0)
+	// frames draws the banner whenever it asks to be drawn, for this long.
+	frames := func(span time.Duration) int {
+		count := 0
+		for end := now.Add(span); ; {
+			var ops op.Ops
+			a.renderPromotionalBanner(layout.Context{Ops: &ops, Now: now, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(1000, 340))}, items, "test", true)
+			router.Frame(&ops)
+			count++
+			at, ok := router.WakeupTime()
+			now = now.Add(max(at.Sub(now), time.Second/60))
+			if !ok || now.After(end) {
+				now = end
+				return count
+			}
+		}
+	}
+
+	kit.SetFocused(true)
+	frames(time.Second)
+	// 28 pixels in five seconds, and the change from one to the next at 60 Hz
+	if got := frames(10 * time.Second); got < 20 || got > 200 {
+		t.Errorf("%d frames in ten seconds with focus", got)
+	}
+	if a.promoIndex != 0 {
+		t.Errorf("at %d after two changes, want 0", a.promoIndex)
+	}
+	kit.SetFocused(false)
+	frames(time.Second)
+	if got := frames(time.Minute); got != 1 || a.promoIndex != 0 {
+		t.Errorf("%d frames in a minute without focus, at %d", got, a.promoIndex)
+	}
+	kit.SetFocused(true)
+	frames(6 * time.Second)
+	if a.promoIndex != 1 {
+		t.Error("did not go on when focus came back")
 	}
 }
 

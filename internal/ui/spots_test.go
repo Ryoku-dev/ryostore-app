@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"gioui.org/app"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -49,7 +48,7 @@ func TestASavedCopyDoesNotStopTheStoreAsking(t *testing.T) {
 		defer func() { asked <- struct{}{} }()
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(strings.Replace(open, `"open"`, `"booked","name":"Repo"`, 1)))}, nil
 	})
-	a.win = new(app.Window)
+	a.win = new(window)
 	now := time.Now()
 	a.loadSpots(now)
 	select {
